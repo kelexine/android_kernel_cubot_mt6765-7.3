@@ -136,6 +136,10 @@ struct fb_cursor_user {
 #define FB_EVENT_FB_UNREGISTERED        0x06
 #endif
 
+#define FB_EVENT_BLANK                  0x09
+#define FB_EARLY_EVENT_BLANK            0x10
+#define FB_R_EARLY_EVENT_BLANK          0x11
+
 struct fb_event {
 	struct fb_info *info;
 	void *data;

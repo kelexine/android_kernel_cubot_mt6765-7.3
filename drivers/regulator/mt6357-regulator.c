@@ -27,20 +27,27 @@
  * @da_vsel_reg: Monitor register for query buck's voltage.
  * @da_vsel_mask: Mask for query buck's voltage.
  */
+#define MT6357_BUCK_MODE_AUTO		0
+#define MT6357_BUCK_MODE_FORCE_PWM	1
+
 struct mt6357_regulator_info {
 	struct regulator_desc desc;
 	u32 da_vsel_reg;
 	u32 da_vsel_mask;
+	u32 modeset_reg;
+	u32 modeset_mask;
+	u32 modeset_shift;
 };
 
 #define MT6357_BUCK(match, vreg, min, max, step,		\
-	volt_ranges, vosel_reg, vosel_mask, _da_vsel_mask)	\
+	volt_ranges, vosel_reg, vosel_mask, _da_vsel_mask,	\
+	_modeset_reg, _modeset_shift)				\
 [MT6357_ID_##vreg] = {		\
 	.desc = {		\
 		.name = #vreg,	\
 		.of_match = of_match_ptr(match),		\
 		.regulators_node = "regulators",		\
-		.ops = &mt6357_volt_range_ops,	\
+		.ops = &mt6357_buck_ops,	\
 		.type = REGULATOR_VOLTAGE,	\
 		.id = MT6357_ID_##vreg,		\
 		.owner = THIS_MODULE,		\
@@ -54,6 +61,9 @@ struct mt6357_regulator_info {
 	},	\
 	.da_vsel_reg = MT6357_BUCK_##vreg##_DBG0,		\
 	.da_vsel_mask = vosel_mask,		\
+	.modeset_reg = _modeset_reg,		\
+	.modeset_mask = BIT(_modeset_shift),	\
+	.modeset_shift = _modeset_shift,	\
 }
 
 #define MT6357_LDO(match, vreg, ldo_volt_table,	\
@@ -143,6 +153,65 @@ static int mt6357_get_buck_voltage_sel(struct regulator_dev *rdev)
 
 	return regval;
 }
+
+static unsigned int mt6357_regulator_get_mode(struct regulator_dev *rdev)
+{
+	struct mt6357_regulator_info *info = rdev_get_drvdata(rdev);
+	unsigned int regval = 0;
+	int ret;
+
+	ret = regmap_read(rdev->regmap, info->modeset_reg, &regval);
+	if (ret != 0) {
+		dev_err(&rdev->dev,
+			"Failed to get mt6357 buck mode: %d\n", ret);
+		return REGULATOR_MODE_INVALID;
+	}
+
+	switch ((regval & info->modeset_mask) >> info->modeset_shift) {
+	case MT6357_BUCK_MODE_AUTO:
+		return REGULATOR_MODE_NORMAL;
+	case MT6357_BUCK_MODE_FORCE_PWM:
+		return REGULATOR_MODE_FAST;
+	default:
+		return REGULATOR_MODE_INVALID;
+	}
+}
+
+static int mt6357_regulator_set_mode(struct regulator_dev *rdev,
+				     unsigned int mode)
+{
+	struct mt6357_regulator_info *info = rdev_get_drvdata(rdev);
+	unsigned int val;
+
+	switch (mode) {
+	case REGULATOR_MODE_FAST:
+		val = MT6357_BUCK_MODE_FORCE_PWM;
+		break;
+	case REGULATOR_MODE_NORMAL:
+		val = MT6357_BUCK_MODE_AUTO;
+		break;
+	default:
+		return -EINVAL;
+	}
+
+	val <<= info->modeset_shift;
+
+	return regmap_update_bits(rdev->regmap, info->modeset_reg,
+				  info->modeset_mask, val);
+}
+
+static const struct regulator_ops mt6357_buck_ops = {
+	.list_voltage = regulator_list_voltage_linear_range,
+	.map_voltage = regulator_map_voltage_linear_range,
+	.set_voltage_sel = regulator_set_voltage_sel_regmap,
+	.get_voltage_sel = mt6357_get_buck_voltage_sel,
+	.set_voltage_time_sel = regulator_set_voltage_time_sel,
+	.enable = regulator_enable_regmap,
+	.disable = regulator_disable_regmap,
+	.is_enabled = regulator_is_enabled_regmap,
+	.set_mode = mt6357_regulator_set_mode,
+	.get_mode = mt6357_regulator_get_mode,
+};
 
 static const struct regulator_ops mt6357_volt_range_ops = {
 	.list_voltage = regulator_list_voltage_linear_range,
@@ -342,15 +411,20 @@ static const struct linear_range buck_volt_range4[] = {
 static struct mt6357_regulator_info mt6357_regulators[] = {
 	/* Bucks */
 	MT6357_BUCK("buck-vcore", VCORE, 518750, 1312500, 6250,
-		buck_volt_range1, MT6357_BUCK_VCORE_ELR0, 0x7f, 0x7f),
+		buck_volt_range1, MT6357_BUCK_VCORE_ELR0, 0x7f, 0x7f,
+		MT6357_RG_VCORE_FPWM_ADDR, MT6357_RG_VCORE_FPWM_SHIFT),
 	MT6357_BUCK("buck-vproc", VPROC, 518750, 1312500, 6250,
-		buck_volt_range1, MT6357_BUCK_VPROC_ELR0, 0x7f, 0x7f),
+		buck_volt_range1, MT6357_BUCK_VPROC_ELR0, 0x7f, 0x7f,
+		MT6357_RG_VPROC_FPWM_ADDR, MT6357_RG_VPROC_FPWM_SHIFT),
 	MT6357_BUCK("buck-vmodem", VMODEM, 500000, 1293750, 6250,
-		buck_volt_range2, MT6357_BUCK_VMODEM_ELR0, 0x7f, 0x7f),
+		buck_volt_range2, MT6357_BUCK_VMODEM_ELR0, 0x7f, 0x7f,
+		MT6357_RG_VMODEM_FPWM_ADDR, MT6357_RG_VMODEM_FPWM_SHIFT),
 	MT6357_BUCK("buck-vpa", VPA, 500000, 3650000, 50000,
-		buck_volt_range3, MT6357_BUCK_VPA_CON1, 0x3f, 0x3f),
+		buck_volt_range3, MT6357_BUCK_VPA_CON1, 0x3f, 0x3f,
+		MT6357_RG_VPA_MODESET_ADDR, MT6357_RG_VPA_MODESET_SHIFT),
 	MT6357_BUCK("buck-vs1", VS1, 1200000, 2787500, 12500,
-		buck_volt_range4, MT6357_BUCK_VS1_ELR0, 0x7f, 0x7f),
+		buck_volt_range4, MT6357_BUCK_VS1_ELR0, 0x7f, 0x7f,
+		MT6357_RG_VS1_MODESET_ADDR, MT6357_RG_VS1_MODESET_SHIFT),
 
 	/* LDOs */
 	MT6357_LDO("ldo-vcama", VCAMA, vcama_voltages,

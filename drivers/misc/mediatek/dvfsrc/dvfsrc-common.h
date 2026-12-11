@@ -27,7 +27,7 @@
 #define MTK_SIP_VCOREFS_FB_ACTION 8
 
 
-#if IS_ENABLED(CONFIG_MTK_DVFSRC)
+#if IS_ENABLED(CONFIG_MTK_DVFSRC_LEGACY)
 extern void register_dvfsrc_opp_handler(int (*handler)(u32 id));
 extern void register_dvfsrc_debug_handler(int (*handler)(u32 id));
 extern void register_dvfsrc_cm_ddr_handler(void (*handler)(u32 level));

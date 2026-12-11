@@ -11,11 +11,12 @@
 #include <linux/delay.h>
 #include <linux/notifier.h>
 #include <linux/of_device.h>
+#include <linux/of_platform.h>
 #include <linux/platform_device.h>
 #include <linux/soc/mediatek/mtk_dvfsrc.h>
 #include <linux/soc/mediatek/mtk-pm-qos.h>
 #include <linux/soc/mediatek/mtk_sip_svc.h>
-#include "mtk-scpsys.h"
+#include <mt-plat/dvfsrc-exp.h>
 #include <linux/regulator/consumer.h>
 #ifdef CONFIG_MTK_AEE_FEATURE
 #include <mt-plat/aee.h>
@@ -128,7 +129,6 @@ struct mtk_dvfsrc {
 	bool opp_forced;
 };
 
-static DEFINE_MUTEX(pstate_lock);
 static DEFINE_SPINLOCK(force_req_lock);
 
 static bool is_dvfsrc_init_complete;
@@ -873,55 +873,9 @@ int mtk_dvfsrc_query_info(const struct device *dev, u32 cmd, int *data)
 }
 EXPORT_SYMBOL(mtk_dvfsrc_query_info);
 
-static int dvfsrc_set_performance(struct notifier_block *b,
-				 unsigned long l, void *v)
-{
-	int i;
-	bool match = false;
-	u32 highest;
-	struct mtk_dvfsrc *dvfsrc;
-	struct scp_event_data *sc = v;
-	struct dvfsrc_domain *d;
-
-	if (sc->event_type != MTK_SCPSYS_PSTATE)
-		return 0;
-
-	dvfsrc = container_of(b, struct mtk_dvfsrc, scpsys_notifier);
-
-	d = dvfsrc->domains;
-
-	if (l > dvfsrc->dvd->num_opp) {
-		dev_err(dvfsrc->dev, "pstate out of range = %ld\n", l);
-		goto out;
-	}
-
-	mutex_lock(&pstate_lock);
-	for (i = 0, highest = 0; i < dvfsrc->num_domains; i++, d++) {
-		if (sc->domain_id == d->id) {
-			d->state = l;
-			match = true;
-		}
-		highest = max(highest, d->state);
-	}
-
-	if (!match)
-		goto out;
-
-	if (highest != 0)
-		highest = highest - 1;
-
-	mtk_dvfsrc_send_request(dvfsrc->dev, MTK_DVFSRC_CMD_OPP_REQUEST,
-		highest);
-
-out:
-	mutex_unlock(&pstate_lock);
-	return 0;
-}
-
 static void pstate_notifier_register(struct mtk_dvfsrc *dvfsrc)
 {
-	dvfsrc->scpsys_notifier.notifier_call = dvfsrc_set_performance;
-	register_scpsys_notifier(&dvfsrc->scpsys_notifier);
+	/* MT6765 has no perf-domains scpsys notifier; handled via dvfsrc-up */
 }
 
 static void dvfsrc_init_settings(struct mtk_dvfsrc *dvfsrc)
@@ -1336,14 +1290,12 @@ static const struct dvfsrc_soc_data mt6765_data = {
 	.is_dvfsrc_enabled = mt6761_dvfsrc_enabled,
 };
 
-static int mtk_dvfsrc_remove(struct platform_device *pdev)
+static void mtk_dvfsrc_remove(struct platform_device *pdev)
 {
 	struct mtk_dvfsrc *dvfsrc = platform_get_drvdata(pdev);
 
 	if (HAS_CAP(dvfsrc->dvd->caps, DVFSRC_CAP_CLK_INIT))
 		clk_disable_unprepare(dvfsrc->clk_dvfsrc);
-
-	return 0;
 }
 
 static const struct of_device_id mtk_dvfsrc_of_match[] = {

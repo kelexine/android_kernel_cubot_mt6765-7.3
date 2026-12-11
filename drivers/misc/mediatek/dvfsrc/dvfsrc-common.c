@@ -3,6 +3,8 @@
  * Copyright (c) 2019 MediaTek Inc.
  */
 #include <linux/io.h>
+#include <mt-plat/dvfsrc-exp.h>
+#include "dvfsrc-common.h"
 
 int (*dvfsrc_query_opp_info)(u32 id);
 void register_dvfsrc_opp_handler(int (*handler)(u32 id))

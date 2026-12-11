@@ -1,5 +1,6 @@
 
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/sspm/
+ccflags-y += -I$(srctree)/drivers/misc/mediatek/dramc/$(MTK_PLATFORM)
 
 obj-$(CONFIG_MTK_QOS_FRAMEWORK) += mtk_qos.o
 mtk_qos-objs := qos-v79.o mtk_qos_common.o  mtk_qos_bound.o  mtk_qos_sysfs.o

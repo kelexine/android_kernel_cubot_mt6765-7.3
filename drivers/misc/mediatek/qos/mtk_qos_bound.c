@@ -11,6 +11,7 @@
 
 #include <sspm_define.h>
 #include <sspm_reservedmem.h>
+#include <mtk_dramc.h>
 
 __weak int dram_steps_freq(unsigned int step) { return 0; }
 

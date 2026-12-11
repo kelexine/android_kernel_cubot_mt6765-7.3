@@ -277,17 +277,19 @@ static int mtk_dvfsrc_debug_probe(struct platform_device *pdev)
 	return 0;
 }
 
+#ifdef CONFIG_MACH_MT6779
 static const struct dvfsrc_debug_data mt6779_data = {
 	.pmqos_enable = true,
 	.config = &mt6779_dvfsrc_config,
 };
+#endif
 
 static const struct dvfsrc_debug_data mt6761_data = {
 	.pmqos_enable = true,
 	.config = &mt6761_dvfsrc_config,
 };
 
-static int mtk_dvfsrc_debug_remove(struct platform_device *pdev)
+static void mtk_dvfsrc_debug_remove(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 	struct mtk_dvfsrc *dvfsrc = platform_get_drvdata(pdev);
@@ -295,15 +297,17 @@ static int mtk_dvfsrc_debug_remove(struct platform_device *pdev)
 	unregister_dvfsrc_vchk_notifier(&dvfsrc->dvfsrc_vchk_notifier);
 	dvfsrc_unregister_sysfs(dev);
 	dvfsrc_drv = NULL;
-	return 0;
 }
 
 
 static const struct of_device_id mtk_dvfsrc_debug_of_match[] = {
+#ifdef CONFIG_MACH_MT6779
 	{
 		.compatible = "mediatek,mt6779-dvfsrc-debug",
 		.data = &mt6779_data,
-	}, {
+	},
+#endif
+	{
 		.compatible = "mediatek,mt6761-dvfsrc-debug",
 		.data = &mt6761_data,
 	}, {

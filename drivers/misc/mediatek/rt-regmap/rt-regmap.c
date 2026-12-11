@@ -4,6 +4,7 @@
  * Copyright (c) 2019 MediaTek Inc.
  */
 
+#include <linux/alarmtimer.h>
 #include <linux/module.h>
 #include <linux/init.h>
 #include <linux/err.h>
@@ -780,6 +781,7 @@ static int _rt_regmap_reg_write(struct rt_regmap_device *rd,
 	default:
 		dev_err(&rd->dev,
 			"Failed: only support 1~4 bytes regmap write\n");
+		ret = -EINVAL;
 		break;
 	}
 	up(&rd->semaphore);
@@ -859,6 +861,7 @@ static int _rt_asyn_regmap_reg_write(struct rt_regmap_device *rd,
 	default:
 		dev_err(&rd->dev,
 			"Failed: only support 1~4 bytes regmap write\n");
+		ret = -EINVAL;
 		break;
 	}
 	up(&rd->semaphore);
@@ -1002,6 +1005,7 @@ static int _rt_regmap_update_bits(struct rt_regmap_device *rd,
 	default:
 		dev_err(&rd->dev,
 			"Failed: only support 1~4 bytes regmap write\n");
+		ret = -EINVAL;
 		break;
 	}
 err_update_bits:
@@ -1768,8 +1772,8 @@ static ssize_t general_write(struct file *file, const char __user *ubuf,
 				alarm_cancel(&rd->watchdog_alarm);
 			else
 				rd->props.watchdog = 1;
-			alarm_start_relative(&rd->watchdog_alarm,
-					ns_to_ktime(RT_WATCHDOG_TIMEOUT));
+			alarm_start_timer(&rd->watchdog_alarm,
+					ns_to_ktime(RT_WATCHDOG_TIMEOUT), true);
 		} else {
 			dev_info(&rd->dev, "disable watchdog\n");
 			if (rd->props.watchdog) {
@@ -2077,7 +2081,7 @@ static void rt_regmap_watchdog_work(struct work_struct *work)
 	rd->props.watchdog = 0;
 }
 
-static enum alarmtimer_restart rt_regmap_watchdog_alarm(
+static void rt_regmap_watchdog_alarm(
 				struct alarm *alarm, ktime_t now)
 {
 	struct rt_regmap_device *rd = (struct rt_regmap_device *)
@@ -2085,8 +2089,6 @@ static enum alarmtimer_restart rt_regmap_watchdog_alarm(
 
 	dev_info(&rd->dev, "%s\n", __func__);
 	schedule_delayed_work(&rd->watchdog_work, 0);
-
-	return ALARMTIMER_NORESTART;
 }
 
 struct rt_regmap_device *rt_regmap_device_register_ex

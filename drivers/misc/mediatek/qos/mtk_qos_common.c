@@ -47,7 +47,7 @@ int qos_ipi_to_sspm_command(void *buffer, int slot)
 }
 
 
-void qos_ipi_init(struct mtk_qos *qos)
+static void qos_ipi_init(struct mtk_qos *qos)
 {
 	if (qos->soc->qos_ipi_recv_handler)
 		kthread_run(qos->soc->qos_ipi_recv_handler,
@@ -98,7 +98,7 @@ void qos_sram_init(void __iomem *regs, unsigned int bound)
 
 	qos_sram_base = regs;
 	qos_sram_bound = bound;
-	pr_info("qos_sram addr:0x%x len:%d\n",
+	pr_info("qos_sram addr:%p len:%d\n",
 		qos_sram_base, qos_sram_bound);
 
 	for (i = 0; i < bound; i += 4)

@@ -2,6 +2,8 @@
 obj-$(CONFIG_MTK_CMDQ) += mtk-cmdq-helper.o
 obj-$(CONFIG_MTK_DEVAPC) += mtk-devapc.o
 obj-$(CONFIG_MTK_DVFSRC) += mtk-dvfsrc.o
+obj-$(CONFIG_MTK_DVFSRC_LEGACY) += mtk-dvfsrc-legacy.o
+CFLAGS_mtk-dvfsrc-legacy.o += -I$(srctree)/drivers/misc/mediatek/include
 obj-$(CONFIG_MTK_INFRACFG) += mtk-infracfg.o
 obj-$(CONFIG_MTK_PMIC_WRAP) += mtk-pmic-wrap.o
 obj-$(CONFIG_MTK_REGULATOR_COUPLER) += mtk-regulator-coupler.o

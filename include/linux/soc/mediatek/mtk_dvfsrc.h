@@ -5,6 +5,8 @@
 #ifndef __SOC_MTK_DVFSRC_H
 #define __SOC_MTK_DVFSRC_H
 
+#include <linux/of.h>
+
 #define MTK_DVFSRC_CMD_BW_REQUEST	0
 #define MTK_DVFSRC_CMD_OPP_REQUEST	1
 #define MTK_DVFSRC_CMD_VCORE_REQUEST	2
@@ -21,7 +23,7 @@
 
 #define MTK_SIP_SPM_DVFSRC_INIT 0
 
-#if IS_ENABLED(CONFIG_MTK_DVFSRC)
+#if IS_ENABLED(CONFIG_MTK_DVFSRC_LEGACY)
 void mtk_dvfsrc_send_request(const struct device *dev, u32 cmd, u64 data);
 int mtk_dvfsrc_query_info(const struct device *dev, u32 cmd, int *data);
 #else

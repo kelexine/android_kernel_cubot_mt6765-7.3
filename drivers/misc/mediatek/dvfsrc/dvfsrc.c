@@ -371,13 +371,12 @@ static const struct dvfsrc_up_data mt6761_data = {
 	.setup_opp_table = dvfsrc_setup_opp_table,
 };
 
-static int mtk_dvfsrc_up_remove(struct platform_device *pdev)
+static void mtk_dvfsrc_up_remove(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 
 	dvfsrc_up_unregister_sysfs(dev);
 	dvfsrc_up_drv = NULL;
-	return 0;
 }
 
 static const struct of_device_id mtk_dvfsrc_up_of_match[] = {

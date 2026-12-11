@@ -16,7 +16,9 @@
 #include <linux/soc/mediatek/mtk_sip_svc.h>
 #include <linux/soc/mediatek/mtk_dvfsrc.h>
 
+#include <mt-plat/dvfsrc-exp.h>
 #include "dvfsrc-met.h"
+#include <mt-plat/dvfsrc-exp.h>
 #include "dvfsrc-met.h"
 
 static struct mtk_dvfsrc_met *dvfsrc_drv;
@@ -223,29 +225,33 @@ static int mtk_dvfsrc_met_probe(struct platform_device *pdev)
 	return 0;
 }
 
+#ifdef CONFIG_MACH_MT6779
 static const struct dvfsrc_met_data mt6779_data = {
 	.met = &mt6779_met_config,
 };
+#endif
 
 static const struct dvfsrc_met_data mt6761_data = {
 	.met = &mt6761_met_config,
 };
 
-static int mtk_dvfsrc_met_remove(struct platform_device *pdev)
+static void mtk_dvfsrc_met_remove(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 
 	dvfsrc_met_unregister_sysfs(dev);
 	dvfsrc_drv = NULL;
-	return 0;
 }
 
 
 static const struct of_device_id mtk_dvfsrc_met_of_match[] = {
+#ifdef CONFIG_MACH_MT6779
 	{
 		.compatible = "mediatek,mt6779-dvfsrc-met",
 		.data = &mt6779_data,
-	}, {
+	},
+#endif
+	{
 		.compatible = "mediatek,mt6761-dvfsrc-met",
 		.data = &mt6761_data,
 	}, {

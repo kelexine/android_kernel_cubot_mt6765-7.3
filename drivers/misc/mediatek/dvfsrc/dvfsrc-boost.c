@@ -90,9 +90,8 @@ static int mtk_dvfsrc_boost_probe(struct platform_device *pdev)
 	return result;
 }
 
-static int mtk_dvfsrc_boost_remove(struct platform_device *pdev)
+static void mtk_dvfsrc_boost_remove(struct platform_device *pdev)
 {
-	return 0;
 }
 
 

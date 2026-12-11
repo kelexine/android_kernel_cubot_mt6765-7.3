@@ -151,7 +151,8 @@ static void lbat_irq_disable(void)
 	lbat_min_en_setting(false);
 }
 
-static int hv_list_cmp(void *priv, struct list_head *a, struct list_head *b)
+static int hv_list_cmp(void *priv, const struct list_head *a,
+		       const struct list_head *b)
 {
 	struct lbat_thd_t *thd_a, *thd_b;
 
@@ -161,7 +162,8 @@ static int hv_list_cmp(void *priv, struct list_head *a, struct list_head *b)
 	return thd_a->thd_volt - thd_b->thd_volt;
 }
 
-static int lv_list_cmp(void *priv, struct list_head *a, struct list_head *b)
+static int lv_list_cmp(void *priv, const struct list_head *a,
+		       const struct list_head *b)
 {
 	struct lbat_thd_t *thd_a, *thd_b;
 
@@ -256,7 +258,7 @@ static void lbat_timer_func(struct timer_list *t)
 {
 	unsigned int deb_prd = 0;
 	unsigned int deb_times = 0;
-	struct lbat_user *user = from_timer(user, t, deb_timer);
+	struct lbat_user *user = timer_container_of(user, t, deb_timer);
 
 	if (user->deb_thd_ptr == user->hv_thd) {
 		/* LBAT user HV de-bounce */
@@ -351,7 +353,7 @@ struct lbat_user *lbat_user_register(const char *name, unsigned int hv_thd_volt,
 		ret = -ENOMEM;
 		goto out;
 	}
-	strncpy(user->name, name, USER_NAME_MAXLEN - 1);
+	strscpy(user->name, name, USER_NAME_MAXLEN);
 	if (hv_thd_volt >= THD_VOLT_MAX || lv1_thd_volt <= THD_VOLT_MIN) {
 		ret = -EINVAL;
 		goto out;

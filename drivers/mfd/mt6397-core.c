@@ -109,6 +109,37 @@ static const struct resource mt6357_keys_resources[] = {
 	DEFINE_RES_IRQ_NAMED(MT6357_IRQ_HOMEKEY_R, "homekey_r"),
 };
 
+static const struct resource mt6357_accdet_resources[] = {
+	DEFINE_RES_IRQ_NAMED(MT6357_IRQ_ACCDET, "ACCDET_IRQ"),
+	DEFINE_RES_IRQ_NAMED(MT6357_IRQ_ACCDET_EINT0, "ACCDET_EINT0"),
+	DEFINE_RES_IRQ_NAMED(MT6357_IRQ_ACCDET_EINT1, "ACCDET_EINT1"),
+};
+
+static const struct resource mt6357_auxadc_resources[] = {
+	DEFINE_RES_IRQ_NAMED(MT6357_IRQ_AUXADC_IMP, "imp"),
+};
+
+static const struct resource mt6357_lbat_service_resources[] = {
+	DEFINE_RES_IRQ_NAMED(MT6357_IRQ_BAT_H, "bat_h"),
+	DEFINE_RES_IRQ_NAMED(MT6357_IRQ_BAT_L, "bat_l"),
+};
+
+static const struct resource mt6357_gauge_resources[] = {
+	DEFINE_RES_IRQ_NAMED(MT6357_IRQ_FG_BAT0_H, "COULOMB_H"),
+	DEFINE_RES_IRQ_NAMED(MT6357_IRQ_FG_BAT0_L, "COULOMB_L"),
+	DEFINE_RES_IRQ_NAMED(MT6357_IRQ_NAG_C_DLTV, "NAFG"),
+	DEFINE_RES_IRQ_NAMED(MT6357_IRQ_FG_ZCV, "ZCV"),
+};
+
+static const struct resource mt6357_battery_oc_resources[] = {
+	DEFINE_RES_IRQ_NAMED(MT6357_IRQ_FG_CUR_H, "fg_cur_h"),
+	DEFINE_RES_IRQ_NAMED(MT6357_IRQ_FG_CUR_L, "fg_cur_l"),
+};
+
+static const struct resource mt6357_chrdet_resources[] = {
+	DEFINE_RES_IRQ_NAMED(MT6357_IRQ_CHRDET_EDGE, "chrdet"),
+};
+
 static const struct resource mt6331_keys_resources[] = {
 	DEFINE_RES_IRQ_NAMED(MT6331_IRQ_STATUS_PWRKEY, "powerkey"),
 	DEFINE_RES_IRQ_NAMED(MT6331_IRQ_STATUS_HOMEKEY, "homekey"),
@@ -168,10 +199,55 @@ static const struct mfd_cell mt6328_devs[] = {
 
 static const struct mfd_cell mt6357_devs[] = {
 	{
+		.name = "mt635x-accdet",
+		.of_compatible = "mediatek,mt6357-accdet",
+		.num_resources = ARRAY_SIZE(mt6357_accdet_resources),
+		.resources = mt6357_accdet_resources,
+	}, {
 		.name = "mt6359-auxadc",
-		.of_compatible = "mediatek,mt6357-auxadc"
+		.of_compatible = "mediatek,mt6357-auxadc",
+		.num_resources = ARRAY_SIZE(mt6357_auxadc_resources),
+		.resources = mt6357_auxadc_resources,
+	}, {
+		.name = "mt6357-efuse",
+		.of_compatible = "mediatek,mt6357-efuse",
+	}, {
+		.name = "mt6357-lbat_service",
+		.of_compatible = "mediatek,mt6357-lbat_service",
+		.num_resources = ARRAY_SIZE(mt6357_lbat_service_resources),
+		.resources = mt6357_lbat_service_resources,
 	}, {
 		.name = "mt6357-regulator",
+	}, {
+		.name = "mtk-battery-oc-throttling",
+		.of_compatible = "mediatek,mt6357-battery_oc_throttling",
+		.num_resources = ARRAY_SIZE(mt6357_battery_oc_resources),
+		.resources = mt6357_battery_oc_resources,
+	}, {
+		.name = "mtk-dynamic-loading-throttling",
+		.of_compatible = "mediatek,mt6357-dynamic_loading_throttling",
+	}, {
+		.name = "mt6357-charger-type-detection",
+		.num_resources = ARRAY_SIZE(mt6357_chrdet_resources),
+		.resources = mt6357_chrdet_resources,
+		.of_compatible = "mediatek,mt6357-charger-type",
+	}, {
+		.name = "mtk_ts_pmic",
+		.of_compatible = "mediatek,mtk_ts_pmic",
+	}, {
+		.name = "mt6357_ts_buck1",
+		.of_compatible = "mediatek,mt6357_ts_buck1",
+	}, {
+		.name = "mt6357_ts_buck2",
+		.of_compatible = "mediatek,mt6357_ts_buck2",
+	}, {
+		.name = "leds-mt6357",
+		.of_compatible = "mediatek,mt6357_leds",
+	}, {
+		.name = "mt6357-gauge",
+		.num_resources = ARRAY_SIZE(mt6357_gauge_resources),
+		.resources = mt6357_gauge_resources,
+		.of_compatible = "mediatek,mt6357-gauge",
 	}, {
 		.name = "mt6357-rtc",
 		.num_resources = ARRAY_SIZE(mt6357_rtc_resources),
@@ -179,12 +255,18 @@ static const struct mfd_cell mt6357_devs[] = {
 		.of_compatible = "mediatek,mt6357-rtc",
 	}, {
 		.name = "mt6357-sound",
-		.of_compatible = "mediatek,mt6357-sound"
+		.of_compatible = "mediatek,mt6357-sound",
 	}, {
 		.name = "mt6357-keys",
 		.num_resources = ARRAY_SIZE(mt6357_keys_resources),
 		.resources = mt6357_keys_resources,
-		.of_compatible = "mediatek,mt6357-keys"
+		.of_compatible = "mediatek,mt6357-keys",
+	}, {
+		.name = "mtk-clock-buffer",
+		.of_compatible = "mediatek,clock_buffer",
+	}, {
+		.name = "mt6357-pulse-charger",
+		.of_compatible = "mediatek,mt6357-pulse-charger",
 	},
 };
 

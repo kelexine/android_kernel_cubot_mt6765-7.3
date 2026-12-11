@@ -858,8 +858,8 @@ err:
 	return ret;
 }
 
-static int mt635x_auxadc_of_xlate(struct iio_dev *indio_dev,
-				  const struct of_phandle_args *iiospec)
+static int mt635x_auxadc_fwnode_xlate(struct iio_dev *indio_dev,
+				      const struct fwnode_reference_args *iiospec)
 {
 	int i;
 
@@ -873,7 +873,7 @@ static int mt635x_auxadc_of_xlate(struct iio_dev *indio_dev,
 
 static const struct iio_info mt635x_auxadc_info = {
 	.read_raw = &mt635x_auxadc_read_raw,
-	.of_xlate = &mt635x_auxadc_of_xlate,
+	.fwnode_xlate = &mt635x_auxadc_fwnode_xlate,
 };
 
 #if AUXADC_DEBUG
@@ -1012,14 +1012,14 @@ out:
 	return bat_temp;
 }
 
-void auxadc_set_convert_fn(int channel,
+static void auxadc_set_convert_fn(int channel,
 			   void (*convert_fn)(struct mt635x_auxadc_device *,
 					      unsigned char convert))
 {
 	auxadc_chans[channel].convert_fn = convert_fn;
 }
 
-void auxadc_set_cali_fn(int channel,
+static void auxadc_set_cali_fn(int channel,
 			int (*cali_fn)(struct mt635x_auxadc_device *, int, int))
 {
 	auxadc_chans[channel].cali_fn = cali_fn;
@@ -1084,7 +1084,7 @@ static int auxadc_init_imix_r(struct mt635x_auxadc_device *adc_dev,
 	return 0;
 }
 
-static int auxadc_suspend_enter(void)
+static int auxadc_suspend_enter(void *data)
 {
 	auxadc_cali_imix_r(NULL);
 #if AUXADC_DEBUG
@@ -1094,8 +1094,12 @@ static int auxadc_suspend_enter(void)
 	return 0;
 }
 
-static struct syscore_ops auxadc_syscore_ops = {
+static const struct syscore_ops auxadc_syscore_ops = {
 	.suspend = auxadc_suspend_enter,
+};
+
+static struct syscore auxadc_syscore = {
+	.ops = &auxadc_syscore_ops,
 };
 
 static int auxadc_get_data_from_dt(struct mt635x_auxadc_device *adc_dev,
@@ -1221,7 +1225,7 @@ static int mt635x_auxadc_probe(struct platform_device *pdev)
 		dev_notice(&pdev->dev, "failed to register iio device!\n");
 		return ret;
 	}
-	register_syscore_ops(&auxadc_syscore_ops);
+	register_syscore(&auxadc_syscore);
 #if AUXADC_DEBUG
 	switch (chip->chip_id) {
 	case MT6357_CHIP_ID:

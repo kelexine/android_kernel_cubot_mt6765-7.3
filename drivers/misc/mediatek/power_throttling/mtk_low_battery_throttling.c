@@ -40,7 +40,7 @@ int register_low_battery_notify(low_battery_callback lb_cb,
 }
 EXPORT_SYMBOL(register_low_battery_notify);
 
-void exec_low_battery_callback(unsigned int thd)
+static void exec_low_battery_callback(unsigned int thd)
 {
 	int i = 0;
 
@@ -91,7 +91,7 @@ static ssize_t low_battery_protect_ut_store(
 	int ret = 0;
 	char *pvalue = NULL;
 	unsigned int val = 0;
-	unsigned int thd;
+	unsigned int thd = 0;
 
 	pr_info("[%s]\n", __func__);
 

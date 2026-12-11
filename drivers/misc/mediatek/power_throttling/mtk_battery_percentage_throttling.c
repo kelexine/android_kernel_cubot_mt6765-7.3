@@ -63,7 +63,7 @@ void register_battery_percent_notify(
 	}
 }
 
-void exec_battery_percent_callback(
+static void exec_battery_percent_callback(
 	enum BATTERY_PERCENT_LEVEL_TAG battery_percent_level)
 {
 	int i = 0;
@@ -93,7 +93,7 @@ void exec_battery_percent_callback(
 	}
 }
 
-int bat_percent_notify_handler(void *unused)
+static int bat_percent_notify_handler(void *unused)
 {
 	do {
 		wait_event_interruptible(bat_percent_notify_waiter,
@@ -112,7 +112,7 @@ int bat_percent_notify_handler(void *unused)
 	return 0;
 }
 
-int bp_psy_event(struct notifier_block *nb, unsigned long event, void *v)
+static int bp_psy_event(struct notifier_block *nb, unsigned long event, void *v)
 {
 	struct power_supply *psy = v;
 	union power_supply_propval val;
@@ -229,28 +229,26 @@ static int mtk_battery_percent_protect_level_proc_show
 #define PROC_FOPS_RW(name)						\
 static int mtk_ ## name ## _proc_open(struct inode *inode, struct file *file)\
 {									\
-	return single_open(file, mtk_ ## name ## _proc_show, PDE_DATA(inode));\
+	return single_open(file, mtk_ ## name ## _proc_show, pde_data(inode));\
 }									\
-static const struct file_operations mtk_ ## name ## _proc_fops = {	\
-	.owner		= THIS_MODULE,					\
-	.open		= mtk_ ## name ## _proc_open,			\
-	.read		= seq_read,					\
-	.llseek		= seq_lseek,					\
-	.release	= single_release,				\
-	.write		= mtk_ ## name ## _proc_write,			\
+static const struct proc_ops mtk_ ## name ## _proc_fops = {		\
+	.proc_open	= mtk_ ## name ## _proc_open,			\
+	.proc_read	= seq_read,					\
+	.proc_lseek	= seq_lseek,					\
+	.proc_release	= single_release,				\
+	.proc_write	= mtk_ ## name ## _proc_write,			\
 }
 
 #define PROC_FOPS_RO(name)						\
 static int mtk_ ## name ## _proc_open(struct inode *inode, struct file *file)\
 {									\
-	return single_open(file, mtk_ ## name ## _proc_show, PDE_DATA(inode));\
+	return single_open(file, mtk_ ## name ## _proc_show, pde_data(inode));\
 }									\
-static const struct file_operations mtk_ ## name ## _proc_fops = {	\
-	.owner		= THIS_MODULE,				\
-	.open		= mtk_ ## name ## _proc_open,		\
-	.read		= seq_read,				\
-	.llseek		= seq_lseek,				\
-	.release	= single_release,			\
+static const struct proc_ops mtk_ ## name ## _proc_fops = {		\
+	.proc_open	= mtk_ ## name ## _proc_open,			\
+	.proc_read	= seq_read,					\
+	.proc_lseek	= seq_lseek,					\
+	.proc_release	= single_release,				\
 }
 
 #define PROC_ENTRY(name)	{__stringify(name), &mtk_ ## name ## _proc_fops}
@@ -266,7 +264,7 @@ static int battery_percent_create_procfs(void)
 
 	struct pentry {
 		const char *name;
-		const struct file_operations *fops;
+		const struct proc_ops *fops;
 	};
 
 	const struct pentry entries[] = {
@@ -292,7 +290,7 @@ static int battery_percent_create_procfs(void)
 	return 0;
 }
 
-void bat_percent_notify_init(void)
+static void bat_percent_notify_init(void)
 {
 	bat_percent_notify_lock = wakeup_source_register(NULL, 
 		"bat_percent_notify_lock wakelock");
