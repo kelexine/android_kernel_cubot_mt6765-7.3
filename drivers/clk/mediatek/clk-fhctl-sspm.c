@@ -4,7 +4,7 @@
  * Author: Pierre Lee <pierre.lee@mediatek.com>
  */
 
-#include "clk-fhctl.h"
+#include "clk-mtk-fhctl.h"
 #include "sspm_ipi.h"
 
 #define FHCTL_D_LEN  9

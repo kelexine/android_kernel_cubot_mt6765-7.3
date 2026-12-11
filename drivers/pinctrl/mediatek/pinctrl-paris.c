@@ -994,6 +994,10 @@ static int mtk_pctrl_build_state(struct platform_device *pdev)
 	return 0;
 }
 
+static struct mtk_pinctrl *mtk_paris_pctl;
+
+void gpio_dump_regs_range(int start, int end);
+
 int mtk_paris_pinctrl_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
@@ -1081,9 +1085,37 @@ int mtk_paris_pinctrl_probe(struct platform_device *pdev)
 
 	platform_set_drvdata(pdev, hw);
 
+	mtk_paris_pctl = hw;
+
 	return 0;
 }
 EXPORT_SYMBOL_GPL(mtk_paris_pinctrl_probe);
+
+void gpio_dump_regs_range(int start, int end)
+{
+	struct mtk_pinctrl *hw = mtk_paris_pctl;
+	int i, mode = 0, dir = 0, din = 0, dout = 0;
+
+	if (!hw || !hw->soc)
+		return;
+
+	if (start < 0)
+		start = 0;
+	if (end < 0 || end >= hw->soc->npins)
+		end = hw->soc->npins - 1;
+
+	for (i = start; i <= end; i++) {
+		const struct mtk_pin_desc *desc = &hw->soc->pins[i];
+
+		mtk_hw_get_value(hw, desc, PINCTRL_PIN_REG_MODE, &mode);
+		mtk_hw_get_value(hw, desc, PINCTRL_PIN_REG_DIR, &dir);
+		mtk_hw_get_value(hw, desc, PINCTRL_PIN_REG_DI, &din);
+		mtk_hw_get_value(hw, desc, PINCTRL_PIN_REG_DO, &dout);
+		pr_info("gpio[%3d]: mode=%d dir=%d di=%d do=%d\n",
+			i, mode, dir, din, dout);
+	}
+}
+EXPORT_SYMBOL_GPL(gpio_dump_regs_range);
 
 static int mtk_paris_pinctrl_suspend(struct device *device)
 {

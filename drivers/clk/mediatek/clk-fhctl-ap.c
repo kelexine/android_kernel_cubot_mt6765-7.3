@@ -6,7 +6,7 @@
 
 #include <linux/delay.h>
 #include <linux/iopoll.h>
-#include "clk-fhctl.h"
+#include "clk-mtk-fhctl.h"
 
 #define PERCENT_TO_DDSLMT(dds, percent_m10) \
 	((((dds) * (percent_m10)) >> 5) / 100)

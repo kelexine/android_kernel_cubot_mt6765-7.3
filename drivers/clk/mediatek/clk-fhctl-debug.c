@@ -18,7 +18,8 @@
 #include <linux/seq_file.h>
 #include <linux/uaccess.h>
 
-#include "clk-fhctl.h"
+#include "clk-mtk-fhctl.h"
+#include "clk-fhctl-debug.h"
 #include "clk-mtk.h"
 
 
@@ -117,7 +118,7 @@ static ssize_t fh_ctrl_proc_write(struct file *file,
 
 	pr_info("pll:0x%x cmd:%x p1:%x", pll_id, cmd, p1);
 
-	if ((cmd < FH_DBG_CMD_ID) && (cmd > FH_DBG_CMD_MAX)) {
+	if ((cmd < FH_DBG_CMD_ID) || (cmd > FH_DBG_CMD_MAX)) {
 		pr_info("cmd not support:%x", cmd);
 		return -EINVAL;
 	}
@@ -320,7 +321,6 @@ static int mt_fh_dumpregs_read(struct seq_file *m, void *data)
 void mt_fhctl_init_debugfs(struct mtk_fhctl *fhctl)
 {
 	struct dentry *root;
-	struct dentry *fh_dumpregs_dir;
 	struct dentry *fh_ctrl_dir;
 	struct device *dev = fhctl->dev;
 
@@ -333,12 +333,8 @@ void mt_fhctl_init_debugfs(struct mtk_fhctl *fhctl)
 	fhctl->debugfs_root = root;
 
 	/* /sys/kernel/debug/fhctl/dumpregs */
-	fh_dumpregs_dir = debugfs_create_devm_seqfile(dev,
-				"dumpregs", root, mt_fh_dumpregs_read);
-	if (IS_ERR(fh_dumpregs_dir)) {
-		dev_info(dev, "failed to create dumpregs debugfs");
-		return;
-	}
+	debugfs_create_devm_seqfile(dev,
+				    "dumpregs", root, mt_fh_dumpregs_read);
 
 	/* /sys/kernel/debug/fhctl/ctrl */
 	fh_ctrl_dir = debugfs_create_file("ctrl", 0664,

@@ -521,6 +521,21 @@ static int DBG_STEP;
  * [23:20] : DBG_STA
  * [7:0] : DBG_STEP
  */
+#ifdef CONFIG_DEBUG_FS
+void print_enabled_clks_once(void)
+{
+	static bool first_flag = true;
+	int i;
+
+	if (!first_flag)
+		return;
+	first_flag = false;
+
+	for (i = 0; i < NR_SYSS; i++)
+		pr_notice("mt6765-pg: subsys[%d] %s\n", i, syss[i].name);
+}
+#endif
+
 static void ram_console_update(void)
 {
 	struct pg_callbacks *pgcb;
@@ -755,7 +770,7 @@ static int spm_mtcmos_ctrl_md1_bus_prot(int state)
 	return err;
 }
 
-int spm_mtcmos_ctrl_md1_pwr(int state)
+static int spm_mtcmos_ctrl_md1_pwr(int state)
 {
 	int err = 0;
 
@@ -2840,7 +2855,7 @@ static const struct clk_ops mt_power_gate_ops = {
 	.is_enabled = pg_is_enabled,
 };
 
-struct clk *mt_clk_register_power_gate(const char *name,
+static struct clk *mt_clk_register_power_gate(const char *name,
 					const char *parent_name,
 					struct cg_list *pre_clk1_list,
 					struct cg_list *pre_clk2_list,
@@ -2941,7 +2956,7 @@ struct mtk_power_gate {
 	}
 
 /* FIXME: all values needed to be verified */
-struct mtk_power_gate scp_clks[] __initdata = {
+static struct mtk_power_gate scp_clks[] = {
 	PGATE2(SCP_SYS_MD1, pg_md1, NULL, NULL, NULL, SYS_MD1),
 	PGATE2(SCP_SYS_CONN, pg_conn, NULL, NULL, NULL, SYS_CONN),
 	PGATE2(SCP_SYS_DPY, pg_dpy, NULL, NULL, NULL, SYS_DPY),

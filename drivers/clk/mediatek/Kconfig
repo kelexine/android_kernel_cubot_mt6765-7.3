@@ -169,6 +169,18 @@ config COMMON_CLK_MT6765
        help
          This driver supports MediaTek MT6765 basic clocks.
 
+config COMMON_CLK_MTK_FREQ_HOPPING
+	bool "MediaTek Legacy Frequency Hopping Control (FHCTL)"
+	depends on COMMON_CLK_MT6765
+	help
+	  Support legacy MediaTek MT6765 frequency hopping control (FHCTL).
+
+config COMMON_CLK_MTK_FREQ_HOPPING_SSPM
+	bool "MediaTek FHCTL SSPM backend"
+	depends on COMMON_CLK_MTK_FREQ_HOPPING && MTK_TINYSYS_SSPM_SUPPORT
+	help
+	  Use TinySys SSPM IPI backend for MediaTek FHCTL.
+
 config COMMON_CLK_MT6765_AUDIOSYS
        tristate "Clock driver for MediaTek MT6765 audiosys"
        depends on COMMON_CLK_MT6765

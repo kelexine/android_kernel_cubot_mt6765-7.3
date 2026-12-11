@@ -377,12 +377,12 @@ static int proc_armpll1_fsel_open(struct inode *inode, struct file *file)
 	return single_open(file, armpll1_fsel_read, NULL);
 }
 
-static const struct file_operations armpll1_fsel_proc_fops = {
-	.owner = THIS_MODULE,
-	.open = proc_armpll1_fsel_open,
-	.read = seq_read,
-	.write = armpll1_fsel_write,
-	.release = single_release,
+static const struct proc_ops armpll1_fsel_proc_fops = {
+	.proc_open = proc_armpll1_fsel_open,
+	.proc_read = seq_read,
+	.proc_write = armpll1_fsel_write,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 /************ LL ********************/
 static int proc_armpll2_fsel_open(struct inode *inode, struct file *file)
@@ -392,12 +392,12 @@ static int proc_armpll2_fsel_open(struct inode *inode, struct file *file)
 	return single_open(file, armpll2_fsel_read, NULL);
 }
 
-static const struct file_operations armpll2_fsel_proc_fops = {
-	.owner = THIS_MODULE,
-	.open = proc_armpll2_fsel_open,
-	.read = seq_read,
-	.write = armpll2_fsel_write,
-	.release = single_release,
+static const struct proc_ops armpll2_fsel_proc_fops = {
+	.proc_open = proc_armpll2_fsel_open,
+	.proc_read = seq_read,
+	.proc_write = armpll2_fsel_write,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 /************ CCI ********************/
 static int proc_ccipll_fsel_open(struct inode *inode, struct file *file)
@@ -407,12 +407,12 @@ static int proc_ccipll_fsel_open(struct inode *inode, struct file *file)
 	return single_open(file, ccipll_fsel_read, NULL);
 }
 
-static const struct file_operations ccipll_fsel_proc_fops = {
-	.owner = THIS_MODULE,
-	.open = proc_ccipll_fsel_open,
-	.read = seq_read,
-	.write = ccipll_fsel_write,
-	.release = single_release,
+static const struct proc_ops ccipll_fsel_proc_fops = {
+	.proc_open = proc_ccipll_fsel_open,
+	.proc_read = seq_read,
+	.proc_write = ccipll_fsel_write,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 /************ MM ********************/
 static int proc_mmpll_fsel_open(struct inode *inode, struct file *file)
@@ -422,12 +422,12 @@ static int proc_mmpll_fsel_open(struct inode *inode, struct file *file)
 	return single_open(file, mmpll_fsel_read, NULL);
 }
 
-static const struct file_operations mmpll_fsel_proc_fops = {
-	.owner = THIS_MODULE,
-	.open = proc_mmpll_fsel_open,
-	.read = seq_read,
-	.write = mmpll_fsel_write,
-	.release = single_release,
+static const struct proc_ops mmpll_fsel_proc_fops = {
+	.proc_open = proc_mmpll_fsel_open,
+	.proc_read = seq_read,
+	.proc_write = mmpll_fsel_write,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 /************ GPU ********************/
 static int proc_gpupll_fsel_open(struct inode *inode, struct file *file)
@@ -437,12 +437,12 @@ static int proc_gpupll_fsel_open(struct inode *inode, struct file *file)
 	return single_open(file, gpupll_fsel_read, NULL);
 }
 
-static const struct file_operations gpupll_fsel_proc_fops = {
-	.owner = THIS_MODULE,
-	.open = proc_gpupll_fsel_open,
-	.read = seq_read,
-	.write = gpupll_fsel_write,
-	.release = single_release,
+static const struct proc_ops gpupll_fsel_proc_fops = {
+	.proc_open = proc_gpupll_fsel_open,
+	.proc_read = seq_read,
+	.proc_write = gpupll_fsel_write,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 /************ mm_clk ********************/
 static int proc_mm_clk_open(struct inode *inode, struct file *file)
@@ -450,10 +450,11 @@ static int proc_mm_clk_open(struct inode *inode, struct file *file)
 	return single_open(file, mm_clk_speed_dump_read, NULL);
 }
 
-static const struct file_operations mm_fops = {
-	.owner = THIS_MODULE,
-	.open = proc_mm_clk_open,
-	.read = seq_read,
+static const struct proc_ops mm_fops = {
+	.proc_open = proc_mm_clk_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 /************ gpupll ********************/
 static int proc_gpupll_open(struct inode *inode, struct file *file)
@@ -461,10 +462,11 @@ static int proc_gpupll_open(struct inode *inode, struct file *file)
 	return single_open(file, gpupll_speed_dump_read, NULL);
 }
 
-static const struct file_operations gpu_fops = {
-	.owner = THIS_MODULE,
-	.open = proc_gpupll_open,
-	.read = seq_read,
+static const struct proc_ops gpu_fops = {
+	.proc_open = proc_gpupll_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 /************ univpll ********************/
 static int proc_univpll_open(struct inode *inode, struct file *file)
@@ -472,13 +474,14 @@ static int proc_univpll_open(struct inode *inode, struct file *file)
 	return single_open(file, univpll_speed_dump_read, NULL);
 }
 
-static const struct file_operations univ_fops = {
-	.owner = THIS_MODULE,
-	.open = proc_univpll_open,
-	.read = seq_read,
+static const struct proc_ops univ_fops = {
+	.proc_open = proc_univpll_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 
-void mt_clkmgr_debug_init(void)
+static void mt_clkmgr_debug_init(void)
 {
 /*use proc_create*/
 	struct proc_dir_entry *entry;
@@ -516,6 +519,7 @@ void mt_clkmgr_debug_init(void)
 }
 
 /*move to other place*/
+int univpll_is_used(void);
 int univpll_is_used(void)
 {
 	/*
@@ -528,7 +532,7 @@ int univpll_is_used(void)
 }
 
 #ifdef CONFIG_OF
-void iomap(void)
+static void iomap(void)
 {
 	struct device_node *node;
 

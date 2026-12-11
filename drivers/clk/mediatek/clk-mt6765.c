@@ -5,6 +5,7 @@
  */
 
 #include <linux/clk-provider.h>
+#include <linux/delay.h>
 #include <linux/of.h>
 #include <linux/of_address.h>
 #include <linux/slab.h>
@@ -15,6 +16,8 @@
 #include "clk-mtk.h"
 #include "clk-mux.h"
 #include "clk-pll.h"
+#include "clk-mt6765-pg.h"
+#include "mt6765_clkmgr.h"
 
 #include <dt-bindings/clock/mt6765-clk.h>
 
@@ -28,8 +31,97 @@ static void __iomem *cksys_base;
 static void __iomem *apmixed_base;
 
 /* CKSYS */
+#define CLK_MISC_CFG_0		(cksys_base + 0x104)
+#define CLK_DBG_CFG		(cksys_base + 0x10C)
 #define CLK_SCP_CFG_0		(cksys_base + 0x200)
 #define CLK_SCP_CFG_1		(cksys_base + 0x204)
+#define CLK26CALI_0		(cksys_base + 0x220)
+#define CLK26CALI_1		(cksys_base + 0x224)
+
+int mtk_is_mtcmos_enable(void)
+{
+#ifdef CONFIG_FPGA_EARLY_PORTING
+	return 0;
+#else
+	return 1;
+#endif
+}
+EXPORT_SYMBOL(mtk_is_mtcmos_enable);
+
+unsigned int mt_get_ckgen_freq(unsigned int ID)
+{
+	int output = 0, i = 0;
+	unsigned int temp, clk26cali_0, clk_dbg_cfg;
+	unsigned int clk_misc_cfg_0, clk26cali_1;
+
+	if (!cksys_base)
+		return 0;
+
+	clk_dbg_cfg = readl(CLK_DBG_CFG);
+	writel((clk_dbg_cfg & 0xFFFFC0FC) | (ID << 8) | 0x1, CLK_DBG_CFG);
+
+	clk_misc_cfg_0 = readl(CLK_MISC_CFG_0);
+	writel(clk_misc_cfg_0 & 0x00FFFFFF, CLK_MISC_CFG_0);
+	clk26cali_0 = readl(CLK26CALI_0);
+	clk26cali_1 = readl(CLK26CALI_1);
+	writel(0x1000, CLK26CALI_0);
+	writel(0x1010, CLK26CALI_0);
+
+	while (readl(CLK26CALI_0) & 0x10) {
+		udelay(10);
+		i++;
+		if (i > 10000)
+			break;
+	}
+
+	temp = readl(CLK26CALI_1) & 0xFFFF;
+	output = (temp * 26000) / 1024; /* Khz */
+
+	writel(clk_dbg_cfg, CLK_DBG_CFG);
+	writel(clk_misc_cfg_0, CLK_MISC_CFG_0);
+	writel(clk26cali_0, CLK26CALI_0);
+	writel(clk26cali_1, CLK26CALI_1);
+
+	return (i > 10000) ? 0 : output;
+}
+EXPORT_SYMBOL(mt_get_ckgen_freq);
+
+unsigned int mt_get_abist_freq(unsigned int ID)
+{
+	int output = 0, i = 0;
+	unsigned int temp, clk26cali_0, clk_dbg_cfg;
+	unsigned int clk_misc_cfg_0, clk26cali_1;
+
+	if (!cksys_base)
+		return 0;
+
+	clk_dbg_cfg = readl(CLK_DBG_CFG);
+	writel((clk_dbg_cfg & 0xFFC0FFFC) | (ID << 16), CLK_DBG_CFG);
+	clk_misc_cfg_0 = readl(CLK_MISC_CFG_0);
+	writel((clk_misc_cfg_0 & 0x00FFFFFF) | (0x3 << 24), CLK_MISC_CFG_0);
+	clk26cali_0 = readl(CLK26CALI_0);
+	clk26cali_1 = readl(CLK26CALI_1);
+	writel(0x1000, CLK26CALI_0);
+	writel(0x1010, CLK26CALI_0);
+
+	while (readl(CLK26CALI_0) & 0x10) {
+		udelay(10);
+		i++;
+		if (i > 10000)
+			break;
+	}
+
+	temp = readl(CLK26CALI_1) & 0xFFFF;
+	output = (temp * 26000) / 1024; /* Khz */
+
+	writel(clk_dbg_cfg, CLK_DBG_CFG);
+	writel(clk_misc_cfg_0, CLK_MISC_CFG_0);
+	writel(clk26cali_0, CLK26CALI_0);
+	writel(clk26cali_1, CLK26CALI_1);
+
+	return (i > 10000) ? 0 : output * 4;
+}
+EXPORT_SYMBOL(mt_get_abist_freq);
 
 /* CG */
 #define AP_PLL_CON3		(apmixed_base + 0x0C)
@@ -558,6 +650,7 @@ static const struct mtk_gate ifr_clks[] = {
 	/* INFRA_TOPAXI */
 	/* INFRA PERI */
 	/* INFRA mode 0 */
+	GATE_IFR2(CLK_IFR_PMIC_AP, "ifr_pmic_ap", "axi_ck", 1),
 	GATE_IFR2(CLK_IFR_ICUSB, "ifr_icusb", "axi_ck", 8),
 	GATE_IFR2(CLK_IFR_GCE, "ifr_gce", "axi_ck", 9),
 	GATE_IFR2(CLK_IFR_THERM, "ifr_therm", "axi_ck", 10),

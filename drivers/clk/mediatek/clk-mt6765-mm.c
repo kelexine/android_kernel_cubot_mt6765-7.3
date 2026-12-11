@@ -65,6 +65,9 @@ static const struct of_device_id of_match_clk_mt6765_mm[] = {
 		.compatible = "mediatek,mt6765-mmsys",
 		.data = &mm_desc,
 	}, {
+		.compatible = "mediatek,mt6765-mmsys_config",
+		.data = &mm_desc,
+	}, {
 		/* sentinel */
 	}
 };
