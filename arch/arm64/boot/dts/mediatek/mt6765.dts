@@ -11,7 +11,9 @@
 #include <dt-bindings/clock/mt6765-clk.h>
 #include <dt-bindings/iio/mt635x-auxadc.h>
 #include <dt-bindings/gce/mt6765-gce.h>
-#include <generated/autoconf.h>
+/* Replace removed <generated/autoconf.h> with marlon-active DTS feature macros */
+#define CONFIG_MTK_CAM_SECURITY_SUPPORT 1
+#define CONFIG_MTK_PROT_MEM_SUPPORT 1
 #include <dt-bindings/soc/mediatek,boot-mode.h>
 
 /dts-v1/;
@@ -3851,22 +3853,22 @@ firmware_class.path=/vendor/firmware";
 
 };
 
-#include "mediatek/tcpc_wusb3801x.dtsi"
-#include "mediatek/tcpc_sgm7220.dtsi"
+#include "tcpc_wusb3801x.dtsi"
+#include "tcpc_sgm7220.dtsi"
 
-#include "mediatek/cust_mt6765_msdc.dtsi"
-#include "mediatek/mt6357.dtsi"
+#include "cust_mt6765_msdc.dtsi"
+#include "mt6357-mt6765.dtsi"
 
-#include "mediatek/bat_setting/mt6765_battery_prop.dtsi"
+#include "bat_setting/mt6765_battery_prop.dtsi"
 
-#include "mediatek/mt6370.dtsi"
-#include "mediatek/mt6370_pd.dtsi"
-#include "mediatek/tcpc_config.dtsi"
+#include "mt6370.dtsi"
+#include "mt6370_pd.dtsi"
+#include "tcpc_config.dtsi"
 #ifdef CONFIG_CHARGER_RT9471
-#include "mediatek/rt9471.dtsi"
+#include "rt9471.dtsi"
 #endif
-#include "mediatek/trusty.dtsi"
+#include "trusty.dtsi"
 #ifdef CONFIG_SIA_PA_ALGO
-#include "mediatek/mt6765-sia81xx.dtsi"
+#include "mt6765-sia81xx.dtsi"
 #endif
 //#endif

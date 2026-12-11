@@ -1,6 +1,11 @@
 # SPDX-License-Identifier: GPL-2.0
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt2712-evb.dtb
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt6755-evb.dtb
+dtb-$(CONFIG_MACH_MT6765) += mt6765.dtb
+dtb-$(CONFIG_MACH_MT6765) += cubot_marlon.dtbo
+cubot_marlon-dtbs := mt6765.dtb cubot_marlon.dtbo
+dtb-$(CONFIG_MACH_MT6765) += cubot_marlon.dtb
+DTC_FLAGS_mt6765 := -@
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt6779-evb.dtb
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt6795-evb.dtb
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt6795-sony-xperia-m5.dtb
