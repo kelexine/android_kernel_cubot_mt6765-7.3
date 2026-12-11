@@ -3,8 +3,8 @@
  * Copyright (C) 2016 MediaTek Inc.
  */
 
-#include "dpmaif_drv.h"
 #include "ccci_hif_dpmaif.h"
+#include "dpmaif_drv.h"
 
 #define TAG "dpmaif"
 /* =======================================================

@@ -95,7 +95,7 @@ static struct attribute_group attr_group = {
 	.attrs = attrs,
 };
 
-static int __init amms_sysfs_init(void)
+static int amms_sysfs_init(void)
 {
 	struct kobject *kobj;
 
@@ -150,7 +150,7 @@ int free_reserved_memory(phys_addr_t start_phys,
 		return -1;
 	}
 
-	memblock_free(start_phys, (end_phys - start_phys));
+	memblock_phys_free(start_phys, (end_phys - start_phys));
 
 	for (pos = start_phys; pos < end_phys; pos += PAGE_SIZE, pages++)
 		free_reserved_page(phys_to_page(pos));
@@ -163,7 +163,7 @@ int free_reserved_memory(phys_addr_t start_phys,
 	return 0;
 }
 
-void amms_handle_event(void)
+static void amms_handle_event(void)
 {
 
 	phys_addr_t addr = 0, length = 0;
@@ -253,7 +253,7 @@ static int amms_task_process(void *p)
 	}
 	return 0;
 }
-static int __init amms_probe(struct platform_device *pdev)
+static int amms_probe(struct platform_device *pdev)
 {
 	int ret;
 	struct sched_param param = {.sched_priority = 98 };
@@ -296,11 +296,10 @@ static int __init amms_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int amms_remove(struct platform_device *dev)
+static void amms_remove(struct platform_device *dev)
 {
 	if (amms_task)
 		kthread_stop(amms_task);
-	return 0;
 }
 
 /* variable with __init* or __refdata (see linux/init.h) or */

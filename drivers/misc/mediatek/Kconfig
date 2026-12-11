@@ -57,6 +57,11 @@ source "drivers/misc/mediatek/leds/Kconfig"
 source "drivers/misc/mediatek/m4u/Kconfig"
 source "drivers/misc/mediatek/mmp/Kconfig"
 source "drivers/misc/mediatek/pmic/Kconfig"
+source "drivers/misc/mediatek/btif/Kconfig"
+source "drivers/misc/mediatek/ccci_util/Kconfig"
+source "drivers/misc/mediatek/ccmni/Kconfig"
+source "drivers/misc/mediatek/conn_md/Kconfig"
+source "drivers/misc/mediatek/eccci/Kconfig"
 source "drivers/misc/mediatek/rt-regmap/Kconfig"
 source "drivers/misc/mediatek/smi/Kconfig"
 source "drivers/misc/mediatek/sspm/Kconfig"
@@ -118,5 +123,10 @@ config MTK_CLKBUF_NFC
 	bool "MediaTek Clock Buffer NFC Support"
 	depends on MTK_CLK_BUFFER
 	select REGMAP
+
+config MTK_AMMS
+	bool "Support Mediatek AP and Modem Sharing Memory technology"
+	help
+	  Mediatek Memory sharing technology between AP and Modem.
 
 endmenu

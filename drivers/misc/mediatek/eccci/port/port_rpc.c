@@ -328,7 +328,7 @@ static int get_eint_attr_val(int md_id, struct device_node *node, int index)
 	return ret;
 }
 
-void get_dtsi_eint_node(int md_id)
+static void get_dtsi_eint_node(int md_id)
 {
 	static int init; /*default is 0*/
 	int i;
@@ -354,7 +354,7 @@ void get_dtsi_eint_node(int md_id)
 	}
 }
 
-int get_eint_attr_DTSVal(int md_id, char *name, unsigned int name_len,
+static int get_eint_attr_DTSVal(int md_id, char *name, unsigned int name_len,
 			unsigned int type, char *result, unsigned int *len)
 {
 	int i, sim_value;
@@ -1155,6 +1155,9 @@ static void ccci_rpc_work_helper(struct port_t *port, struct rpc_pkt *pkt,
 				pkt[pkt_num++].buf = (void *)&tmp_data[0];
 				break;
 			}
+#ifndef MTK_SIP_KERNEL_GET_RND
+#define MTK_SIP_KERNEL_GET_RND			MTK_SIP_SMC_CMD(0x26A)
+#endif
 			trng = mt_secure_call(MTK_SIP_KERNEL_GET_RND,
 					MTK_RNG_MAGIC, 0, 0, 0, 0, 0, 0);
 			pkt_num = 0;
@@ -1382,7 +1385,7 @@ static int port_rpc_init(struct port_t *port)
 	return 0;
 }
 
-int port_rpc_recv_match(struct port_t *port, struct sk_buff *skb)
+static int port_rpc_recv_match(struct port_t *port, struct sk_buff *skb)
 {
 	int md_id = port->md_id;
 	int is_userspace_msg = 0;

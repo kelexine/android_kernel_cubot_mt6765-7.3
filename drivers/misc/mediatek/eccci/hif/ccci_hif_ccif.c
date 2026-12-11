@@ -792,7 +792,7 @@ static void md_ccif_traffic_work_func(struct work_struct *work)
 
 static void md_ccif_traffic_monitor_func(struct timer_list *t)
 {
-	struct md_ccif_ctrl *md_ctrl = from_timer(md_ctrl, t, traffic_monitor);
+	struct md_ccif_ctrl *md_ctrl = timer_container_of(md_ctrl, t, traffic_monitor);
 
 	schedule_work(&md_ctrl->traffic_info.traffic_work_struct);
 }
@@ -1090,7 +1090,7 @@ void md_ccif_reset_queue(unsigned char hif_id, unsigned char for_start)
 		mod_timer(&md_ctrl->traffic_monitor,
 			jiffies + CCIF_TRAFFIC_MONITOR_INTERVAL * HZ);
 	} else {
-		del_timer(&md_ctrl->traffic_monitor);
+		timer_delete(&md_ctrl->traffic_monitor);
 		ccci_reset_ccif_hw(md_ctrl->md_id,
 			ccif_id, md_ctrl->ccif_ap_base,
 			md_ctrl->ccif_md_base, md_ctrl);
@@ -1522,7 +1522,7 @@ static int md_ccif_start_queue(unsigned char hif_id,
 	return 0;
 }
 
-int md_ccif_exp_ring_buf_init(struct md_ccif_ctrl *md_ctrl)
+static int md_ccif_exp_ring_buf_init(struct md_ccif_ctrl *md_ctrl)
 {
 	int i = 0;
 	unsigned char *buf;
@@ -1745,7 +1745,8 @@ static int ccif_debug(unsigned char hif_id,
 
 	switch (flag) {
 	case CCCI_HIF_DEBUG_SET_WAKEUP:
-		ret = atomic_set(&ccif_ctrl->wakeup_src, para[0]);
+		atomic_set(&ccif_ctrl->wakeup_src, para[0]);
+		ret = para[0];
 		break;
 	case CCCI_HIF_DEBUG_RESET:
 		ccci_reset_ccif_hw(ccif_ctrl->md_id, AP_MD1_CCIF,
@@ -1977,7 +1978,7 @@ static int ccif_hif_hw_init(struct device *dev, struct md_ccif_ctrl *md_ctrl)
 	md_ctrl->ap_ccif_irq1_id = irq_of_parse_and_map(node, 1);
 
 	md_ctrl->md_pcore_pccif_base =
-		ioremap_nocache(MD_PCORE_PCCIF_BASE, 0x20);
+		ioremap(MD_PCORE_PCCIF_BASE, 0x20);
 	CCCI_BOOTUP_LOG(-1, TAG, "pccif:%x\n", MD_PCORE_PCCIF_BASE);
 
 	/* Device tree using none flag to register irq,
@@ -2051,13 +2052,13 @@ static int ccif_hif_hw_init(struct device *dev, struct md_ccif_ctrl *md_ctrl)
 
 }
 
-static int ccci_ccif_syssuspend(void)
+static int ccci_ccif_syssuspend(void *data)
 {
 
 	return 0;
 }
 
-static void ccci_ccif_sysresume(void)
+static void ccci_ccif_sysresume(void *data)
 {
 	struct ccci_modem *md;
 	struct md_sys1_info *md_info;
@@ -2072,12 +2073,16 @@ static void ccci_ccif_sysresume(void)
 			"[%s] error: get modem1 failed.", __func__);
 }
 
-static struct syscore_ops ccci_ccif_sysops = {
+static const struct syscore_ops ccci_ccif_sysops = {
 	.suspend = ccci_ccif_syssuspend,
 	.resume = ccci_ccif_sysresume,
 };
 
-int ccci_ccif_hif_init(struct platform_device *pdev,
+static struct syscore ccci_ccif_syscore = {
+	.ops = &ccci_ccif_sysops,
+};
+
+static int ccci_ccif_hif_init(struct platform_device *pdev,
 	unsigned char hif_id, unsigned char md_id)
 {
 	int i, ret;
@@ -2133,12 +2138,12 @@ int ccci_ccif_hif_init(struct platform_device *pdev,
 	ccci_hif_register(md_ctrl->hif_id, (void *)md_ctrl, &ccci_hif_ccif_ops);
 
 	/* register SYS CORE suspend resume call back */
-	register_syscore_ops(&ccci_ccif_sysops);
+	register_syscore(&ccci_ccif_syscore);
 
 	return 0;
 }
 
-int ccci_hif_ccif_probe(struct platform_device *pdev)
+static int ccci_hif_ccif_probe(struct platform_device *pdev)
 {
 	int ret;
 

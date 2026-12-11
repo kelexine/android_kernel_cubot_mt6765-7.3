@@ -18,6 +18,7 @@
 #include "ccci_bm.h"
 #include "port_ipc.h"
 #include "port_ipc_internal.h"
+#include "port_proxy.h"
 #include "ccci_ipc_msg_id.h"
 #include "ccci_modem.h"
 #include "ccci_fsm.h"
@@ -71,7 +72,7 @@ static struct ipc_task_id_map *unify_xx_id_2_local_id(u32 unify_id, int AP)
 	return NULL;
 }
 
-int port_ipc_recv_match(struct port_t *port, struct sk_buff *skb)
+static int port_ipc_recv_match(struct port_t *port, struct sk_buff *skb)
 {
 	struct ccci_header *ccci_h = (struct ccci_header *)skb->data;
 	struct ccci_ipc_ctrl *ipc_ctrl =
@@ -95,7 +96,7 @@ int port_ipc_recv_match(struct port_t *port, struct sk_buff *skb)
 static int send_new_time_to_md(int md_id, int tz);
 int current_time_zone;
 
-long port_ipc_ioctl(struct file *file, unsigned int cmd,
+static long port_ipc_ioctl(struct file *file, unsigned int cmd,
 	unsigned long arg)
 {
 	long ret = 0;
@@ -160,7 +161,7 @@ long port_ipc_ioctl(struct file *file, unsigned int cmd,
 	return ret;
 }
 
-void port_ipc_md_state_notify(struct port_t *port, unsigned int state)
+static void port_ipc_md_state_notify(struct port_t *port, unsigned int state)
 {
 	struct ccci_ipc_ctrl *ipc_ctrl =
 		(struct ccci_ipc_ctrl *)port->private_data;
@@ -191,7 +192,7 @@ int port_ipc_write_check_id(struct port_t *port, struct sk_buff *skb)
 	return id_map->extq_id;
 }
 
-unsigned int port_ipc_poll(struct file *fp, struct poll_table_struct *poll)
+static unsigned int port_ipc_poll(struct file *fp, struct poll_table_struct *poll)
 {
 	struct port_t *port = fp->private_data;
 	struct ccci_ipc_ctrl *ipc_ctrl =
@@ -403,7 +404,7 @@ retry:
 	}
 	return 0;
 }
-int port_ipc_init(struct port_t *port)
+static int port_ipc_init(struct port_t *port)
 {
 	struct cdev *dev;
 	int ret = 0;
@@ -472,9 +473,9 @@ int send_new_time_to_md(int md_id, int tz)
 	struct ipc_ilm in_ilm;
 	char local_param[sizeof(struct local_para) + 16];
 	unsigned int timeinfo[4];
-	struct timeval tv = { 0 };
+	struct timespec64 tv = { 0 };
 
-	do_gettimeofday(&tv);
+	ktime_get_real_ts64(&tv);
 
 	timeinfo[0] = tv.tv_sec;
 	timeinfo[1] = sizeof(tv.tv_sec) > 4 ? tv.tv_sec >> 32 : 0;
@@ -493,8 +494,9 @@ int send_new_time_to_md(int md_id, int tz)
 	memcpy(in_ilm.local_para_ptr->data, timeinfo, 16);
 
 	CCCI_DEBUG_LOG(md_id, IPC,
-		"Update time(R): [sec=0x%lx][timezone=0x%08x][des=0x%08x]\n",
-		tv.tv_sec, sys_tz.tz_minuteswest, sys_tz.tz_dsttime);
+		"Update time(R): [sec=0x%llx][timezone=0x%08x][des=0x%08x]\n",
+		(unsigned long long)tv.tv_sec, sys_tz.tz_minuteswest,
+		sys_tz.tz_dsttime);
 	CCCI_DEBUG_LOG(md_id, IPC,
 		"Update time(A): [L:0x%08x][H:0x%08x][0x%08x][0x%08x]\n",
 		timeinfo[0], timeinfo[1], timeinfo[2], timeinfo[3]);

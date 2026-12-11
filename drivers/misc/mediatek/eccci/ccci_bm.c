@@ -592,7 +592,7 @@ void ccci_cmpt_mem_dump(int md_id, void *start_addr, int len)
 	}
 }
 
-void ccci_dump_skb(struct sk_buff *skb)
+static __maybe_unused void ccci_dump_skb(struct sk_buff *skb)
 {
 	ccci_mem_dump(-1, skb->data, skb->len > 32 ? 32 : skb->len);
 }

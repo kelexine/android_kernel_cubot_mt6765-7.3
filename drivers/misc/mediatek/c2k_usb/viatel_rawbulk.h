@@ -249,5 +249,6 @@ extern int modem_dcd_state(void);
 extern int rawbulk_bind_config(struct usb_configuration *c, int transfer_id);
 extern int rawbulk_function_setup(struct usb_function *f,
 				const struct usb_ctrlrequest *ctrl);
+extern int rawbulk_usb_state_check(void);
 
 #endif				/* __RAWBULK_HEADER_FILE__ */

@@ -3,6 +3,7 @@
  * Copyright (C) 2015 MediaTek Inc.
  */
 
+#include "ccci_util_lib_main.h"
 #include <linux/module.h>
 #include <linux/device.h>
 #include <linux/spinlock.h>

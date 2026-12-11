@@ -21,7 +21,9 @@
 #include <linux/proc_fs.h>
 #include <linux/seq_file.h>
 #include <linux/memblock.h>
-#include <asm/memblock.h>
+#include <linux/vmalloc.h>
+#include <linux/memblock.h>
+#include <linux/vmalloc.h>
 
 #ifdef CONFIG_OF
 #include <linux/of.h>
@@ -40,6 +42,7 @@
 
 //mtk099077: #include <memory-amms.h>
 #include "ccci_util_log.h"
+#include "memory-amms.h"
 #include "ccci_util_lib_main.h"
 /*************************************************************************
  **** Local debug option for this file only ******************************
@@ -1525,7 +1528,7 @@ int get_md1_md3_resv_smem_info(int md_id, phys_addr_t *rw_base,
 }
 EXPORT_SYMBOL(get_md1_md3_resv_smem_info);
 
-unsigned int get_md_smem_align(int md_id)
+static unsigned int get_md_smem_align(int md_id)
 {
 	return 0x4000;
 }
@@ -1611,7 +1614,7 @@ struct _mpu_cfg *get_mpu_region_cfg_info(int region_id)
 /**************************************************************/
 /* The following functions are back up for old platform       */
 /**************************************************************/
-int __init ccci_parse_meta_md_setting(void)
+static int __init ccci_parse_meta_md_setting(void)
 {
 	/* Device tree method */
 	struct device_node *node = NULL;
@@ -1882,7 +1885,7 @@ _get_wm_id_done:
 }
 EXPORT_SYMBOL(get_wm_bitmap_for_ubin);
 
-int get_ubin_img_type(void)
+static __maybe_unused int get_ubin_img_type(void)
 {
 	return get_md_type_from_lk(MD_SYS1);
 }
@@ -1994,7 +1997,8 @@ void ccci_md_mem_reserve(void)
 #define CCCI_MD2_MEM_RESERVED_KEY "mediatek,reserve-memory-ccci_md2"
 #define CCCI_MD3_MEM_RESERVED_KEY "mediatek,reserve-memory-ccci_md3_ccif"
 #define CCCI_MD1MD3_SMEM_RESERVED_KEY "mediatek,reserve-memory-ccci_share"
-int ccci_reserve_mem_of_init(struct reserved_mem *rmem)
+static int ccci_reserve_mem_of_init(unsigned long fdt_node,
+	struct reserved_mem *rmem)
 {
 	phys_addr_t rptr = 0;
 	unsigned int rsize = 0;
@@ -2029,14 +2033,18 @@ int ccci_reserve_mem_of_init(struct reserved_mem *rmem)
 	return 0;
 }
 
+static const struct reserved_mem_ops ccci_reserve_mem_ops = {
+	.node_init = ccci_reserve_mem_of_init,
+};
+
 RESERVEDMEM_OF_DECLARE(ccci_reserve_mem_md1_init,
-	CCCI_MD1_MEM_RESERVED_KEY, ccci_reserve_mem_of_init);
+	CCCI_MD1_MEM_RESERVED_KEY, &ccci_reserve_mem_ops);
 RESERVEDMEM_OF_DECLARE(ccci_reserve_mem_md2_init,
-	CCCI_MD2_MEM_RESERVED_KEY, ccci_reserve_mem_of_init);
+	CCCI_MD2_MEM_RESERVED_KEY, &ccci_reserve_mem_ops);
 RESERVEDMEM_OF_DECLARE(ccci_reserve_mem_md3_init,
-	CCCI_MD3_MEM_RESERVED_KEY, ccci_reserve_mem_of_init);
+	CCCI_MD3_MEM_RESERVED_KEY, &ccci_reserve_mem_ops);
 RESERVEDMEM_OF_DECLARE(ccci_reserve_smem_md1md3_init,
-	CCCI_MD1MD3_SMEM_RESERVED_KEY, ccci_reserve_mem_of_init);
+	CCCI_MD1MD3_SMEM_RESERVED_KEY, &ccci_reserve_mem_ops);
 #endif
 
 

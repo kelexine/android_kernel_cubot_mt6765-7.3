@@ -11,6 +11,8 @@
 #include <linux/of_irq.h>
 #include <linux/of_address.h>
 #include <linux/of_gpio.h>
+#include <linux/gpio/consumer.h>
+#include <linux/seq_file.h>
 
 #include "ccci_debug.h"
 #include "ccci_config.h"
@@ -49,12 +51,12 @@ static int switch_Tx_Power(int md_id, unsigned int mode)
 	return ret;
 }
 
-int switch_MD1_Tx_Power(unsigned int mode)
+static int switch_MD1_Tx_Power(unsigned int mode)
 {
 	return switch_Tx_Power(0, mode);
 }
 
-int switch_MD2_Tx_Power(unsigned int mode)
+static __maybe_unused int switch_MD2_Tx_Power(unsigned int mode)
 {
 	return switch_Tx_Power(1, mode);
 }
@@ -176,12 +178,12 @@ static void swtp_tx_work(struct work_struct *work)
 
 	ret = swtp_send_tx_power_mode(swtp);
 }
-void ccci_swtp_test(int irq)
+static __maybe_unused void ccci_swtp_test(int irq)
 {
 	swtp_irq_func(irq, &swtp_data[0]);
 }
 
-int swtp_md_tx_power_req_hdlr(int md_id, int data)
+static int swtp_md_tx_power_req_hdlr(int md_id, int data)
 {
 	int ret = 0;
 	struct swtp_t *swtp = NULL;
@@ -203,11 +205,11 @@ static int swtp_gpio_proc_open(struct inode *inode, struct file *file)
 {
 	return single_open(file, swtp_gpio_show, NULL);
 }
-static const struct file_operations swtp_gpio_fops = {
-	.open	= swtp_gpio_proc_open,
-	.read	= seq_read,
-	.llseek	= seq_lseek,
-	.release = single_release,
+static const struct proc_ops swtp_gpio_fops = {
+	.proc_open	= swtp_gpio_proc_open,
+	.proc_read	= seq_read,
+	.proc_lseek	= seq_lseek,
+	.proc_release	= single_release,
 };
 static void swtp_gpio_create_proc(void)
 {
@@ -269,8 +271,8 @@ int swtp_init(int md_id)
                     swtp_data[md_id].eint_type[i]);
             //#endif  /*VENDOR_EDIT*/
 
-			gpio_set_debounce(swtp_data[md_id].gpiopin[i],
-			swtp_data[md_id].setdebounce[i]);
+			gpiod_set_debounce(gpio_to_desc(swtp_data[md_id].gpiopin[i]),
+				swtp_data[md_id].setdebounce[i]);
 			swtp_data[md_id].irq[i] = irq_of_parse_and_map(node, 0);
 			ret = request_irq(swtp_data[md_id].irq[i],
 				swtp_irq_func, IRQF_TRIGGER_NONE,

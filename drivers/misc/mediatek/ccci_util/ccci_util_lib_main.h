@@ -2,6 +2,9 @@
 /*
  * Copyright (C) 2015 MediaTek Inc.
  */
+#ifndef __CCCI_UTIL_LIB_MAIN_H__
+#define __CCCI_UTIL_LIB_MAIN_H__
+
 #include "mt-plat/mtk_ccci_common.h"
 
 struct md_check_header_v3 {
@@ -305,3 +308,9 @@ extern int __init ccci_util_fo_init(void);
 extern void ccci_timer_for_md_init(void);
 extern const char *ld_md_errno_to_str(int errno);
 extern int ccci_util_broadcast_init(void);
+extern void inject_md_status_event(int md_id, int event_type, char reason[]);
+extern void get_ccci_aee_buffer(unsigned long *vaddr, unsigned long *size);
+extern void get_md_aee_buffer(unsigned long *vaddr, unsigned long *size);
+extern char *ccci_get_ap_platform(void);
+
+#endif /* __CCCI_UTIL_LIB_MAIN_H__ */

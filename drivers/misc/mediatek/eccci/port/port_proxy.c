@@ -3,6 +3,7 @@
  * Copyright (C) 2016 MediaTek Inc.
  */
 
+#include <linux/sched/clock.h>
 #include <linux/kthread.h>
 #include <linux/cdev.h>
 #include <linux/device.h>

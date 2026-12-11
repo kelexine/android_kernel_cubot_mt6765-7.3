@@ -55,7 +55,7 @@ bool spm_is_md1_sleep(void)
 
 #endif
 
-void ccif_enable_irq(struct ccci_modem *md)
+static void ccif_enable_irq(struct ccci_modem *md)
 {
 	struct md_sys1_info *md_info = (struct md_sys1_info *)md->private_data;
 
@@ -65,7 +65,7 @@ void ccif_enable_irq(struct ccci_modem *md)
 	}
 }
 
-void ccif_disable_irq(struct ccci_modem *md)
+static void ccif_disable_irq(struct ccci_modem *md)
 {
 	struct md_sys1_info *md_info = (struct md_sys1_info *)md->private_data;
 
@@ -75,7 +75,7 @@ void ccif_disable_irq(struct ccci_modem *md)
 	}
 }
 
-void wdt_enable_irq(struct ccci_modem *md)
+static void wdt_enable_irq(struct ccci_modem *md)
 {
 	if (atomic_cmpxchg(&md->wdt_enabled, 0, 1) == 0) {
 		enable_irq(md->md_wdt_irq_id);
@@ -83,7 +83,7 @@ void wdt_enable_irq(struct ccci_modem *md)
 	}
 }
 
-void wdt_disable_irq(struct ccci_modem *md)
+static void wdt_disable_irq(struct ccci_modem *md)
 {
 	if (atomic_cmpxchg(&md->wdt_enabled, 1, 0) == 1) {
 		/*
@@ -463,6 +463,7 @@ static int md_cd_soft_stop(struct ccci_modem *md, unsigned int mode)
 	return md->hw_info->plat_ptr->soft_power_off(md, mode);
 }
 
+void md1_sleep_timeout_proc(void);
 void __weak md1_sleep_timeout_proc(void)
 {
 	CCCI_DEBUG_LOG(-1, TAG, "No %s\n", __func__);
@@ -1284,7 +1285,7 @@ static ssize_t md_cd_parameter_show(struct ccci_modem *md, char *buf)
 		return -1;
 	}
 	count += ret;
-	ret = snprintf(buf + count, 128, "BD_NUM=%ld\n", MAX_BD_NUM);
+	ret = snprintf(buf + count, 128, "BD_NUM=%d\n", MAX_BD_NUM);
 	if (ret < 0 || ret >= 128) {
 		CCCI_ERROR_LOG(md->index, TAG,
 			"%s-%d:snprintf fail,ret=%d\n", __func__, __LINE__, ret);
@@ -1339,7 +1340,7 @@ static void md_cd_sysfs_init(struct ccci_modem *md)
 			ccci_md_attr_parameter.attr.name, ret);
 }
 
-int ccci_modem_syssuspend(void)
+static int ccci_modem_syssuspend(void *data)
 {
 	struct ccci_modem *md;
 
@@ -1353,7 +1354,7 @@ int ccci_modem_syssuspend(void)
 	return 0;
 }
 
-void ccci_modem_sysresume(void)
+static void ccci_modem_sysresume(void *data)
 {
 	struct ccci_modem *md;
 
@@ -1365,12 +1366,18 @@ void ccci_modem_sysresume(void)
 			"[%s] error: md is NULL.\n", __func__);
 }
 
-static struct syscore_ops ccci_modem_sysops = {
+static const struct syscore_ops ccci_modem_sysops = {
 	.suspend = ccci_modem_syssuspend,
 	.resume = ccci_modem_sysresume,
 };
 
+static struct syscore ccci_modem_syscore = {
+	.ops = &ccci_modem_sysops,
+};
+
+#ifndef DMA_BIT_MASK
 #define DMA_BIT_MASK(n) (((n) == 64) ? ~0ULL : ((1ULL<<(n))-1))
+#endif
 static u64 cldma_dmamask = DMA_BIT_MASK(36);
 
 int ccci_modem_init_common(struct platform_device *plat_dev,
@@ -1465,7 +1472,7 @@ int ccci_modem_init_common(struct platform_device *plat_dev,
 	//	return ret;
 	//}
 	/* register SYS CORE suspend resume call back */
-	register_syscore_ops(&ccci_modem_sysops);
+	register_syscore(&ccci_modem_syscore);
 
 	/* add sysfs entries */
 	md_cd_sysfs_init(md);

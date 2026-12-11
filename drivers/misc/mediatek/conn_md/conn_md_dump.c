@@ -42,14 +42,14 @@ int conn_md_dmp_deinit(struct conn_md_dmp_msg_log *p_log)
 	return i_ret;
 }
 
-int __conn_md_dmp_in(struct ipc_ilm *p_ilm, enum conn_md_msg_type msg_type,
+static int __conn_md_dmp_in(struct ipc_ilm *p_ilm, enum conn_md_msg_type msg_type,
 		     struct conn_md_dmp_msg_log *p_msg_log)
 {
-	struct timeval now;
+	struct timespec64 now;
 	struct conn_md_dmp_msg_str *p_msg = NULL;
 
 	/*get current time */
-	do_gettimeofday(&now);
+	ktime_get_real_ts64(&now);
 
 	mutex_lock(&p_msg_log->lock);
 
@@ -57,7 +57,7 @@ int __conn_md_dmp_in(struct ipc_ilm *p_ilm, enum conn_md_msg_type msg_type,
 
 	/*Log timestamp */
 	p_msg->sec = now.tv_sec;
-	p_msg->usec = now.tv_usec;
+	p_msg->usec = now.tv_nsec / 1000;
 	p_msg->type = msg_type;
 
 	/*Log p_ilm */
@@ -104,7 +104,7 @@ int conn_md_dmp_in(struct ipc_ilm *p_ilm, enum conn_md_msg_type msg_type,
 	return i_ret;
 }
 
-int __conn_md_dmp_msg_filter(struct conn_md_dmp_msg_str *p_msg,
+static int __conn_md_dmp_msg_filter(struct conn_md_dmp_msg_str *p_msg,
 				uint32 src_id, uint32 dst_id)
 {
 	struct ipc_ilm *p_ilm = &p_msg->ilm;

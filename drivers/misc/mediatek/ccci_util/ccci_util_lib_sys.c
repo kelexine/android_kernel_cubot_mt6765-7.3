@@ -8,6 +8,7 @@
 #include <linux/slab.h>
 #include <linux/kobject.h>
 #include "ccci_util_log.h"
+#include "ccci_util_lib_main.h"
 #include "ccci_util_lib_sys.h"
 
 #define CCCI_KOBJ_NAME "ccci"
@@ -249,6 +250,7 @@ CCCI_ATTR(lk_md, 0444, &ccci_lk_load_md_show, NULL);
 /* If platform has special feature setting,
  * platform code will implemet this function
  */
+int ccci_get_plat_ft_inf(char buf[], int size);
 int __attribute__((weak)) ccci_get_plat_ft_inf(char buf[], int size)
 {
 	return (ssize_t)snprintf(buf, size, "ft_inf_ver:1");
@@ -256,11 +258,6 @@ int __attribute__((weak)) ccci_get_plat_ft_inf(char buf[], int size)
 
 static ssize_t ccci_ft_inf_show(char *buf)
 {
-	if (ccci_get_plat_ft_inf) {
-		CCCI_UTIL_INF_MSG("using platform setting\n");
-		return (ssize_t)ccci_get_plat_ft_inf(buf, 4095);
-	}
-	/* Enter here means using default setting */
 	return (ssize_t)ccci_get_plat_ft_inf(buf, 4095);
 }
 
@@ -411,10 +408,12 @@ static struct attribute *ccci_default_attrs[] = {
 	NULL
 };
 
+ATTRIBUTE_GROUPS(ccci_default);
+
 static struct kobj_type ccci_ktype = {
 	.release = ccci_obj_release,
 	.sysfs_ops = &ccci_sysfs_ops,
-	.default_attrs = ccci_default_attrs
+	.default_groups = ccci_default_groups,
 };
 
 int ccci_sysfs_add_modem(int md_id, void *kobj, void *ktype,

@@ -3,6 +3,7 @@
  * Copyright (C) 2019 MediaTek Inc.
  */
 
+#include "ccci_auxadc.h"
 #include <linux/device.h>
 #include <linux/module.h>
 #include <linux/kernel.h>
@@ -108,7 +109,7 @@ BAT_Fail:
 }
 EXPORT_SYMBOL(battery_get_bat_voltage);
 
-int get_auxadc_probe(struct platform_device *pdev)
+static int get_auxadc_probe(struct platform_device *pdev)
 {
 	int ret;
 

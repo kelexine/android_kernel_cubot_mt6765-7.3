@@ -271,8 +271,8 @@ static void mdee_info_dump_v2(struct ccci_fsm_ee *mdee)
 		ccci_md_get_smem_by_user_id(mdee->md_id,
 			SMEM_USER_RAW_MDSS_DBG);
 	struct rtc_time tm;
-	struct timeval tv = { 0 };
-	struct timeval tv_android = { 0 };
+	struct timespec64 ts = { 0 };
+	struct timespec64 ts_android = { 0 };
 	struct rtc_time tm_android;
 	struct ccci_per_md *per_md_data =
 		ccci_get_per_md_data(mdee->md_id);
@@ -299,18 +299,18 @@ static void mdee_info_dump_v2(struct ccci_fsm_ee *mdee)
 		goto err_exit;
 	}
 
-	do_gettimeofday(&tv);
-	tv_android = tv;
-	rtc_time_to_tm(tv.tv_sec, &tm);
-	tv_android.tv_sec -= sys_tz.tz_minuteswest * 60;
-	rtc_time_to_tm(tv_android.tv_sec, &tm_android);
+	ktime_get_real_ts64(&ts);
+	ts_android = ts;
+	rtc_time64_to_tm(ts.tv_sec, &tm);
+	ts_android.tv_sec -= sys_tz.tz_minuteswest * 60;
+	rtc_time64_to_tm(ts_android.tv_sec, &tm_android);
 	CCCI_ERROR_LOG(md_id, FSM,
 		"Sync:%d%02d%02d %02d:%02d:%02d.%u(%02d:%02d:%02d.%03d(TZone))\n",
 		tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday,
 		tm.tm_hour, tm.tm_min, tm.tm_sec,
-		(unsigned int)tv.tv_usec,
+		(unsigned int)(ts.tv_nsec / 1000),
 		tm_android.tm_hour, tm_android.tm_min,
-		tm_android.tm_sec, (unsigned int)tv_android.tv_usec);
+		tm_android.tm_sec, (unsigned int)(ts_android.tv_nsec / 1000));
 	for (core_id = 0; core_id < dumper->ex_core_num; core_id++) {
 		if (core_id == 1)
 			ret = snprintf(ex_info_temp, EE_BUF_LEN_UMOLY, "%s", ex_info);
@@ -369,12 +369,12 @@ static void mdee_info_dump_v2(struct ccci_fsm_ee *mdee)
 		/* use strcpy, otherwise if this happens after a MD EE,
 		 * the former EE info will be printed out
 		 */
-		strncpy(ex_info, "\n[Others] MD long time no response\n",
+		strscpy(ex_info, "\n[Others] MD long time no response\n",
 			EE_BUF_LEN_UMOLY);
 		db_opt |= DB_OPT_FTRACE;
 		break;
 	case MD_EE_CASE_WDT:
-		strncpy(ex_info, "\n[Others] MD watchdog timeout interrupt\n",
+		strscpy(ex_info, "\n[Others] MD watchdog timeout interrupt\n",
 			EE_BUF_LEN_UMOLY);
 		break;
 	default:
@@ -543,7 +543,7 @@ static int mdee_pl_core_parse(int md_id, struct debug_info_t *debug_info,
 		 */
 		ee_type = ee_type - MD_EX_CC_INVALID_EXCEPTION
 					+ MD_EX_PL_FATALE_TOTAL;
-		/* Fall through */
+		fallthrough;
 	case MD_EX_PL_UNDEF:
 		/* Fall through */
 	case MD_EX_PL_SWI:

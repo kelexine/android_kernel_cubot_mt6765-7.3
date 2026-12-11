@@ -379,9 +379,10 @@ static inline int ccci_dpmaif_hif_set_wakeup_src(unsigned char hif_id,
 	struct hif_dpmaif_ctrl *hif_ctrl =
 		(struct hif_dpmaif_ctrl *)ccci_hif_get_by_id(hif_id);
 
-	if (hif_ctrl)
-		return atomic_set(&hif_ctrl->wakeup_src, value);
-	else
+	if (hif_ctrl) {
+		atomic_set(&hif_ctrl->wakeup_src, value);
+		return value;
+	} else
 		return -1;
 
 }
@@ -426,4 +427,5 @@ extern struct regmap *syscon_regmap_lookup_by_phandle(struct device_node *np,
 extern int regmap_write(struct regmap *map, unsigned int reg, unsigned int val);
 extern int regmap_read(struct regmap *map, unsigned int reg, unsigned int *val);
 extern void mt_irq_dump_status(int irq);
+void dpmaif_dump_reg(void);
 #endif				/* __MODEM_DPMA_H__ */

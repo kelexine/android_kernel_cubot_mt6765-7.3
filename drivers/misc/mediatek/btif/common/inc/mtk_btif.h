@@ -153,8 +153,8 @@ typedef void (*MTK_BTIF_RX_NOTIFY) (void);
 
 struct _btif_log_buf_t_ {
 	unsigned int len;
-	struct timeval timer;
-	struct timespec ts;
+	struct timespec64 timer;
+	struct timespec64 ts;
 	unsigned char buffer[BTIF_LOG_SZ];
 };
 

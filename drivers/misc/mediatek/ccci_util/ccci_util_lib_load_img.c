@@ -33,6 +33,7 @@
 #include "mt-plat/mtk_ccci_common.h"
 #include "ccci_util_log.h"
 #include "ccci_util_lib_main.h"
+#include "ccci_util_lib_main.h"
 #if defined(CONFIG_MTK_AEE_FEATURE)
 #include <mt-plat/aee.h>
 #endif
@@ -1074,7 +1075,7 @@ TRY_LOAD_IMG:
 			goto out;
 		}
 	}
-	strncpy(img->file_name, img_name, sizeof(img->file_name));
+	strscpy(img->file_name, img_name, sizeof(img->file_name));
 	img->offset = 0;
 	img->tail_length = 0;
 	/*Check whether need skip header*/
@@ -1101,7 +1102,7 @@ TRY_LOAD_IMG:
 			"Firmware:read_size=%d, size_per_read=%d\n",
 			read_size, size_per_read);
 		/* size_per_read 8 bytes aligned remap memory */
-		start = ioremap_nocache((load_addr + read_size),
+		start = ioremap((load_addr + read_size),
 					roundup(size_per_read, 8));
 		if (start == 0) {
 			CCCI_UTIL_ERR_MSG_WITH_ID(md_id,
@@ -1124,7 +1125,7 @@ TRY_LOAD_IMG:
 		"Firmware check header:load_addr=%lx, size=%d\n",
 		load_addr, img->size);
 	if (img->type == IMG_MD) {
-		start = ioremap_nocache(
+		start = ioremap(
 				round_down(load_addr
 					+ img->size - 0x4000, 0x4000),
 				round_up(img->size, 0x4000)
@@ -1139,7 +1140,7 @@ TRY_LOAD_IMG:
 			goto out;
 		}
 	} else if (img->type == IMG_DSP) {
-		start = ioremap_nocache(load_addr, dsp_header_size);
+		start = ioremap(load_addr, dsp_header_size);
 		check_ret = check_dsp_header(md_id, start, img);
 		if (check_ret < 0) {
 			ret = check_ret;

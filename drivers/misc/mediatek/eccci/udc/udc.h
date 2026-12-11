@@ -12,6 +12,8 @@
 #include <linux/slab.h>
 #include <linux/gfp.h>
 #include "udc_zlib.h"
+
+int register_udc_functions(unsigned int id, void *f);
 #include "udc_dictionary.h"
 
 enum UDC_FUNC_ID {

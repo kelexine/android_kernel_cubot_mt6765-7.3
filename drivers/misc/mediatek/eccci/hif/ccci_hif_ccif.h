@@ -242,9 +242,10 @@ static inline int ccci_ccif_hif_set_wakeup_src(unsigned char hif_id, int value)
 	struct md_ccif_ctrl *md_ctrl =
 		(struct md_ccif_ctrl *)ccci_hif_get_by_id(hif_id);
 
-	if (md_ctrl)
-		return atomic_set(&md_ctrl->wakeup_src, value);
-	else
+	if (md_ctrl) {
+		atomic_set(&md_ctrl->wakeup_src, value);
+		return value;
+	} else
 		return -1;
 }
 
@@ -281,7 +282,7 @@ void md_ccif_reset_queue(unsigned char hif_id, unsigned char for_start);
 void ccif_polling_ready(unsigned char hif_id, int step);
 
 void md_ccif_sram_reset(unsigned char hif_id);
-//int md_ccif_ring_buf_init(unsigned char hif_id);
+int md_ccif_ring_buf_init(unsigned char hif_id);
 void md_ccif_switch_ringbuf(unsigned char hif_id, enum ringbuf_id rb_id);
 void ccci_reset_ccif_hw(unsigned char md_id,
 			int ccif_id, void __iomem *baseA,

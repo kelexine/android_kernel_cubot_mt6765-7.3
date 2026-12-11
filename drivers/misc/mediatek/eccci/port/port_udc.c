@@ -36,7 +36,7 @@ void set_udc_status(struct sk_buff *skb)
 		atomic_set(&udc_status, UDC_DISCARD);
 }
 
-int udc_resp_msg_to_md(struct port_t *port,
+static int udc_resp_msg_to_md(struct port_t *port,
 	struct sk_buff *skb, int handle_udc_ret)
 {
 	int md_id = port->md_id;
@@ -83,7 +83,7 @@ int udc_resp_msg_to_md(struct port_t *port,
 	return ret;
 }
 
-void udc_cmd_check(struct port_t *port,
+static void udc_cmd_check(struct port_t *port,
 	struct sk_buff **skb_tmp, struct sk_buff **skb,
 	u32 inst_id, struct udc_state_ctl *ctl)
 {
@@ -266,7 +266,7 @@ err:
 	ctl->curr_state = UDC_IDLE;
 }
 
-int udc_actv_handler(struct z_stream_s *zcpr, enum udc_dict_opt_e dic_option,
+static int udc_actv_handler(struct z_stream_s *zcpr, enum udc_dict_opt_e dic_option,
 	unsigned int buffer_size, u32 inst_id)
 {
 	int ret = 0;
@@ -300,7 +300,7 @@ int udc_actv_handler(struct z_stream_s *zcpr, enum udc_dict_opt_e dic_option,
 }
 
 /* phase out:when ap recevice deflateEnd cmd, call deflateEnd_cb directly */
-int udc_deactv_handler(struct z_stream_s *zcpr, u32 inst_id)
+static __maybe_unused int udc_deactv_handler(struct z_stream_s *zcpr, u32 inst_id)
 {
 	int deflate_end_flag = 0;
 	struct udc_comp_req_t *req_des;
@@ -576,7 +576,7 @@ static int cal_udc_param(struct z_stream_s *zcpr, u32 inst_id,
 	return 0;
 }
 
-int udc_deflate(struct z_stream_s *zcpr, u32 inst_id, u32 con,
+static int udc_deflate(struct z_stream_s *zcpr, u32 inst_id, u32 con,
 	unsigned char *uncomp_data, unsigned int uncomp_len,
 	unsigned char *comp_data, unsigned int remain_len)
 {
@@ -619,7 +619,7 @@ int udc_deflate(struct z_stream_s *zcpr, u32 inst_id, u32 con,
 	return comp_len;
 }
 
-int udc_kick_handler(struct port_t *port, struct z_stream_s *zcpr,
+static int udc_kick_handler(struct port_t *port, struct z_stream_s *zcpr,
 	u32 inst_id, unsigned char **comp_data)
 {
 	int md_id = port->md_id;
@@ -633,7 +633,7 @@ int udc_kick_handler(struct port_t *port, struct z_stream_s *zcpr,
 	struct udc_comp_rslt_t *rslt_des = NULL, *rslt_des_base = NULL;
 	unsigned int uncomp_len, comp_len = 0;
 	unsigned int remain_len;
-	unsigned char *uncomp_data;
+	unsigned char *uncomp_data = NULL;
 	/* reserved 8k for reduce memcpy op */
 	unsigned int rsvd_len = MAX_PACKET_SIZE - 8*1024;
 
@@ -687,6 +687,11 @@ int udc_kick_handler(struct port_t *port, struct z_stream_s *zcpr,
 		uncomp_data = (unsigned char *)
 			((unsigned long)uncomp_cache_data_base +
 			req_des->seg_phy_addr);
+	else {
+		CCCI_ERROR_LOG(md_id, UDC,
+			"invalid req buf_type(%d)\n", req_des->buf_type);
+		return -EINVAL;
+	}
 
 	ccci_udc_req_data_dump(inst_id, uncomp_data, uncomp_len);
 
@@ -772,7 +777,7 @@ int udc_kick_handler(struct port_t *port, struct z_stream_s *zcpr,
 	return ret;
 }
 
-int udc_restore_skb(struct port_t *port,
+static int udc_restore_skb(struct port_t *port,
 	struct udc_state_ctl *ctl,
 	struct sk_buff **skb_tmp, struct sk_buff **skb)
 {

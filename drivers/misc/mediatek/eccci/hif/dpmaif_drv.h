@@ -45,7 +45,7 @@ int drv_dpmaif_ul_add_wcnt(unsigned char q_num, unsigned short drb_wcnt);
 void drv_dpmaif_clear_ip_busy(void);
 
 /* == state part == */
-/*void drv_dpmaif_set_dl_interrupt_mask(unsigned int mask);*/
+void drv_dpmaif_set_dl_interrupt_mask(unsigned int mask);
 void drv_dpmaif_intr_hw_init(void);
 /* init: rx init */
 void drv_dpmaif_dl_bat_init_done(unsigned char q_num, bool frg_en);

@@ -469,11 +469,11 @@ static int md_cldma_hif_dump_status(unsigned char hif_id,
 
 #if TRAFFIC_MONITOR_INTERVAL
 //void md_cd_traffic_monitor_func(unsigned long data)
-void md_cd_traffic_monitor_func(struct timer_list *t)
+static void md_cd_traffic_monitor_func(struct timer_list *t)
 {
 	int i;
 	//struct md_cd_ctrl *md_ctrl = (struct md_cd_ctrl *)data;
-	struct md_cd_ctrl *md_ctrl = from_timer(md_ctrl, t, traffic_monitor);
+	struct md_cd_ctrl *md_ctrl = timer_container_of(md_ctrl, t, traffic_monitor);
 
 	struct ccci_hif_traffic *tinfo = &md_ctrl->traffic_info;
 	unsigned long q_rx_rem_nsec[CLDMA_RXQ_NUM] = {0};
@@ -1663,19 +1663,19 @@ static void cldma_tx_queue_init(struct md_cd_queue *queue)
 #endif
 }
 
-void cldma_enable_irq(struct md_cd_ctrl *md_ctrl)
+static void cldma_enable_irq(struct md_cd_ctrl *md_ctrl)
 {
 	if (atomic_cmpxchg(&md_ctrl->cldma_irq_enabled, 0, 1) == 0)
 		enable_irq(md_ctrl->cldma_irq_id);
 }
 
-void cldma_disable_irq(struct md_cd_ctrl *md_ctrl)
+static void cldma_disable_irq(struct md_cd_ctrl *md_ctrl)
 {
 	if (atomic_cmpxchg(&md_ctrl->cldma_irq_enabled, 1, 0) == 1)
 		disable_irq(md_ctrl->cldma_irq_id);
 }
 
-void cldma_disable_irq_nosync(struct md_cd_ctrl *md_ctrl)
+static __maybe_unused void cldma_disable_irq_nosync(struct md_cd_ctrl *md_ctrl)
 {
 	if (atomic_cmpxchg(&md_ctrl->cldma_irq_enabled, 1, 0) == 1)
 		/*
@@ -1689,6 +1689,8 @@ static void cldma_rx_worker_start(struct md_cd_ctrl *md_ctrl, int qno)
 	tasklet_hi_schedule(&md_ctrl->cldma_rxq0_task);
 
 }
+
+void md_cd_check_md_DCM(struct md_cd_ctrl *md_ctrl);
 
 void __weak md_cd_check_md_DCM(struct md_cd_ctrl *md_ctrl)
 {
@@ -1839,6 +1841,8 @@ static void cldma_irq_work(struct work_struct *work)
 
 	cldma_irq_work_cb(md_ctrl);
 }
+
+void dump_emi_latency(void);
 
 void __weak dump_emi_latency(void)
 {
@@ -2141,7 +2145,7 @@ static int cldma_start(unsigned char hif_id)
 	return 0;
 }
 
-int md_cldma_allQreset_work(unsigned char hif_id)
+static int md_cldma_allQreset_work(unsigned char hif_id)
 {
 	unsigned int SO_CFG;
 
@@ -2917,7 +2921,7 @@ static struct ccci_hif_ops ccci_hif_cldma_ops = {
 
 };
 
-static int ccci_cldma_syssuspend(void)
+static int ccci_cldma_syssuspend(void *data)
 {
 	if (cldma_ctrl->cldma_plat_ops.syssuspend)
 		return cldma_ctrl->cldma_plat_ops.syssuspend(0);
@@ -2925,15 +2929,19 @@ static int ccci_cldma_syssuspend(void)
 	return 0;
 }
 
-static void ccci_cldma_sysresume(void)
+static void ccci_cldma_sysresume(void *data)
 {
 	if (cldma_ctrl->cldma_plat_ops.sysresume)
 		cldma_ctrl->cldma_plat_ops.sysresume(0);
 }
 
-static struct syscore_ops ccci_cldma_sysops = {
+static const struct syscore_ops ccci_cldma_sysops = {
 	.suspend = ccci_cldma_syssuspend,
 	.resume = ccci_cldma_sysresume,
+};
+
+static struct syscore ccci_cldma_syscore = {
+	.ops = &ccci_cldma_sysops,
 };
 
 static int ccci_cldma_set_plat_ops(void)
@@ -2957,7 +2965,9 @@ static int ccci_cldma_set_plat_ops(void)
 	return 0;
 }
 
+#ifndef DMA_BIT_MASK
 #define DMA_BIT_MASK(n) (((n) == 64) ? ~0ULL : ((1ULL<<(n))-1))
+#endif
 static u64 s_cldma_dmamask = DMA_BIT_MASK(36);
 
 static int ccci_cldma_hif_init(struct platform_device *pdev,
@@ -3006,7 +3016,7 @@ static int ccci_cldma_hif_init(struct platform_device *pdev,
 	md_ctrl->plat_val.offset_epof_md1 = 7*1024+0x234;
 
 	CCCI_NORMAL_LOG(md_id, TAG,
-		"[%s]: md_gen: %d; infra_ao_base: %p; offset_epof_md1: %lld\n",
+		"[%s]: md_gen: %d; infra_ao_base: %p; offset_epof_md1: %lu\n",
 		__func__,
 		md_ctrl->plat_val.md_gen,
 		md_ctrl->plat_val.infra_ao_base,
@@ -3088,7 +3098,7 @@ static int ccci_cldma_hif_init(struct platform_device *pdev,
 		&ccci_hif_cldma_ops);
 
 	/* register SYS CORE suspend resume call back */
-	register_syscore_ops(&ccci_cldma_sysops);
+	register_syscore(&ccci_cldma_syscore);
 
 	return 0;
 }
@@ -3192,7 +3202,7 @@ static int md_cd_late_init(unsigned char hif_id)
 	return 0;
 }
 
-int ccci_hif_cldma_probe(struct platform_device *pdev)
+static int ccci_hif_cldma_probe(struct platform_device *pdev)
 {
 	int ret;
 
@@ -3238,7 +3248,7 @@ static int __init ccci_cldma_init(void)
 static void __exit ccci_cldma_exit(void)
 {
 	CCCI_NORMAL_LOG(-1, TAG,
-		"[%S] CLDMA driver is exit.", __func__);
+		"[%s] CLDMA driver is exit.", __func__);
 }
 
 module_init(ccci_cldma_init);

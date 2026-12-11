@@ -8,6 +8,7 @@
 #include "conn_md_log.h"
 
 #include "conn_md_exp.h"
+#include "conn_md_dbg.h"
 
 #include "conn_md.h"
 

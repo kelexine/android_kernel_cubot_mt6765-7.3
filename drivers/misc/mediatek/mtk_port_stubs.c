@@ -8,6 +8,7 @@
 #include <linux/kernel.h>
 #include <linux/export.h>
 #include <mt-plat/aee.h>
+#include <mt-plat/cpu_ctrl.h>
 #include <mach/mtk_thermal.h>
 
 /* Owned by Subsystem 18 (thermal) */
@@ -44,3 +45,11 @@ void __weak aee_sram_printk(const char *fmt, ...)
 {
 }
 EXPORT_SYMBOL(aee_sram_printk);
+
+/* Owned by Subsystem 19 (performance/boost_ctrl/cpu_ctrl) */
+int __weak update_userlimit_cpu_freq(int kicker, int num_cluster,
+				     struct cpu_ctrl_data *freq_limit)
+{
+	return 0;
+}
+EXPORT_SYMBOL(update_userlimit_cpu_freq);

@@ -11,6 +11,19 @@
 #include <linux/module.h>
 #include <linux/poll.h>
 #include <linux/skbuff.h>
+#include <mt-plat/mtk_ccci_common.h>
+#include "ccci_util_lib_main.h"
+
+bool spm_is_md1_sleep(void);
+void spm_ap_mdsrc_req(u8 lock);
+unsigned int mt_irq_get_pending(unsigned int irq);
+bool is_clk_buf_from_pmic(void);
+void clk_buf_get_swctrl_status(void *swctrl_status);
+void clk_buf_get_rf_drv_curr(void *rf_drv_curr);
+void clk_buf_save_afc_val(unsigned int afcdac);
+int rawbulk_push_upstream_buffer(int transfer_id, const void *buffer,
+		unsigned int length);
+int mbim_start_xmit(struct sk_buff *skb, int ifid);
 
 bool __weak spm_is_md1_sleep(void)
 {

@@ -366,17 +366,19 @@ static inline int log2_remain(unsigned int value)
 	return y;
 }
 
+phys_addr_t amms_cma_allocate(unsigned long size);
 phys_addr_t __attribute__((weak)) amms_cma_allocate(unsigned long size)
 {
 	return 0;
 }
 
+int amms_cma_free(phys_addr_t addr, unsigned long size);
 int __attribute__((weak)) amms_cma_free(phys_addr_t addr, unsigned long size)
 {
 	return 0;
 }
 
-void ccci_md_smem_layout_config(struct ccci_modem *md)
+static void ccci_md_smem_layout_config(struct ccci_modem *md)
 {
 	struct ccci_mem_layout *mm_str = &md->mem_layout;
 	unsigned int md_resv_mem_offset = 0, ccb_offset = 0;
@@ -545,7 +547,7 @@ void ccci_md_smem_layout_config(struct ccci_modem *md)
 	/* md_smem_layout_parsing(md); */
 }
 
-void ccci_md_config(struct ccci_modem *md)
+static void ccci_md_config(struct ccci_modem *md)
 {
 	phys_addr_t md_resv_mem_addr = 0,
 		md_resv_smem_addr = 0, md1_md3_smem_phy = 0;
@@ -849,7 +851,7 @@ void ccci_md_config_layout_6293(struct ccci_modem *md)
 			WARN_ON(1);
 }
 
-int boot_md_show(int md_id, char *buf, int size)
+static int boot_md_show(int md_id, char *buf, int size)
 {
 	int curr = 0;
 
@@ -859,7 +861,7 @@ int boot_md_show(int md_id, char *buf, int size)
 	return curr;
 }
 
-int boot_md_store(int md_id)
+static int boot_md_store(int md_id)
 {
 	return -EACCES;
 }
@@ -904,13 +906,15 @@ static struct attribute *ccci_md_default_attrs[] = {
 	NULL
 };
 
+ATTRIBUTE_GROUPS(ccci_md_default);
+
 static struct kobj_type ccci_md_ktype = {
 	.release = ccci_md_obj_release,
 	.sysfs_ops = &ccci_md_sysfs_ops,
-	.default_attrs = ccci_md_default_attrs
+	.default_groups = ccci_md_default_groups,
 };
 
-void ccci_sysfs_add_md(int md_id, void *kobj)
+static void ccci_sysfs_add_md(int md_id, void *kobj)
 {
 	ccci_sysfs_add_modem(md_id, (void *)kobj, (void *)&ccci_md_ktype,
 		boot_md_show, boot_md_store);
@@ -1035,6 +1039,8 @@ int ccci_md_stop(unsigned char md_id, unsigned int stop_type)
 
 	return md->ops->stop(md, stop_type);
 }
+
+int md_cd_vcore_config(unsigned int md_id, unsigned int hold_req);
 
 int __weak md_cd_vcore_config(unsigned int md_id, unsigned int hold_req)
 {
@@ -1379,7 +1385,7 @@ static void config_ap_side_feature(struct ccci_modem *md,
 		= CCCI_FEATURE_OPTIONAL_SUPPORT;
 }
 
-unsigned int align_to_2_power(unsigned int n)
+static __maybe_unused unsigned int align_to_2_power(unsigned int n)
 {
 	n--;
 	n |= n >> 1;
@@ -1434,7 +1440,7 @@ int ccci_md_prepare_runtime_data(unsigned char md_id, unsigned char *data,
 	struct md_query_ap_feature md_feature_ap;
 	struct ccci_runtime_boot_info boot_info;
 	unsigned int random_seed = 0;
-	struct timeval t;
+	struct timespec64 t;
 	unsigned int c2k_flags = 0;
 
 	CCCI_BOOTUP_LOG(md->index, TAG,
@@ -1700,7 +1706,7 @@ int ccci_md_prepare_runtime_data(unsigned char md_id, unsigned char *data,
 			case MISC_INFO_CLIB_TIME:
 				rt_feature.data_len =
 				sizeof(struct ccci_misc_info_element);
-				do_gettimeofday(&t);
+				ktime_get_real_ts64(&t);
 
 				/*set seconds information */
 				rt_f_element.feature[0] =

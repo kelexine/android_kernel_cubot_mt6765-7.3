@@ -391,7 +391,7 @@ static void dpmaif_clear_traffic_data(unsigned char hif_id)
 static void dpmaif_traffic_monitor_func(struct timer_list *t)
 {
 	struct hif_dpmaif_ctrl *hif_ctrl =
-			from_timer(hif_ctrl, t, traffic_monitor);
+			timer_container_of(hif_ctrl, t, traffic_monitor);
 
 	struct ccci_hif_traffic *tinfo = &hif_ctrl->traffic_info;
 	unsigned long q_rx_rem_nsec[DPMAIF_RXQ_NUM] = {0};
@@ -2685,7 +2685,7 @@ int dpmaif_late_init(unsigned char hif_id)
  *
  * ========================================================
  */
-void ccci_hif_dpmaif_set_clk(unsigned int on)
+static void ccci_hif_dpmaif_set_clk(unsigned int on)
 {
 	int ret = 0;
 
@@ -3023,7 +3023,7 @@ static int dpmaif_stop_rxq(struct dpmaif_rx_queue *rxq)
 	return 0;
 }
 
-int dpmaif_stop_rx_sw(unsigned char hif_id)
+static int dpmaif_stop_rx_sw(unsigned char hif_id)
 {
 	struct dpmaif_rx_queue *rxq;
 	int i;
@@ -3036,7 +3036,7 @@ int dpmaif_stop_rx_sw(unsigned char hif_id)
 	return 0;
 }
 
-int dpmaif_stop_tx_sw(unsigned char hif_id)
+static int dpmaif_stop_tx_sw(unsigned char hif_id)
 {
 	struct dpmaif_tx_queue *txq;
 	int i;
@@ -3049,7 +3049,7 @@ int dpmaif_stop_tx_sw(unsigned char hif_id)
 	return 0;
 }
 
-void dpmaif_hw_reset(unsigned char md_id)
+static void dpmaif_hw_reset(unsigned char md_id)
 {
 	unsigned int reg_value;
 	int count = 0;
@@ -3136,7 +3136,7 @@ int dpmaif_stop(unsigned char hif_id)
 	/* rx rx clear */
 	dpmaif_stop_rx_sw(hif_id);
 	/* stop debug mechnism */
-	del_timer(&dpmaif_ctrl->traffic_monitor);
+	timer_delete(&dpmaif_ctrl->traffic_monitor);
 
 	/* 3. todo: reset IP */
 	dpmaif_hw_reset(dpmaif_ctrl->md_id);
@@ -3219,7 +3219,7 @@ static int dpmaif_resume(unsigned char hif_id)
 	return 0;
 }
 
-static void dpmaif_sysresume(void)
+static void dpmaif_sysresume(void *data)
 {
 	if ((dpmaif_ctrl->dpmaif_state != HIFDPMAIF_STATE_PWRON) &&
 		(dpmaif_ctrl->dpmaif_state != HIFDPMAIF_STATE_EXCEPTION))
@@ -3244,7 +3244,7 @@ static int dpmaif_suspend(unsigned char hif_id __maybe_unused)
 	return 0;
 }
 
-static int dpmaif_syssuspend(void)
+static int dpmaif_syssuspend(void *data)
 {
 	return dpmaif_suspend(dpmaif_ctrl->hif_id);
 }
@@ -3256,7 +3256,8 @@ static int dpmaif_debug(unsigned char hif_id,
 
 	switch (flag) {
 	case CCCI_HIF_DEBUG_SET_WAKEUP:
-		ret = atomic_set(&dpmaif_ctrl->wakeup_src, para[0]);
+		atomic_set(&dpmaif_ctrl->wakeup_src, para[0]);
+		ret = para[0];
 		break;
 	default:
 		break;
@@ -3289,9 +3290,13 @@ static struct ccci_hif_ops ccci_hif_dpmaif_ops = {
 	.debug = &dpmaif_debug,
 };
 
-static struct syscore_ops dpmaif_sysops = {
+static const struct syscore_ops dpmaif_sysops = {
 	.suspend = dpmaif_syssuspend,
 	.resume = dpmaif_sysresume,
+};
+
+static struct syscore dpmaif_syscore = {
+	.ops = &dpmaif_sysops,
 };
 
 /* =======================================================
@@ -3403,7 +3408,7 @@ int ccci_dpmaif_hif_init(struct device *dev)
 #endif
 	ccci_hif_register(DPMAIF_HIF_ID, (void *)dpmaif_ctrl,
 		&ccci_hif_dpmaif_ops);
-	register_syscore_ops(&dpmaif_sysops);
+	register_syscore(&dpmaif_syscore);
 	return 0;
 
 DPMAIF_INIT_FAIL:
@@ -3413,7 +3418,7 @@ DPMAIF_INIT_FAIL:
 	return ret;
 }
 
-int ccci_hif_dpmaif_probe(struct platform_device *pdev)
+static int ccci_hif_dpmaif_probe(struct platform_device *pdev)
 {
 	int ret;
 
