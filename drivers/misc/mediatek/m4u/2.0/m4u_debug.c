@@ -30,25 +30,21 @@ int gM4U_log_level = 2;
 #if IS_ENABLED(CONFIG_DEBUG_FS) || IS_ENABLED(CONFIG_PROC_FS)
 unsigned int gM4U_seed_mva;
 
-int m4u_test_alloc_dealloc(int id, unsigned int size)
+static int m4u_test_alloc_dealloc(int id, unsigned int size)
 {
 	struct m4u_client_t *client;
 	unsigned long va = 0;
 	unsigned int mva = 0;
 	int ret;
-	unsigned long populate;
 
 	if (id == 1)
 		va = (unsigned long)kmalloc(size, GFP_KERNEL);
 	else if (id == 2)
 		va = (unsigned long)vmalloc(size);
 	else if (id == 3) {
-		down_write(&current->mm->mmap_sem);
-		va = do_mmap_pgoff(NULL, 0, size,
-				PROT_READ | PROT_WRITE,
-				MAP_SHARED | MAP_LOCKED,
-				0, &populate, NULL);
-		up_write(&current->mm->mmap_sem);
+		va = vm_mmap(NULL, 0, size,
+			     PROT_READ | PROT_WRITE,
+			     MAP_SHARED | MAP_LOCKED, 0);
 	}
 
 	m4u_info("test va=0x%lx,size=0x%x\n", va, size);
@@ -74,11 +70,9 @@ int m4u_test_alloc_dealloc(int id, unsigned int size)
 	else if (id == 2)
 		vfree((void *)va);
 	else if (id == 3) {
-		down_read(&current->mm->mmap_sem);
-		ret = do_munmap(current->mm, va, size, NULL);
-		up_read(&current->mm->mmap_sem);
+		ret = vm_munmap(va, size);
 		if (ret)
-			m4u_err("do_munmap failed\n");
+			m4u_err("vm_munmap failed\n");
 	}
 
 /* clean */
@@ -86,7 +80,7 @@ int m4u_test_alloc_dealloc(int id, unsigned int size)
 	return 0;
 }
 
-m4u_callback_ret_t m4u_test_callback(int alloc_port, unsigned int mva,
+static m4u_callback_ret_t m4u_test_callback(int alloc_port, unsigned int mva,
 				     unsigned int size, void *data)
 {
 	if (data != NULL)
@@ -99,7 +93,7 @@ m4u_callback_ret_t m4u_test_callback(int alloc_port, unsigned int mva,
 	return M4U_CALLBACK_HANDLED;
 }
 
-int m4u_test_reclaim(unsigned int size)
+static int m4u_test_reclaim(unsigned int size)
 {
 	struct m4u_client_t *client;
 	unsigned int *va[10];
@@ -155,15 +149,11 @@ static int m4u_test_map_kernel(void)
 	unsigned int kernel_size = 0;
 	int i;
 	int ret;
-	unsigned long populate;
 	int test_port = M4U_PORT_DISP_OVL0;
 
-	down_write(&current->mm->mmap_sem);
-	va = do_mmap_pgoff(NULL, 0, size,
-			PROT_READ | PROT_WRITE,
-			MAP_SHARED | MAP_LOCKED,
-			0, &populate, NULL);
-	up_write(&current->mm->mmap_sem);
+	va = vm_mmap(NULL, 0, size,
+		     PROT_READ | PROT_WRITE,
+		     MAP_SHARED | MAP_LOCKED, 0);
 
 	m4u_info("test va=0x%lx,size=0x%x\n", va, size);
 
@@ -196,11 +186,9 @@ static int m4u_test_map_kernel(void)
 	ret = m4u_mva_unmap_kernel(mva, size, kernel_va);
 
 	ret = m4u_dealloc_mva(client, test_port, mva);
-	down_read(&current->mm->mmap_sem);
-	ret = do_munmap(current->mm, va, size, NULL);
-	up_read(&current->mm->mmap_sem);
+	ret = vm_munmap(va, size);
 	if (ret)
-		m4u_err("do_munmap failed\n");
+		m4u_err("vm_munmap failed\n");
 
 	m4u_destroy_client(client);
 	return 0;
@@ -218,7 +206,7 @@ int __attribute__((weak)) __ddp_mem_test(unsigned int *pSrc,
 	return 0;
 }
 
-int m4u_test_ddp(unsigned int prot)
+static int m4u_test_ddp(unsigned int prot)
 {
 	unsigned int *pSrc = NULL;
 	unsigned int *pDst = NULL;
@@ -263,7 +251,7 @@ int m4u_test_ddp(unsigned int prot)
 	return 0;
 }
 
-m4u_callback_ret_t test_fault_callback(int port, unsigned int mva, void *data)
+static m4u_callback_ret_t test_fault_callback(int port, unsigned int mva, void *data)
 {
 	if (data != NULL)
 		m4u_err("fault call port=%d, mva=0x%x, data=0x%x\n",
@@ -278,7 +266,7 @@ m4u_callback_ret_t test_fault_callback(int port, unsigned int mva, void *data)
 	return M4U_CALLBACK_HANDLED;
 }
 
-int m4u_test_tf(unsigned int prot)
+static int m4u_test_tf(unsigned int prot)
 {
 	unsigned int *pSrc = NULL;
 	unsigned int *pDst = NULL;
@@ -1492,14 +1480,14 @@ DEFINE_PROC_ATTRIBUTE(m4u_proc_freemva_fops,
 #endif
 
 
-int m4u_debug_port_show(struct seq_file *s, void *unused)
+static int m4u_debug_port_show(struct seq_file *s, void *unused)
 {
 	m4u_print_port_status(s, 0);
 	return 0;
 }
 
 #if IS_ENABLED(CONFIG_DEBUG_FS)
-int m4u_debug_port_open(struct inode *inode, struct file *file)
+static int m4u_debug_port_open(struct inode *inode, struct file *file)
 {
 	return single_open(file, m4u_debug_port_show, inode->i_private);
 }
@@ -1513,27 +1501,27 @@ const struct file_operations m4u_debug_port_fops = {
 #endif
 
 #if IS_ENABLED(CONFIG_PROC_FS)
-int m4u_proc_port_open(struct inode *inode, struct file *file)
+static int m4u_proc_port_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, m4u_debug_port_show, PDE_DATA(inode));
+	return single_open(file, m4u_debug_port_show, pde_data(inode));
 }
 
-const struct file_operations m4u_proc_port_fops = {
-	.open = m4u_proc_port_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops m4u_proc_port_fops = {
+	.proc_open = m4u_proc_port_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 #endif
 
-int m4u_debug_mva_show(struct seq_file *s, void *unused)
+static int m4u_debug_mva_show(struct seq_file *s, void *unused)
 {
 	m4u_mvaGraph_dump();
 	return 0;
 }
 
 #if IS_ENABLED(CONFIG_DEBUG_FS)
-int m4u_debug_mva_open(struct inode *inode, struct file *file)
+static int m4u_debug_mva_open(struct inode *inode, struct file *file)
 {
 	return single_open(file, m4u_debug_mva_show, inode->i_private);
 }
@@ -1547,27 +1535,27 @@ const struct file_operations m4u_debug_mva_fops = {
 #endif
 
 #if IS_ENABLED(CONFIG_PROC_FS)
-int m4u_proc_mva_open(struct inode *inode, struct file *file)
+static int m4u_proc_mva_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, m4u_debug_mva_show, PDE_DATA(inode));
+	return single_open(file, m4u_debug_mva_show, pde_data(inode));
 }
 
-const struct file_operations m4u_proc_mva_fops = {
-	.open = m4u_proc_mva_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops m4u_proc_mva_fops = {
+	.proc_open = m4u_proc_mva_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 #endif
 
-int m4u_debug_buf_show(struct seq_file *s, void *unused)
+static int m4u_debug_buf_show(struct seq_file *s, void *unused)
 {
 	m4u_dump_buf_info(s);
 	return 0;
 }
 
 #if IS_ENABLED(CONFIG_DEBUG_FS)
-int m4u_debug_buf_open(struct inode *inode, struct file *file)
+static int m4u_debug_buf_open(struct inode *inode, struct file *file)
 {
 	return single_open(file, m4u_debug_buf_show, inode->i_private);
 }
@@ -1581,27 +1569,27 @@ const struct file_operations m4u_debug_buf_fops = {
 #endif
 
 #if IS_ENABLED(CONFIG_PROC_FS)
-int m4u_proc_buf_open(struct inode *inode, struct file *file)
+static int m4u_proc_buf_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, m4u_debug_buf_show, PDE_DATA(inode));
+	return single_open(file, m4u_debug_buf_show, pde_data(inode));
 }
 
-const struct file_operations m4u_proc_buf_fops = {
-	.open = m4u_proc_buf_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops m4u_proc_buf_fops = {
+	.proc_open = m4u_proc_buf_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 #endif
 
-int m4u_debug_monitor_show(struct seq_file *s, void *unused)
+static int m4u_debug_monitor_show(struct seq_file *s, void *unused)
 {
 	m4u_print_perf_counter(0, 0, "monitor");
 	return 0;
 }
 
 #if IS_ENABLED(CONFIG_DEBUG_FS)
-int m4u_debug_monitor_open(struct inode *inode, struct file *file)
+static int m4u_debug_monitor_open(struct inode *inode, struct file *file)
 {
 	return single_open(file, m4u_debug_monitor_show, inode->i_private);
 }
@@ -1615,27 +1603,27 @@ const struct file_operations m4u_debug_monitor_fops = {
 #endif
 
 #if IS_ENABLED(CONFIG_PROC_FS)
-int m4u_proc_monitor_open(struct inode *inode, struct file *file)
+static int m4u_proc_monitor_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, m4u_debug_monitor_show, PDE_DATA(inode));
+	return single_open(file, m4u_debug_monitor_show, pde_data(inode));
 }
 
-const struct file_operations m4u_proc_monitor_fops = {
-	.open = m4u_proc_monitor_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops m4u_proc_monitor_fops = {
+	.proc_open = m4u_proc_monitor_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 #endif
 
-int m4u_debug_register_show(struct seq_file *s, void *unused)
+static int m4u_debug_register_show(struct seq_file *s, void *unused)
 {
 	m4u_dump_reg(0, 0, 400);
 	return 0;
 }
 
 #if IS_ENABLED(CONFIG_DEBUG_FS)
-int m4u_debug_register_open(struct inode *inode, struct file *file)
+static int m4u_debug_register_open(struct inode *inode, struct file *file)
 {
 	return single_open(file, m4u_debug_register_show, inode->i_private);
 }
@@ -1649,16 +1637,16 @@ const struct file_operations m4u_debug_register_fops = {
 #endif
 
 #if IS_ENABLED(CONFIG_PROC_FS)
-int m4u_proc_register_open(struct inode *inode, struct file *file)
+static int m4u_proc_register_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, m4u_debug_register_show, PDE_DATA(inode));
+	return single_open(file, m4u_debug_register_show, pde_data(inode));
 }
 
-const struct file_operations m4u_proc_register_fops = {
-	.open = m4u_proc_register_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops m4u_proc_register_fops = {
+	.proc_open = m4u_proc_register_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 #endif
 

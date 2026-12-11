@@ -236,19 +236,19 @@ static struct mm_freq_config dpe_freq = {
 
 static struct mm_freq_config ipe_freq = {
 	.prop_name = "ipe_freq",
-	.pm_qos_class = PM_QOS_RESERVED,
+	.pm_qos_class = MTK_PM_QOS_RESERVED,
 	.current_step = STEP_UNREQUEST,
 };
 
 static struct mm_freq_config ccu_freq = {
 	.prop_name = "ccu_freq",
-	.pm_qos_class = PM_QOS_RESERVED,
+	.pm_qos_class = MTK_PM_QOS_RESERVED,
 	.current_step = STEP_UNREQUEST,
 };
 
 static struct mm_freq_config img2_freq = {
 	.prop_name = "img2_freq",
-	.pm_qos_class = PM_QOS_RESERVED,
+	.pm_qos_class = MTK_PM_QOS_RESERVED,
 	.current_step = STEP_UNREQUEST,
 };
 
@@ -258,6 +258,7 @@ struct mm_freq_config *all_freqs[] = {
 	&vdec_freq, &venc_freq,
 	&img_freq, &cam_freq, &dpe_freq, &ipe_freq, &ccu_freq, &img2_freq};
 
+int is_dvfsrc_opp_fixed(void);
 int __attribute__ ((weak)) is_dvfsrc_opp_fixed(void) { return 1; }
 
 
@@ -489,7 +490,7 @@ static bool skip_smi_config = true;
 #else
 static bool skip_smi_config;
 #endif
-void mm_qos_update_larb_bwl(u32 larb_update, bool bw_change)
+static void mm_qos_update_larb_bwl(u32 larb_update, bool bw_change)
 {
 	u32 i, larb_bw, comm, comm_port;
 	bool larb_soft_mode = larb_soft;
@@ -1628,8 +1629,6 @@ static void mmdvfs_get_step_node(struct device *dev,
 static void mmdvfs_get_larb_node(struct device *dev, u32 larb_id)
 {
 	u32 value, count = 0;
-	const __be32 *p;
-	struct property *prop;
 	char larb_name[MAX_LARB_NAME];
 	s32 ret = 0;
 
@@ -1643,7 +1642,7 @@ static void mmdvfs_get_larb_node(struct device *dev, u32 larb_id)
 	ret = snprintf(larb_name, MAX_LARB_NAME, "larb%d", larb_id);
 	if (ret < 0)
 		pr_notice("snprintf return error, ret:%d\n", ret);
-	of_property_for_each_u32(dev->of_node, larb_name, prop, p, value) {
+	of_property_for_each_u32(dev->of_node, larb_name, value) {
 		if (count >= MAX_PORT_COUNT) {
 			pr_notice("port size is over (%d)\n", MAX_PORT_COUNT);
 			break;
@@ -1716,9 +1715,9 @@ static void mmdvfs_get_step_array_node(struct device *dev,
 		}
 		pr_notice(" node name %s\n", name);
 		mmdvfs_get_step_node(dev, name, &step_configs[count]);
-		strncpy(ext_name, name, sizeof(ext_name)-1);
+		strscpy(ext_name, name, sizeof(ext_name));
 		strncat(ext_name, "_ext",
-			sizeof(ext_name)-strlen(name)-1);
+			sizeof(ext_name)-strlen(ext_name)-1);
 		mmdvfs_get_step_node(dev,
 			ext_name, &step_configs[count]);
 		count++;
@@ -1738,9 +1737,9 @@ static void mmdvfs_get_limit_step_node(struct device *dev,
 	char ext_name[32] = {0};
 	u32 limit_size = 0;
 
-	strncpy(ext_name, freq_name, sizeof(ext_name)-1);
+	strscpy(ext_name, freq_name, sizeof(ext_name));
 	strncat(ext_name, "_limit_size",
-		sizeof(ext_name)-strlen(freq_name)-1);
+		sizeof(ext_name)-strlen(ext_name)-1);
 	result = of_property_read_u32(dev->of_node, ext_name, &limit_size);
 	if (result < 0 || !limit_size)
 		return;
@@ -1774,7 +1773,6 @@ static int mmdvfs_probe(struct platform_device *pdev)
 	struct device_node *node = pdev->dev.of_node;
 	struct property *prop;
 	struct mm_freq_config *mm_freq;
-	const __be32 *p;
 	u64 freq_steps[MAX_FREQ_STEP] = {0};
 	const char *mux_name;
 
@@ -1813,7 +1811,7 @@ static int mmdvfs_probe(struct platform_device *pdev)
 	mtk_pm_qos_add_request(&mm_bw_request, MTK_PM_QOS_MEMORY_BANDWIDTH,
 		MTK_PM_QOS_MEMORY_BANDWIDTH_DEFAULT_VALUE);
 	step_size = 0;
-	of_property_for_each_u32(node, VCORE_NODE_NAME, prop, p, value) {
+	of_property_for_each_u32(node, VCORE_NODE_NAME, value) {
 		if (step_size >= MAX_FREQ_STEP) {
 			pr_notice(
 				"vcore_steps is over the MAX_STEP (%d)\n",
@@ -1825,7 +1823,7 @@ static int mmdvfs_probe(struct platform_device *pdev)
 	}
 
 	mux_size = 0;
-	of_property_for_each_u32(node, FMETER_MUX_NODE_NAME, prop, p, value) {
+	of_property_for_each_u32(node, FMETER_MUX_NODE_NAME, value) {
 		if (mux_size >= MAX_MUX_SIZE) {
 			pr_notice(
 				"fmeter_mux_ids is over the MAX_MUX_SIZE (%d)\n",
@@ -1879,7 +1877,7 @@ static int mmdvfs_probe(struct platform_device *pdev)
 	}
 
 	cam_larb_size = 0;
-	of_property_for_each_u32(node, CAM_LARB_NODE_NAME, prop, p, value) {
+	of_property_for_each_u32(node, CAM_LARB_NODE_NAME, value) {
 		if (cam_larb_size >= MAX_LARB_COUNT) {
 			pr_notice(
 				"cam_larb is over the MAX_LARB_COUNT (%d)\n",
@@ -1890,8 +1888,7 @@ static int mmdvfs_probe(struct platform_device *pdev)
 		cam_larb_size++;
 	}
 
-	of_property_for_each_u32(
-		node, MAX_OSTD_LARB_NODE_NAME, prop, p, value) {
+	of_property_for_each_u32(node, MAX_OSTD_LARB_NODE_NAME, value) {
 		if (value >= MAX_LARB_COUNT) {
 			pr_notice(
 				"max_ostd_larb (%d) is over the MAX_LARB_COUNT (%d)\n",
@@ -1904,7 +1901,7 @@ static int mmdvfs_probe(struct platform_device *pdev)
 	if (max_ostd != UNINITIALIZED_VALUE)
 		max_bw_bound = max_ostd * 256 * 2; /* 256:Write BW, 2: HRT */
 
-	of_property_for_each_u32(node, LARB_NODE_NAME, prop, p, value) {
+	of_property_for_each_u32(node, LARB_NODE_NAME, value) {
 		mmdvfs_get_larb_node(&pdev->dev, value);
 	}
 
@@ -1945,7 +1942,7 @@ static int mmdvfs_probe(struct platform_device *pdev)
 
 }
 
-static int mmdvfs_remove(struct platform_device *pdev)
+static void mmdvfs_remove(struct platform_device *pdev)
 {
 	u32 i;
 
@@ -1957,7 +1954,7 @@ static int mmdvfs_remove(struct platform_device *pdev)
 		mtk_pm_qos_remove_request(&smi_freq_request[i]);
 	}
 	for (i = 0; i < ARRAY_SIZE(all_freqs); i++)
-		pm_qos_remove_notifier(
+		mtk_pm_qos_remove_notifier(
 			all_freqs[i]->pm_qos_class, &all_freqs[i]->nb);
 
 #ifdef HRT_MECHANISM
@@ -1967,8 +1964,6 @@ static int mmdvfs_remove(struct platform_device *pdev)
 	mtk_pm_qos_remove_request(&dvfsrc_isp_hrt_req);
 #endif
 #endif
-
-	return 0;
 }
 
 static const struct of_device_id mmdvfs_of_ids[] = {
@@ -2150,7 +2145,7 @@ static int print_freq(char *buf, int length,
 }
 
 #define MAX_DUMP (PAGE_SIZE - 1)
-int dump_setting(char *buf, const struct kernel_param *kp)
+static int dump_setting(char *buf, const struct kernel_param *kp)
 {
 	u32 i, l;
 	int length = 0;
@@ -2196,12 +2191,12 @@ int mmdvfs_qos_force_step(int step)
 		return -EINVAL;
 	}
 	force_step = step;
-	update_step(PM_QOS_NUM_CLASSES, -1);
+	update_step(MTK_PM_QOS_NUM_CLASSES, -1);
 	return 0;
 }
 EXPORT_SYMBOL_GPL(mmdvfs_qos_force_step);
 
-int set_force_step(const char *val, const struct kernel_param *kp)
+static int set_force_step(const char *val, const struct kernel_param *kp)
 {
 	int result;
 	int new_force_step;
@@ -2242,7 +2237,7 @@ void mmdvfs_qos_enable(bool enable)
 }
 EXPORT_SYMBOL_GPL(mmdvfs_qos_enable);
 
-int set_enable(const char *val, const struct kernel_param *kp)
+static int set_enable(const char *val, const struct kernel_param *kp)
 {
 	int result;
 	bool enable;
@@ -2302,7 +2297,7 @@ MODULE_PARM_DESC(skip_smi_config, "mmdvfs smi config");
 
 static u32 dump_larbs = 0xFFFFFFFF;
 #define MAX_DUMP (PAGE_SIZE - 1)
-int get_larbs_info(char *buf)
+static int get_larbs_info(char *buf)
 {
 	u32 i, j;
 	int length = 0;
@@ -2364,7 +2359,7 @@ void mmdvfs_print_larbs_info(void)
 		pr_notice("kmalloc fails!\n");
 }
 
-int get_dump_larbs(char *buf, const struct kernel_param *kp)
+static int get_dump_larbs(char *buf, const struct kernel_param *kp)
 {
 	int len;
 
@@ -2380,7 +2375,7 @@ static struct kernel_param_ops dump_larb_param_ops = {
 module_param_cb(dump_larbs, &dump_larb_param_ops, &dump_larbs, 0644);
 MODULE_PARM_DESC(dump_larbs, "dump mmdvfs current larb setting");
 
-int get_larb_mode(char *buf, const struct kernel_param *kp)
+static int get_larb_mode(char *buf, const struct kernel_param *kp)
 {
 	int length = 0;
 
@@ -2402,7 +2397,7 @@ MODULE_PARM_DESC(larb_mode, "set or get current larb mode");
 static s32 vote_freq;
 static bool vote_req_init;
 struct mtk_pm_qos_request vote_req;
-int set_vote_freq(const char *val, const struct kernel_param *kp)
+static int set_vote_freq(const char *val, const struct kernel_param *kp)
 {
 	int result;
 	int new_vote_freq;
@@ -2465,7 +2460,7 @@ static int make_cam_hrt_bw(void *data)
 	return 0;
 }
 
-int mmdvfs_qos_ut_set(const char *val, const struct kernel_param *kp)
+static int mmdvfs_qos_ut_set(const char *val, const struct kernel_param *kp)
 {
 	int result, value;
 	u32 old_log_level = log_level;
@@ -2574,7 +2569,7 @@ module_param_cb(qos_ut_case, &qos_ut_case_ops, &qos_ut_case, 0644);
 MODULE_PARM_DESC(qos_ut_case, "force mmdvfs UT test case");
 
 static s32 mmdvfs_ut_case;
-int mmdvfs_ut_set(const char *val, const struct kernel_param *kp)
+static int mmdvfs_ut_set(const char *val, const struct kernel_param *kp)
 {
 	int result;
 	int value1, value2;
@@ -2681,7 +2676,7 @@ static struct kernel_param_ops mmdvfs_ut_ops = {
 module_param_cb(mmdvfs_ut_case, &mmdvfs_ut_ops, &mmdvfs_ut_case, 0644);
 MODULE_PARM_DESC(mmdvfs_ut_case, "force mmdvfs UT test case");
 
-int set_disp_bw_ceiling(const char *val, const struct kernel_param *kp)
+static int set_disp_bw_ceiling(const char *val, const struct kernel_param *kp)
 {
 	int result;
 	s32 disp_bw, wait;
@@ -2720,7 +2715,7 @@ module_param_cb(disp_bw_ceiling, &disp_bw_ceiling_ops,
 MODULE_PARM_DESC(disp_bw_ceiling,
 	"set display bw to test repaint and decouple");
 
-int set_force_bwl(const char *val, const struct kernel_param *kp)
+static int set_force_bwl(const char *val, const struct kernel_param *kp)
 {
 	int result;
 	int comm, port, bwl;
@@ -2738,7 +2733,7 @@ int set_force_bwl(const char *val, const struct kernel_param *kp)
 	return 0;
 }
 
-int get_force_bwl(char *buf, const struct kernel_param *kp)
+static int get_force_bwl(char *buf, const struct kernel_param *kp)
 {
 	int i, j, length = 0;
 

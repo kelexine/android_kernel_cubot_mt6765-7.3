@@ -5,6 +5,7 @@
 
 #include <linux/slab.h>
 #include <linux/interrupt.h>
+#include <linux/sched/clock.h>
 
 #include "m4u_priv.h"
 #include "m4u_hw.h"
@@ -54,7 +55,7 @@ int gM4u_port_num = M4U_PORT_UNKNOWN;
 
 static DEFINE_MUTEX(m4u_larb0_mutex);
 
-int
+static int
 m4u_invalid_tlb(int m4u_id, int L2_en, int isInvAll,
 	unsigned int mva_start, unsigned int mva_end)
 {
@@ -253,7 +254,7 @@ int mau_start_monitor(int m4u_id, int m4u_slave_id, int mau_set,
 	return 0;
 }
 /* notes: must fill cfg->m4u_id/m4u_slave_id/mau_set before call this func. */
-int mau_get_config_info(struct mau_config_info *cfg)
+static int mau_get_config_info(struct mau_config_info *cfg)
 {
 	int m4u_id = cfg->m4u_id;
 	int m4u_slave_id = cfg->m4u_slave_id;
@@ -289,7 +290,7 @@ int mau_get_config_info(struct mau_config_info *cfg)
 	return 0;
 }
 
-int __mau_dump_status(int m4u_id, int m4u_slave_id, int mau)
+static int __mau_dump_status(int m4u_id, int m4u_slave_id, int mau)
 {
 	unsigned long m4u_base;
 	unsigned int status;
@@ -335,7 +336,7 @@ int __mau_dump_status(int m4u_id, int m4u_slave_id, int mau)
 	return 0;
 }
 
-int mau_dump_status(int m4u_id, int m4u_slave_id)
+static __maybe_unused int mau_dump_status(int m4u_id, int m4u_slave_id)
 {
 	int i;
 
@@ -361,7 +362,7 @@ int m4u_dump_reg(int m4u_index, unsigned int start, unsigned int end)
 	return 0;
 }
 
-unsigned int m4u_get_main_descriptor(int m4u_id, int m4u_slave_id, int idx)
+static unsigned int m4u_get_main_descriptor(int m4u_id, int m4u_slave_id, int idx)
 {
 	unsigned int regValue = 0;
 	unsigned long m4u_base = gM4UBaseAddr[m4u_id];
@@ -376,21 +377,21 @@ unsigned int m4u_get_main_descriptor(int m4u_id, int m4u_slave_id, int idx)
 	return M4U_ReadReg32(m4u_base, REG_MMU_DES_RDATA);
 }
 
-unsigned int m4u_get_main_tag(int m4u_id, int m4u_slave_id, int idx)
+static unsigned int m4u_get_main_tag(int m4u_id, int m4u_slave_id, int idx)
 {
 	unsigned long m4u_base = gM4UBaseAddr[m4u_id];
 
 	return M4U_ReadReg32(m4u_base, REG_MMU_MAIN_TAG(m4u_slave_id, idx));
 }
 
-void
+static void
 m4u_get_main_tlb(int m4u_id, int m4u_slave_id, int idx, struct iommu_tlb *pTlb)
 {
 	pTlb->tag = m4u_get_main_tag(m4u_id, m4u_slave_id, idx);
 	pTlb->desc = m4u_get_main_descriptor(m4u_id, m4u_slave_id, idx);
 }
 
-unsigned int
+static unsigned int
 m4u_get_pfh_tlb(int m4u_id, int set, int page, int way, struct iommu_tlb *pTlb)
 {
 	unsigned int regValue = 0;
@@ -411,7 +412,7 @@ m4u_get_pfh_tlb(int m4u_id, int set, int page, int way, struct iommu_tlb *pTlb)
 	return 0;
 }
 
-unsigned int m4u_get_pfh_tag(int m4u_id, int set, int page, int way)
+static unsigned int m4u_get_pfh_tag(int m4u_id, int set, int page, int way)
 {
 	struct iommu_tlb tlb;
 
@@ -419,7 +420,7 @@ unsigned int m4u_get_pfh_tag(int m4u_id, int set, int page, int way)
 	return tlb.tag;
 }
 
-unsigned int m4u_get_pfh_descriptor(int m4u_id, int set, int page, int way)
+static __maybe_unused unsigned int m4u_get_pfh_descriptor(int m4u_id, int set, int page, int way)
 {
 	struct iommu_tlb tlb;
 
@@ -444,7 +445,7 @@ int m4u_dump_main_tlb(int m4u_id, int m4u_slave_id)
 	return 0;
 }
 
-int m4u_dump_invalid_main_tlb(int m4u_id, int m4u_slave_id)
+static int m4u_dump_invalid_main_tlb(int m4u_id, int m4u_slave_id)
 {
 	unsigned int i = 0;
 	struct iommu_tlb tlb;
@@ -520,7 +521,7 @@ int m4u_dump_pfh_tlb(int m4u_id)
 	return result;
 }
 
-int m4u_get_pfh_tlb_all(int m4u_id, struct iommu_pfh_tlb *pfh_buf)
+static __maybe_unused int m4u_get_pfh_tlb_all(int m4u_id, struct iommu_pfh_tlb *pfh_buf)
 {
 	unsigned int regval;
 	unsigned long m4u_base = gM4UBaseAddr[m4u_id];
@@ -567,7 +568,7 @@ int m4u_get_pfh_tlb_all(int m4u_id, struct iommu_pfh_tlb *pfh_buf)
 	return 0;
 }
 
-unsigned int
+static unsigned int
 m4u_get_victim_tlb(int m4u_id, int page, int way, struct iommu_tlb *pTlb)
 {
 	unsigned int regValue = 0;
@@ -639,7 +640,7 @@ int m4u_dump_victim_tlb(int m4u_id)
 	return result;
 }
 
-int
+static int
 m4u_confirm_main_range_invalidated(int m4u_index,
 	int m4u_slave_id, unsigned int MVAStart, unsigned int MVAEnd)
 {
@@ -763,7 +764,7 @@ m4u_confirm_range_invalidated(int m4u_index,
 	return result;
 }
 
-int m4u_confirm_main_all_invalid(int m4u_index, int m4u_slave_id)
+static int m4u_confirm_main_all_invalid(int m4u_index, int m4u_slave_id)
 {
 	unsigned int i;
 	unsigned int regval;
@@ -780,7 +781,7 @@ int m4u_confirm_main_all_invalid(int m4u_index, int m4u_slave_id)
 	return 0;
 }
 
-int m4u_confirm_pfh_all_invalid(int m4u_index)
+static int m4u_confirm_pfh_all_invalid(int m4u_index)
 {
 	unsigned int regval;
 	unsigned long m4u_base = gM4UBaseAddr[m4u_index];
@@ -869,7 +870,7 @@ int larb_clock_off(int larb, bool config_mtcmos)
 	return 0;
 }
 
-int m4u_enable_prog_dist_by_id(int port, int id)
+static __maybe_unused int m4u_enable_prog_dist_by_id(int port, int id)
 {
 	unsigned long m4u_base = gM4UBaseAddr[m4u_port_2_m4u_id(port)];
 
@@ -880,7 +881,7 @@ int m4u_enable_prog_dist_by_id(int port, int id)
 	return 0;
 }
 
-int m4u_disable_prog_dist_by_id(int port, int id)
+static __maybe_unused int m4u_disable_prog_dist_by_id(int port, int id)
 {
 	unsigned long m4u_base = gM4UBaseAddr[m4u_port_2_m4u_id(port)];
 
@@ -891,7 +892,7 @@ int m4u_disable_prog_dist_by_id(int port, int id)
 	return 0;
 }
 
-int
+static int
 m4u_config_prog_dist(M4U_PORT_ID port, int dir,
 	int dist, int en, int mm_id, int sel)
 {
@@ -977,7 +978,7 @@ m4u_config_prog_dist(M4U_PORT_ID port, int dir,
 	return free_id;
 }
 
-int m4u_invalid_prog_dist_by_id(int port)
+static int m4u_invalid_prog_dist_by_id(int port)
 {
 	int i;
 	int m4u_index = m4u_port_2_m4u_id(port);
@@ -1318,8 +1319,8 @@ int m4u_config_port_array(struct m4u_port_array *port_array)
 			}
 			config_larb[larb] |= (1 << larb_port);
 			regNew[larb][larb_port] = value =
-				!!port_array->ports[port] &&
-				!!M4U_PORT_ATTR_VIRTUAL;
+				!!(port_array->ports[port] &
+				M4U_PORT_ATTR_VIRTUAL);
 
 #if !defined(M4U_GZ_SERVICE_ENABLE) && defined(M4U_TEE_SERVICE_ENABLE)
 			{
@@ -1352,7 +1353,7 @@ int m4u_config_port_array(struct m4u_port_array *port_array)
 
 	/* config port */
 	for (port = 0; port < gM4u_port_num; port++) {
-		if ((port_array->ports[port] && M4U_PORT_ATTR_EN) == 0)
+		if ((port_array->ports[port] & M4U_PORT_ATTR_EN) == 0)
 			continue;
 
 		m4u_index = m4u_port_2_m4u_id(port);
@@ -1405,7 +1406,7 @@ int m4u_config_port_array(struct m4u_port_array *port_array)
 	return ret;
 }
 
-void m4u_get_perf_counter(int m4u_index,
+static void m4u_get_perf_counter(int m4u_index,
 	int m4u_slave_id, struct m4u_perf_count *pM4U_perf_count)
 {
 	unsigned long m4u_base = gM4UBaseAddr[m4u_index];
@@ -1484,7 +1485,7 @@ static unsigned int *pM4URegBackUp;
 static unsigned int gM4u_reg_backup_real_size;
 
 #define __M4U_BACKUP(base, reg, back)    ((back) = M4U_ReadReg32(base, reg))
-void __M4U_RESTORE(unsigned long base, unsigned int reg, unsigned int back)
+static void __M4U_RESTORE(unsigned long base, unsigned int reg, unsigned int back)
 {
 	M4U_WriteReg32(base, reg, back);
 }
@@ -1780,7 +1781,7 @@ void m4u_print_port_status(struct seq_file *seq, int only_print_active)
 }
 
 
-void m4u_print_port_status_ext(struct seq_file *seq, int tf_port)
+static void m4u_print_port_status_ext(struct seq_file *seq, int tf_port)
 {
 	int mmu_en = 0;
 	unsigned int m4u_index, larb, l_port;
@@ -1928,7 +1929,7 @@ static void m4u_isr_record(void)
 
 struct m4u_domain *m4u_get_domain_by_port(M4U_PORT_ID port);
 
-void dump_pgd_info(unsigned int mva)
+static __maybe_unused void dump_pgd_info(unsigned int mva)
 {
 	unsigned long pa;
 
@@ -1939,7 +1940,7 @@ void dump_pgd_info(unsigned int mva)
 
 }
 
-irqreturn_t MTK_M4U_isr(int irq, void *dev_id)
+static irqreturn_t MTK_M4U_isr(int irq, void *dev_id)
 {
 	unsigned long m4u_base;
 	unsigned int m4u_index;
@@ -2180,7 +2181,7 @@ int m4u_get_domain_nr(void)
 	return 1;
 }
 
-int m4u_reg_init(struct m4u_domain *m4u_domain, unsigned long ProtectPA,
+static int m4u_reg_init(struct m4u_domain *m4u_domain, unsigned long ProtectPA,
 		int m4u_id)
 {
 	unsigned int regval;
@@ -2309,7 +2310,7 @@ int m4u_domain_init(struct m4u_device *m4u_dev, void *priv_reserve)
 	return 0;
 }
 
-int m4u_reset(int m4u_id)
+static __maybe_unused int m4u_reset(int m4u_id)
 {
 	m4u_invalid_tlb_all(m4u_id);
 	m4u_clear_intr(m4u_id);

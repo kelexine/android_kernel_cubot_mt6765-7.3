@@ -92,7 +92,7 @@ static inline unsigned int m4u_get_pt_type_size(int type)
  * @remark
  * @see
  */
-void *__m4u_print_pte(struct m4u_pte_info *info, void *data)
+static void *__m4u_print_pte(struct m4u_pte_info *info, void *data)
 {
 	if (info->valid) {
 		if (info->size == SZ_4K) {
@@ -127,7 +127,7 @@ void *__m4u_print_pte(struct m4u_pte_info *info, void *data)
 }
 
 /* domain->pgtable_mutex should be held */
-int m4u_get_pte_info(struct m4u_domain *domain,
+static int m4u_get_pte_info(struct m4u_domain *domain,
 			unsigned int mva, struct m4u_pte_info *pte_info)
 {
 	struct imu_pgd *pgd;
@@ -211,7 +211,7 @@ typedef void *(m4u_pte_fn_t) (struct m4u_pte_info *pte_info, void *data);
  *	2. if fn return non-NULL, the iteration will return imediately.
  * @see
  */
-void *m4u_for_each_pte(struct m4u_domain *domain, m4u_pte_fn_t *fn, void *data)
+static void *m4u_for_each_pte(struct m4u_domain *domain, m4u_pte_fn_t *fn, void *data)
 {
 	unsigned int mva = 0;
 	void *ret;
@@ -404,8 +404,8 @@ int m4u_clean_pte(struct m4u_domain *domain, unsigned int mva,
 			pte_end = pte + sync_entry_nr;
 			/* do cache sync for [pte, pte_end) */
 #ifdef CONFIG_ARM64
-			__dma_flush_area((void *)pte,
-					 sync_entry_nr * sizeof(*pte));
+			dcache_clean_inval_poc((unsigned long)pte,
+					       (unsigned long)pte_end);
 #else
 			dmac_flush_range((void *)pte, (void *)pte_end);
 #endif
@@ -427,7 +427,7 @@ int m4u_clean_pte(struct m4u_domain *domain, unsigned int mva,
 }
 
 struct kmem_cache *gM4u_pte_kmem;
-int m4u_pte_allocator_init(void)
+static int m4u_pte_allocator_init(void)
 {
 	gM4u_pte_kmem = kmem_cache_create("m4u_pte",
 			IMU_BYTES_PER_PTE, IMU_BYTES_PER_PTE,
@@ -454,7 +454,7 @@ int m4u_pte_allocator_init(void)
  * @remark
  * @see
  */
-int m4u_alloc_pte(struct m4u_domain *domain, struct imu_pgd *pgd,
+static int m4u_alloc_pte(struct m4u_domain *domain, struct imu_pgd *pgd,
 			unsigned int pgprot)
 {
 	void *pte_new_va;
@@ -506,7 +506,7 @@ int m4u_alloc_pte(struct m4u_domain *domain, struct imu_pgd *pgd,
 	}
 }
 
-int m4u_free_pte(struct m4u_domain *domain, struct imu_pgd *pgd)
+static int m4u_free_pte(struct m4u_domain *domain, struct imu_pgd *pgd)
 {
 	struct imu_pte *pte_old;
 
@@ -527,7 +527,7 @@ int m4u_free_pte(struct m4u_domain *domain, struct imu_pgd *pgd)
  *       callers should clean pte + invalid tlb after mapping.
  *
  */
-int m4u_map_16M(struct m4u_domain *m4u_domain, unsigned int mva, phys_addr_t pa,
+static int m4u_map_16M(struct m4u_domain *m4u_domain, unsigned int mva, phys_addr_t pa,
 			unsigned int prot)
 {
 	int i;
@@ -587,7 +587,7 @@ err_out:
 	return -1;
 }
 
-int m4u_map_1M(struct m4u_domain *m4u_domain, unsigned int mva, phys_addr_t pa,
+static int m4u_map_1M(struct m4u_domain *m4u_domain, unsigned int mva, phys_addr_t pa,
 		unsigned int prot)
 {
 	struct imu_pgd *pgd;
@@ -634,7 +634,7 @@ int m4u_map_1M(struct m4u_domain *m4u_domain, unsigned int mva, phys_addr_t pa,
 	return 0;
 }
 
-int m4u_map_64K(struct m4u_domain *m4u_domain, unsigned int mva,
+static int m4u_map_64K(struct m4u_domain *m4u_domain, unsigned int mva,
 		phys_addr_t pa, unsigned int prot)
 {
 	int ret, i;
@@ -820,7 +820,7 @@ static inline int m4u_map_phys_align(struct m4u_domain *m4u_domain,
  * @remark
  * @see     refer to kernel/drivers/iommu/iommu.c iommu_map()
  */
-int m4u_map_phys_range(struct m4u_domain *m4u_domain, unsigned int iova,
+static int m4u_map_phys_range(struct m4u_domain *m4u_domain, unsigned int iova,
 		       phys_addr_t paddr, unsigned int size, unsigned int prot)
 {
 	unsigned int min_pagesz;
@@ -980,7 +980,7 @@ err_out:
 
 
 
-int m4u_check_free_pte(struct m4u_domain *domain, struct imu_pgd *pgd)
+static int m4u_check_free_pte(struct m4u_domain *domain, struct imu_pgd *pgd)
 {
 	struct imu_pte *pte;
 	int i;
@@ -1061,14 +1061,14 @@ int m4u_unmap(struct m4u_domain *domain, unsigned int mva, unsigned int size)
 }
 
 #if IS_ENABLED(CONFIG_DEBUG_FS) || IS_ENABLED(CONFIG_PROC_FS)
-int m4u_debug_pgtable_show(struct seq_file *s, void *unused)
+static int m4u_debug_pgtable_show(struct seq_file *s, void *unused)
 {
 	m4u_dump_pgtable(s->private, s);
 	return 0;
 }
 
 #if IS_ENABLED(CONFIG_DEBUG_FS)
-int m4u_debug_pgtable_open(struct inode *inode, struct file *file)
+static int m4u_debug_pgtable_open(struct inode *inode, struct file *file)
 {
 	return single_open(file, m4u_debug_pgtable_show, inode->i_private);
 }
@@ -1082,16 +1082,16 @@ const struct file_operations m4u_debug_pgtable_fops = {
 #endif
 
 #if IS_ENABLED(CONFIG_PROC_FS)
-int m4u_proc_pgtable_open(struct inode *inode, struct file *file)
+static int m4u_proc_pgtable_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, m4u_debug_pgtable_show, PDE_DATA(inode));
+	return single_open(file, m4u_debug_pgtable_show, pde_data(inode));
 }
 
-const struct file_operations m4u_proc_pgtable_fops = {
-	.open = m4u_proc_pgtable_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops m4u_proc_pgtable_fops = {
+	.proc_open = m4u_proc_pgtable_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 #endif
 #endif

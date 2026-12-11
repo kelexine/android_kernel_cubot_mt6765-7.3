@@ -135,8 +135,6 @@ extern void mt_irq_set_polarity(unsigned int irq, unsigned int polarity);
 extern int gM4U_L2_enable;
 #endif
 
-extern void show_pte(struct mm_struct *mm, unsigned long addr);
-
 #include <linux/clk.h>
 
 #if IS_ENABLED(CONFIG_PROC_FS)
@@ -145,17 +143,16 @@ static int __fops ## _open(struct inode *inode, struct file *file)	  \
 {									  \
 	struct inode local_inode = *inode;				  \
 									  \
-	local_inode.i_private = PDE_DATA(inode);			  \
+	local_inode.i_private = pde_data(inode);			  \
 	__simple_attr_check_format(__fmt, 0ull);			  \
 	return simple_attr_open(&local_inode, file, __get, __set, __fmt); \
 }									  \
-static const struct file_operations __fops = {				  \
-	.owner	 = THIS_MODULE,						  \
-	.open	 = __fops ## _open,					  \
-	.release = simple_attr_release,					  \
-	.read	 = simple_attr_read,					  \
-	.write	 = simple_attr_write,					  \
-	.llseek	 = generic_file_llseek,					  \
+static const struct proc_ops __fops = {					  \
+	.proc_open	= __fops ## _open,				  \
+	.proc_release	= simple_attr_release,				  \
+	.proc_read	= simple_attr_read,				  \
+	.proc_write	= simple_attr_write,				  \
+	.proc_lseek	= generic_file_llseek,				  \
 }
 #endif
 
@@ -388,8 +385,25 @@ int m4u_larb_backup_sec(unsigned int larb_idx);
 int m4u_larb_restore_sec(unsigned int larb_idx);
 int m4u_config_port_array_tee(unsigned char *port_array);
 int m4u_sec_init(void);
+#endif
 int larb_clock_on(int larb, bool config_mtcmos);
 int larb_clock_off(int larb, bool config_mtcmos);
-#endif
+void m4u_port_array_init(struct m4u_port_array *port_array);
+int m4u_port_array_add(struct m4u_port_array *port_array,
+		       int port, int m4u_en, int secure);
+void m4u_larb0_enable(char *name);
+void m4u_larb0_disable(char *name);
+
+unsigned int get_first_valid_mva(void);
+
+int mau_start_monitor(int m4u_id, int m4u_slave_id, int mau_set, int wr, int vir, int io, int bit32, unsigned int start, unsigned int end, unsigned int port_mask, unsigned int larb_mask);
+
+int m4u_confirm_range_invalidated(int m4u_index, unsigned int MVAStart, unsigned int MVAEnd);
+
+int m4u_confirm_all_invalidated(int m4u_index);
+
+int ddp_mem_test(void);
+int __ddp_mem_test(unsigned int *pSrc, unsigned int pSrcPa,
+		   unsigned int *pDst, unsigned int pDstPa, int need_sync);
 
 #endif

@@ -136,8 +136,7 @@ static void smi_clk_record(const u32 id, const bool en, const char *user)
 	if (user) {
 		record->clk_sec = sec;
 		record->clk_nsec = nsec;
-		strncpy(record->user, user, NAME_MAX);
-		record->user[sizeof(record->user) - 1] = '\0';
+		strscpy(record->user, user, sizeof(record->user));
 	} else {
 		record->sec = sec;
 		record->nsec = nsec;
@@ -736,190 +735,38 @@ struct MTK_SMI_COMPAT_BWC_MM_INFO {
 
 #define COMPAT_MTK_IOC_SMI_BWC_CONFIG \
 	_IOW('O', 24, struct MTK_SMI_COMPAT_BWC_CONFIG)
-static int smi_bwc_config_compat_get(
-	struct MTK_SMI_BWC_CONF __user *data,
-	struct MTK_SMI_COMPAT_BWC_CONFIG __user *data32)
-{
-	compat_int_t i;
-	int ret;
-
-	ret = get_user(i, &(data32->scen));
-	ret |= put_user(i, &(data->scen));
-	ret |= get_user(i, &(data32->b_on));
-	ret |= put_user(i, &(data->b_on));
-	return ret;
-}
-
 #define COMPAT_MTK_IOC_SMI_BWC_INFO_SET \
 	_IOWR('O', 28, struct MTK_SMI_COMPAT_BWC_INFO_SET)
-static int smi_bwc_info_compat_set(
-	struct MTK_SMI_BWC_INFO_SET __user *data,
-	struct MTK_SMI_COMPAT_BWC_INFO_SET __user *data32)
-{
-	compat_int_t i;
-	int ret;
-
-	ret = get_user(i, &(data32->property));
-	ret |= put_user(i, &(data->property));
-	ret |= get_user(i, &(data32->value1));
-	ret |= put_user(i, &(data->value1));
-	ret |= get_user(i, &(data32->value2));
-	ret |= put_user(i, &(data->value2));
-	return ret;
-}
-
 #define COMPAT_MTK_IOC_SMI_BWC_INFO_GET \
 	_IOWR('O', 29, struct MTK_SMI_COMPAT_BWC_MM_INFO)
-static int smi_bwc_info_compat_get(
-	struct MTK_SMI_BWC_MM_INFO __user *data,
-	struct MTK_SMI_COMPAT_BWC_MM_INFO __user *data32)
-{
-	compat_uint_t u;
-	compat_int_t p[2];
-	compat_int_t i;
-	int ret;
-
-	ret = get_user(u, &(data32->flag));
-	ret |= put_user(u, &(data->flag));
-
-	ret |= copy_from_user(p, &(data32->sensor_size), sizeof(p));
-	ret |= copy_to_user(&(data->sensor_size), p, sizeof(p));
-	ret |= copy_from_user(p, &(data32->video_record_size), sizeof(p));
-	ret |= copy_to_user(&(data->video_record_size), p, sizeof(p));
-	ret |= copy_from_user(p, &(data32->display_size), sizeof(p));
-	ret |= copy_to_user(&(data->display_size), p, sizeof(p));
-	ret |= copy_from_user(p, &(data32->tv_out_size), sizeof(p));
-	ret |= copy_to_user(&(data->tv_out_size), p, sizeof(p));
-
-	ret |= get_user(i, &(data32->concurrent_profile));
-	ret |= put_user(i, &(data->concurrent_profile));
-	ret |= get_user(i, &(data32->fps));
-	ret |= put_user(i, &(data->fps));
-	ret |= get_user(i, &(data32->video_encode_codec));
-	ret |= put_user(i, &(data->video_encode_codec));
-	ret |= get_user(i, &(data32->video_decode_codec));
-	ret |= put_user(i, &(data->video_decode_codec));
-	ret |= get_user(i, &(data32->hw_ovl_limit));
-	ret |= put_user(i, &(data->hw_ovl_limit));
-	return ret;
-}
-
-static int smi_bwc_info_compat_put(
-	struct MTK_SMI_BWC_MM_INFO __user *data,
-	struct MTK_SMI_COMPAT_BWC_MM_INFO __user *data32)
-{
-	compat_uint_t u;
-	compat_int_t p[2];
-	compat_int_t i;
-	int ret;
-
-	ret = get_user(u, &(data->flag));
-	ret |= put_user(u, &(data32->flag));
-
-	ret |= copy_from_user(p, &(data->sensor_size), sizeof(p));
-	ret |= copy_to_user(&(data32->sensor_size), p, sizeof(p));
-	ret |= copy_from_user(p, &(data->video_record_size), sizeof(p));
-	ret |= copy_to_user(&(data32->video_record_size), p, sizeof(p));
-	ret |= copy_from_user(p, &(data->display_size), sizeof(p));
-	ret |= copy_to_user(&(data32->display_size), p, sizeof(p));
-	ret |= copy_from_user(p, &(data->tv_out_size), sizeof(p));
-	ret |= copy_to_user(&(data32->tv_out_size), p, sizeof(p));
-
-	ret |= get_user(i, &(data->concurrent_profile));
-	ret |= put_user(i, &(data32->concurrent_profile));
-	ret |= get_user(i, &(data->fps));
-	ret |= put_user(i, &(data32->fps));
-	ret |= get_user(i, &(data->video_encode_codec));
-	ret |= put_user(i, &(data32->video_encode_codec));
-	ret |= get_user(i, &(data->video_decode_codec));
-	ret |= put_user(i, &(data32->video_decode_codec));
-	ret |= get_user(i, &(data->hw_ovl_limit));
-	ret |= put_user(i, &(data32->hw_ovl_limit));
-	return ret;
-}
 
 static long smi_compat_ioctl(struct file *file, unsigned int cmd,
 	unsigned long arg)
 {
-	int ret = 0;
-
 	if (!file->f_op || !file->f_op->unlocked_ioctl)
 		return -ENOTTY;
 
 	switch (cmd) {
 	case COMPAT_MTK_IOC_SMI_BWC_CONFIG:
 	{
-		struct MTK_SMI_BWC_CONF __user *data;
-		struct MTK_SMI_COMPAT_BWC_CONFIG __user *data32;
+		struct MTK_SMI_COMPAT_BWC_CONFIG conf32;
+		struct MTK_SMI_BWC_CONF conf;
 
-		data32 = compat_ptr(arg);
-
-		if (cmd == MTK_IOC_SMI_BWC_CONF)
-			return file->f_op->unlocked_ioctl(file, cmd,
-				(unsigned long)data32);
-
-		data = compat_alloc_user_space(
-			sizeof(struct MTK_SMI_BWC_CONF));
-		if (!data)
+		if (copy_from_user(&conf32, compat_ptr(arg), sizeof(conf32)))
 			return -EFAULT;
-
-		ret = smi_bwc_config_compat_get(data, data32);
-		if (ret)
-			return ret;
-
-		return file->f_op->unlocked_ioctl(file,
-			MTK_IOC_SMI_BWC_CONF, (unsigned long)data);
+		conf.scen = conf32.scen;
+		conf.b_on = conf32.b_on;
+		return smi_bwc_conf(&conf);
 	}
-
+#ifdef MMDVFS_HOOK
 	case COMPAT_MTK_IOC_SMI_BWC_INFO_SET:
-	{
-		struct MTK_SMI_BWC_INFO_SET __user *data;
-		struct MTK_SMI_COMPAT_BWC_INFO_SET __user *data32;
-
-		data32 = compat_ptr(arg);
-
-		if (cmd == MTK_IOC_SMI_BWC_INFO_SET)
-			return file->f_op->unlocked_ioctl(file, cmd,
-				(unsigned long)data32);
-
-		data = compat_alloc_user_space(
-			sizeof(struct MTK_SMI_BWC_INFO_SET));
-		if (!data)
-			return -EFAULT;
-
-		ret = smi_bwc_info_compat_set(data, data32);
-		if (ret)
-			return ret;
-
-		return file->f_op->unlocked_ioctl(file,
-			MTK_IOC_SMI_BWC_INFO_SET, (unsigned long)data);
-	}
-
 	case COMPAT_MTK_IOC_SMI_BWC_INFO_GET:
-	{
-		struct MTK_SMI_BWC_MM_INFO __user *data;
-		struct MTK_SMI_COMPAT_BWC_MM_INFO __user *data32;
-
-		data32 = compat_ptr(arg);
-
-		if (cmd == MTK_IOC_SMI_BWC_INFO_GET)
-			return file->f_op->unlocked_ioctl(file, cmd,
-				(unsigned long)data32);
-
-		data = compat_alloc_user_space(
-			sizeof(struct MTK_SMI_BWC_MM_INFO));
-		if (!data)
-			return -EFAULT;
-
-		ret = smi_bwc_info_compat_get(data, data32);
-		if (ret)
-			return ret;
-
-		ret = file->f_op->unlocked_ioctl(file,
-			MTK_IOC_SMI_BWC_INFO_GET, (unsigned long)data);
-
-		return smi_bwc_info_compat_put(data, data32);
-	}
+		/* compat and native structs share identical 32-bit int layout */
+		return file->f_op->unlocked_ioctl(file,
+			cmd == COMPAT_MTK_IOC_SMI_BWC_INFO_SET ?
+			MTK_IOC_SMI_BWC_INFO_SET : MTK_IOC_SMI_BWC_INFO_GET,
+			(unsigned long)compat_ptr(arg));
+#endif
 	case MTK_IOC_MMDVFS_CMD:
 	case MTK_IOC_MMDVFS_QOS_CMD:
 		return file->f_op->unlocked_ioctl(file, cmd, (unsigned long)
@@ -1073,7 +920,7 @@ s32 smi_register(void)
 		if (cdev_add(cdev, dev_no, 1))
 			SMIERR("Add cdev failed\n");
 	}
-	class = class_create(THIS_MODULE, DEV_NAME);
+	class = class_create(DEV_NAME);
 	if (IS_ERR(class))
 		SMIERR("Create class failed: %ld\n", PTR_ERR(class));
 	device = device_create(class, NULL, dev_no, NULL, DEV_NAME);
@@ -1235,7 +1082,7 @@ static s32 __init smi_late_init(void)
 }
 late_initcall(smi_late_init);
 
-int smi_dram_dump_get(char *buf, const struct kernel_param *kp)
+static int smi_dram_dump_get(char *buf, const struct kernel_param *kp)
 {
 	s32 pos = 0;
 
@@ -1244,7 +1091,7 @@ int smi_dram_dump_get(char *buf, const struct kernel_param *kp)
 	return pos;
 }
 
-int smi_dram_dump_set(const char *val, const struct kernel_param *kp)
+static int smi_dram_dump_set(const char *val, const struct kernel_param *kp)
 {
 	s32 arg = 0, ret;
 

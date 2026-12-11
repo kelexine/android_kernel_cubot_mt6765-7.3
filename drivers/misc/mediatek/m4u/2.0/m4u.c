@@ -147,13 +147,13 @@ static void m4u_profile_init(void)
 #endif
 
 /* get ref count on all pages in sgtable */
-int m4u_get_sgtable_pages(struct sg_table *table)
+static int m4u_get_sgtable_pages(struct sg_table *table)
 {
 	return 0;
 }
 
 /* put ref count on all pages in sgtable */
-int m4u_put_sgtable_pages(struct sg_table *table)
+static int m4u_put_sgtable_pages(struct sg_table *table)
 {
 	int i;
 	struct scatterlist *sg;
@@ -360,6 +360,7 @@ static phys_addr_t m4u_user_v2p(unsigned long va)
 {
 	unsigned long pageOffset = (va & (PAGE_SIZE - 1));
 	pgd_t *pgd;
+	p4d_t *p4d;
 	pud_t *pud;
 	pmd_t *pmd;
 	pte_t *pte;
@@ -381,7 +382,13 @@ static phys_addr_t m4u_user_v2p(unsigned long va)
 		return 0;
 	}
 
-	pud = pud_offset(pgd, va);
+	p4d = p4d_offset(pgd, va);
+	if (p4d_none(*p4d) || p4d_bad(*p4d)) {
+		m4u_err("%s(), va=0x%lx, p4d invalid!\n", __func__, va);
+		return 0;
+	}
+
+	pud = pud_offset(p4d, va);
 	if (pud_none(*pud) || pud_bad(*pud)) {
 		m4u_err("%s(), va=0x%lx, pud invalid!\n", __func__, va);
 		return 0;
@@ -409,6 +416,39 @@ static phys_addr_t m4u_user_v2p(unsigned long va)
 }
 
 
+static void m4u_show_pte(struct mm_struct *mm, unsigned long addr)
+{
+	pgd_t *pgd;
+	p4d_t *p4d;
+	pud_t *pud;
+	pmd_t *pmd;
+	pte_t *pte;
+
+	if (!mm)
+		return;
+	pgd = pgd_offset(mm, addr);
+	if (pgd_none(*pgd) || pgd_bad(*pgd)) {
+		m4u_err("pte dump addr=0x%lx pgd=0x%llx\n", addr,
+			(unsigned long long)pgd_val(*pgd));
+		return;
+	}
+	p4d = p4d_offset(pgd, addr);
+	if (p4d_none(*p4d) || p4d_bad(*p4d))
+		return;
+	pud = pud_offset(p4d, addr);
+	if (pud_none(*pud) || pud_bad(*pud))
+		return;
+	pmd = pmd_offset(pud, addr);
+	if (pmd_none(*pmd) || pmd_bad(*pmd))
+		return;
+	pte = pte_offset_map(pmd, addr);
+	if (pte) {
+		m4u_err("pte dump addr=0x%lx pte=0x%llx\n", addr,
+			(unsigned long long)pte_val(*pte));
+		pte_unmap(pte);
+	}
+}
+
 static int m4u_fill_sgtable_user(struct vm_area_struct *vma,
 				 unsigned long va,
 				 int page_num,
@@ -423,9 +463,7 @@ static int m4u_fill_sgtable_user(struct vm_area_struct *vma,
 	int gup_flags;
 
 	va_align = round_down(va, PAGE_SIZE);
-	gup_flags = FOLL_TOUCH | FOLL_POPULATE | FOLL_MLOCK;
-	if (vma->vm_flags & VM_LOCKONFAULT)
-		gup_flags &= ~FOLL_POPULATE;
+	gup_flags = 0;
 	/*
 	 * We want to touch writable mappings with a write fault in order
 	 * to break COW, except for shared mappings because these don't COW
@@ -450,7 +488,7 @@ static int m4u_fill_sgtable_user(struct vm_area_struct *vma,
 			if (has_page) {
 				ret = get_user_pages(va_tmp, 1,
 							 gup_flags,
-							 &pages, NULL);
+							 &pages);
 				if (ret == 1)
 					pa = page_to_phys(pages) |
 					     (va_tmp & ~PAGE_MASK);
@@ -459,7 +497,7 @@ static int m4u_fill_sgtable_user(struct vm_area_struct *vma,
 				if (!pa) {
 					handle_mm_fault(vma, va_tmp,
 						(vma->vm_flags & VM_WRITE) ?
-						FAULT_FLAG_WRITE : 0);
+						FAULT_FLAG_WRITE : 0, NULL);
 				}
 			}
 
@@ -488,7 +526,7 @@ static int m4u_fill_sgtable_user(struct vm_area_struct *vma,
 				vma_temp->vm_flags);
 			}
 
-			show_pte(current->mm, va_tmp);
+			m4u_show_pte(current->mm, va_tmp);
 			m4u_dump_mmaps(va);
 			m4u_dump_mmaps(va_tmp);
 			return -1;
@@ -498,7 +536,7 @@ static int m4u_fill_sgtable_user(struct vm_area_struct *vma,
 			m4u_info(
 				"warning: handle_mm_fault for %d times\n",
 				fault_cnt);
-			show_pte(current->mm, va_tmp);
+			m4u_show_pte(current->mm, va_tmp);
 			m4u_dump_mmaps(va_tmp);
 		}
 		/* debug check... */
@@ -535,7 +573,7 @@ static int m4u_create_sgtable_user(unsigned long va_align,
 	unsigned int left_page_num = table->nents;
 	unsigned long va = va_align;
 
-	down_read(&current->mm->mmap_sem);
+	mmap_read_lock(current->mm);
 
 	while (left_page_num) {
 		unsigned int vma_page_num;
@@ -595,7 +633,7 @@ static int m4u_create_sgtable_user(unsigned long va_align,
 	}
 
 out:
-	up_read(&current->mm->mmap_sem);
+	mmap_read_unlock(current->mm);
 	return ret;
 }
 
@@ -680,7 +718,7 @@ err:
 	return ERR_PTR(-EFAULT);
 }
 
-int m4u_destroy_sgtable(struct sg_table *table)
+static int m4u_destroy_sgtable(struct sg_table *table)
 {
 	if (!IS_ERR_OR_NULL(table)) {
 		sg_free_table(table);
@@ -1975,190 +2013,57 @@ struct compat_m4u_dma_t {
 #define COMPAT_MTK_M4U_T_DMA_OP		_IOW(MTK_M4U_MAGICNO, 29, int)
 
 
-static int compat_get_m4u_module_struct(struct compat_m4u_module_t
-					__user *data32,
-					struct M4U_MOUDLE __user *data)
+static long MTK_M4U_COMPAT_ioctl(struct file *filp, unsigned int cmd,
+				 unsigned long arg)
 {
-	compat_uint_t u;
-	compat_ulong_t l;
-	int err;
-
-	err = get_user(u, &(data32->port));
-	err |= put_user(u, &(data->port));
-	err |= get_user(l, &(data32->BufAddr));
-	err |= put_user(l, &(data->BufAddr));
-	err |= get_user(u, &(data32->BufSize));
-	err |= put_user(u, &(data->BufSize));
-	err |= get_user(u, &(data32->prot));
-	err |= put_user(u, &(data->prot));
-	err |= get_user(u, &(data32->MVAStart));
-	err |= put_user(u, &(data->MVAStart));
-	err |= get_user(u, &(data32->MVAEnd));
-	err |= put_user(u, &(data->MVAEnd));
-	err |= get_user(u, &(data32->flags));
-	err |= put_user(u, &(data->flags));
-
-	return err;
-}
-
-static int compat_put_m4u_module_struct(struct compat_m4u_module_t
-					__user *data32,
-					struct M4U_MOUDLE __user *data)
-{
-	compat_uint_t u;
-	compat_ulong_t l;
-	int err;
-
-	err = get_user(u, &(data->port));
-	err |= put_user(u, &(data32->port));
-	err |= get_user(l, &(data->BufAddr));
-	err |= put_user(l, &(data32->BufAddr));
-	err |= get_user(u, &(data->BufSize));
-	err |= put_user(u, &(data32->BufSize));
-	err |= get_user(u, &(data->prot));
-	err |= put_user(u, &(data32->prot));
-	err |= get_user(u, &(data->MVAStart));
-	err |= put_user(u, &(data32->MVAStart));
-	err |= get_user(u, &(data->MVAEnd));
-	err |= put_user(u, &(data32->MVAEnd));
-	err |= get_user(u, &(data->flags));
-	err |= put_user(u, &(data32->flags));
-
-	return err;
-}
-
-static int
-compat_get_m4u_cache_struct
-	(struct compat_m4u_cache_t __user *data32,
-	 struct M4U_CACHE __user *data)
-{
-	compat_uint_t u;
-	compat_ulong_t l;
-	int err;
-
-	err = get_user(u, &(data32->port));
-	err |= put_user(u, &(data->port));
-	err |= get_user(u, &(data32->eCacheSync));
-	err |= put_user(u, &(data->eCacheSync));
-	err |= get_user(l, &(data32->va));
-	err |= put_user(l, &(data->va));
-	err |= get_user(u, &(data32->size));
-	err |= put_user(u, &(data->size));
-	err |= get_user(u, &(data32->mva));
-	err |= put_user(u, &(data->mva));
-
-	return err;
-}
-
-static int
-compat_get_m4u_dma_struct
-	(struct compat_m4u_dma_t __user *data32,
-	 struct M4U_DMA __user *data)
-{
-	compat_uint_t u;
-	compat_ulong_t l;
-	int err;
-
-	err = get_user(u, &(data32->port));
-	err |= put_user(u, &(data->port));
-	err |= get_user(u, &(data32->eDMAType));
-	err |= put_user(u, &(data->eDMAType));
-	err |= get_user(u, &(data32->eDMADir));
-	err |= put_user(u, &(data->eDMADir));
-	err |= get_user(l, &(data32->va));
-	err |= put_user(l, &(data->va));
-	err |= get_user(u, &(data32->size));
-	err |= put_user(u, &(data->size));
-	err |= get_user(u, &(data32->mva));
-	err |= put_user(u, &(data->mva));
-
-	return err;
-}
-
-long MTK_M4U_COMPAT_ioctl(struct file *filp, unsigned int cmd,
-			  unsigned long arg)
-{
-	long ret;
-
 	if (!filp->f_op || !filp->f_op->unlocked_ioctl)
 		return -ENOTTY;
 
 	switch (cmd) {
 	case COMPAT_MTK_M4U_T_ALLOC_MVA: {
-		struct compat_m4u_module_t __user *data32;
-		struct M4U_MOUDLE __user *data;
-		int err;
+		struct compat_m4u_module_t __user *data32 = compat_ptr(arg);
+		struct compat_m4u_module_t m4u_mod32;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(struct M4U_MOUDLE));
-		if (data == NULL)
+		if (copy_from_user(&m4u_mod32, data32, sizeof(m4u_mod32)))
 			return -EFAULT;
-
-		err = compat_get_m4u_module_struct(data32, data);
-		if (err)
-			return err;
-
-		ret = filp->f_op->unlocked_ioctl(filp, MTK_M4U_T_ALLOC_MVA,
-						 (unsigned long)data);
-
-		err = compat_put_m4u_module_struct(data32, data);
-
-		if (err)
-			return err;
-
-		return ret;
+		if (m4u_mod32.port >= M4U_PORT_UNKNOWN) {
+			m4u_err("MTK_M4U_T_ALLOC_MVA, port%u is invalid\n",
+				m4u_mod32.port);
+			return -EFAULT;
+		}
+		m4u_err("alloc mva by ioctl is not support\n");
+		if (put_user(m4u_mod32.MVAStart, &data32->MVAStart))
+			return -EFAULT;
+		return 0;
 	}
 	case COMPAT_MTK_M4U_T_DEALLOC_MVA: {
-		struct compat_m4u_module_t __user *data32;
-		struct M4U_MOUDLE __user *data;
-		int err;
+		struct compat_m4u_module_t m4u_mod32;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(struct M4U_MOUDLE));
-		if (data == NULL)
+		if (copy_from_user(&m4u_mod32, compat_ptr(arg),
+				   sizeof(m4u_mod32)))
 			return -EFAULT;
-
-		err = compat_get_m4u_module_struct(data32, data);
-		if (err)
-			return err;
-
-		return filp->f_op->unlocked_ioctl(filp, MTK_M4U_T_DEALLOC_MVA,
-						  (unsigned long)data);
+		if (m4u_mod32.port >= M4U_PORT_UNKNOWN) {
+			m4u_err("MTK_M4U_T_DEALLOC_MVA, port%u is invalid\n",
+				m4u_mod32.port);
+			return -EFAULT;
+		}
+		m4u_err("dealloc mva by ioctl is not support\n");
+		return 0;
 	}
 	case COMPAT_MTK_M4U_T_CACHE_SYNC: {
-		struct compat_m4u_cache_t __user *data32;
-		struct M4U_CACHE __user *data;
-		int err;
+		struct compat_m4u_cache_t cache32;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(struct M4U_CACHE));
-		if (data == NULL)
+		if (copy_from_user(&cache32, compat_ptr(arg), sizeof(cache32)))
 			return -EFAULT;
-
-		err = compat_get_m4u_cache_struct(data32, data);
-		if (err)
-			return err;
-
-		return filp->f_op->unlocked_ioctl(filp, MTK_M4U_T_CACHE_SYNC,
-						  (unsigned long)data);
+		return -EINVAL;
 	}
 	case COMPAT_MTK_M4U_T_DMA_OP: {
-		struct compat_m4u_dma_t __user *data32;
-		struct M4U_DMA __user *data;
-		int err;
+		struct compat_m4u_dma_t dma32;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(struct M4U_DMA));
-		if (data == NULL)
+		if (copy_from_user(&dma32, compat_ptr(arg), sizeof(dma32)))
 			return -EFAULT;
-
-		err = compat_get_m4u_dma_struct(data32, data);
-		if (err)
-			return err;
-
-		return filp->f_op->unlocked_ioctl(filp, MTK_M4U_T_DMA_OP,
-							(unsigned long)data);
-}
+		return -EINVAL;
+	}
 	case MTK_M4U_T_POWER_ON:
 	case MTK_M4U_T_POWER_OFF:
 	case MTK_M4U_T_DUMP_INFO:
@@ -2174,7 +2079,6 @@ long MTK_M4U_COMPAT_ioctl(struct file *filp, unsigned int cmd,
 	case MTK_M4U_GZ_SEC_INIT:
 		return filp->f_op->unlocked_ioctl(filp, cmd,
 						(unsigned long)compat_ptr(arg));
-		break;
 #endif
 	default:
 		return -ENOIOCTLCMD;
@@ -2195,6 +2099,15 @@ static const struct file_operations m4u_fops = {
 	.unlocked_ioctl = MTK_M4U_ioctl,
 	.compat_ioctl = MTK_M4U_COMPAT_ioctl,
 	/* .mmap = NULL; */
+};
+
+static const struct proc_ops m4u_proc_fops = {
+	.proc_open = MTK_M4U_open,
+	.proc_release = MTK_M4U_release,
+	.proc_ioctl = MTK_M4U_ioctl,
+#if IS_ENABLED(CONFIG_COMPAT)
+	.proc_compat_ioctl = MTK_M4U_COMPAT_ioctl,
+#endif
 };
 
 static int m4u_probe(struct platform_device *pdev)
@@ -2261,7 +2174,7 @@ static int m4u_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int m4u_remove(struct platform_device *pdev)
+static void m4u_remove(struct platform_device *pdev)
 {
 	m4u_hw_deinit(gM4uDev, pdev->id);
 
@@ -2271,8 +2184,6 @@ static int m4u_remove(struct platform_device *pdev)
 	if (gM4uDev->m4u_dev_proc_entry)
 		proc_remove(gM4uDev->m4u_dev_proc_entry);
 #endif
-
-	return 0;
 }
 
 static int m4u_suspend(struct platform_device *pdev,
@@ -2354,8 +2265,6 @@ const struct dev_pm_ops m4u_pm_ops = {
 static struct platform_driver m4uDrv = {
 	.probe = m4u_probe,
 	.remove = m4u_remove,
-	.suspend = m4u_suspend,
-	.resume = m4u_resume,
 	.driver = {
 		.name = "m4u",
 		.of_match_table = iommu_of_ids,
@@ -2407,7 +2316,7 @@ static int __init MTK_M4U_Init(void)
 	}
 #else
 	gM4uDev->m4u_dev_proc_entry = proc_create("m4u", 0, NULL,
-				      &m4u_fops);
+				      &m4u_proc_fops);
 	if (!(gM4uDev->m4u_dev_proc_entry)) {
 		m4u_err("m4u:failed to register m4u in proc/m4u_device.\n");
 		return ret;
