@@ -20,19 +20,19 @@
 .equ LEVEL_SHIFT, 	1
 
 
-ENTRY(__enable_icache)
+SYM_FUNC_START(__enable_icache)
 	mrs	x0, SCTLR_EL1
 	orr	x0, x0, #SCTLR_I_BIT
 	msr	SCTLR_EL1, x0
 	ret
-ENDPROC(__enable_icache)
+SYM_FUNC_END(__enable_icache)
 
-ENTRY(__disable_icache)
+SYM_FUNC_START(__disable_icache)
 	mrs	x0, SCTLR_EL1
 	bic	x0, x0, #SCTLR_I_BIT
 	msr	SCTLR_EL1, x0
 	ret
-ENDPROC(__disable_icache)
+SYM_FUNC_END(__disable_icache)
 
 /* might pollute x0 */
 .macro __dis_D
@@ -44,7 +44,7 @@ ENDPROC(__disable_icache)
 	isb	sy
 .endm
 
-ENTRY(__enable_dcache)
+SYM_FUNC_START(__enable_dcache)
 	mrs	x0, SCTLR_EL1
 	orr	x0, x0, #SCTLR_C_BIT
 	dsb	sy
@@ -52,9 +52,9 @@ ENTRY(__enable_dcache)
 	dsb	sy
 	isb	sy
 	ret
-ENDPROC(__enable_dcache)
+SYM_FUNC_END(__enable_dcache)
 
-ENTRY(__disable_dcache)
+SYM_FUNC_START(__disable_dcache)
 	mrs	x0, SCTLR_EL1
 	bic	x0, x0, #SCTLR_C_BIT
 	dsb	sy
@@ -62,9 +62,9 @@ ENTRY(__disable_dcache)
 	dsb	sy
 	isb	sy
 	ret
-ENDPROC(__disable_dcache)
+SYM_FUNC_END(__disable_dcache)
 
-ENTRY(__enable_cache)
+SYM_FUNC_START(__enable_cache)
 	mrs	x0, SCTLR_EL1
 	orr	x0, x0, #SCTLR_I_BIT
 	orr	x0, x0, #SCTLR_C_BIT
@@ -73,9 +73,9 @@ ENTRY(__enable_cache)
 	dsb	sy
 	isb	sy
 	ret
-ENDPROC(__enable_cache)
+SYM_FUNC_END(__enable_cache)
 
-ENTRY(__disable_cache)
+SYM_FUNC_START(__disable_cache)
 	mrs	x0, SCTLR_EL1
 	bic	x0, x0, #SCTLR_I_BIT
 	bic	x0, x0, #SCTLR_C_BIT
@@ -84,7 +84,7 @@ ENTRY(__disable_cache)
 	dsb	sy
 	isb	sy
 	ret
-ENDPROC(__disable_cache)
+SYM_FUNC_END(__disable_cache)
 
 /* ---------------------------------------------------------------
 * Data cache operations by set/way to the level specified
@@ -101,9 +101,9 @@ ENDPROC(__disable_cache)
 * clidr_el1 cache information before invoking the main function
 * ---------------------------------------------------------------
 */
-ENTRY(do_dcsw_op)
+SYM_FUNC_START(do_dcsw_op)
 	lsl	x3, x3, #1
-	cbz	x3, exit
+	cbz	x3, .Ldcsw_exit
 	sub	x1, x1, #1
 	lsl	x1, x1, #1
 	mov	x10, x1
@@ -156,9 +156,9 @@ level_done:
 	msr	csselr_el1, xzr
 	dsb	sy
 	isb
-exit:
+.Ldcsw_exit:
 	ret
-ENDPROC(do_dcsw_op)
+SYM_FUNC_END(do_dcsw_op)
 
 dcsw_loop_table:
 	dcsw_loop isw
@@ -197,58 +197,58 @@ dcsw_loop_table:
 	b	do_dcsw_op
 .endm
 
-ENTRY(__inner_flush_dcache_all)
+SYM_FUNC_START(__inner_flush_dcache_all)
 	__inner_dcache_all #DCCISW
-ENDPROC(__inner_flush_dcache_all)
+SYM_FUNC_END(__inner_flush_dcache_all)
 
-ENTRY(__inner_flush_dcache_L1)
+SYM_FUNC_START(__inner_flush_dcache_L1)
 	__inner_dcache_L1 #DCCISW
-ENDPROC(__inner_flush_dcache_L1)
+SYM_FUNC_END(__inner_flush_dcache_L1)
 
-ENTRY(__inner_flush_dcache_L2)
+SYM_FUNC_START(__inner_flush_dcache_L2)
 	__inner_dcache_L2 #DCCISW
-ENDPROC(__inner_flush_dcache_L2)
+SYM_FUNC_END(__inner_flush_dcache_L2)
 
-ENTRY(__inner_clean_dcache_all)
+SYM_FUNC_START(__inner_clean_dcache_all)
 	__inner_dcache_all #DCCSW
-ENDPROC(__inner_clean_dcache_all)
+SYM_FUNC_END(__inner_clean_dcache_all)
 
-ENTRY(__inner_clean_dcache_L1)
+SYM_FUNC_START(__inner_clean_dcache_L1)
 	__inner_dcache_L1 #DCCSW
-ENDPROC(__inner_clean_dcache_L1)
+SYM_FUNC_END(__inner_clean_dcache_L1)
 
-ENTRY(__inner_clean_dcache_L2)
+SYM_FUNC_START(__inner_clean_dcache_L2)
 	__inner_dcache_L2 #DCCSW
-ENDPROC(__inner_clean_dcache_L2)
+SYM_FUNC_END(__inner_clean_dcache_L2)
 
-ENTRY(__inner_inv_dcache_all)
+SYM_FUNC_START(__inner_inv_dcache_all)
 	__inner_dcache_all #DCISW
-ENDPROC(__inner_inv_dcache_all)
+SYM_FUNC_END(__inner_inv_dcache_all)
 
-ENTRY(__inner_inv_dcache_L1)
+SYM_FUNC_START(__inner_inv_dcache_L1)
 	__inner_dcache_L1 #DCISW
-ENDPROC(__inner_clean_dcache_L1)
+SYM_FUNC_END(__inner_inv_dcache_L1)
 
-ENTRY(__inner_inv_dcache_L2)
+SYM_FUNC_START(__inner_inv_dcache_L2)
 	__inner_dcache_L2 #DCISW
-ENDPROC(__inner_clean_dcache_L2)
+SYM_FUNC_END(__inner_inv_dcache_L2)
 
-ENTRY(__disable_dcache__inner_flush_dcache_L1)
+SYM_FUNC_START(__disable_dcache__inner_flush_dcache_L1)
 	__dis_D
 	__inner_dcache_L1 #DCCISW
-ENDPROC(__disable_dcache__inner_flush_dcache_L1)
+SYM_FUNC_END(__disable_dcache__inner_flush_dcache_L1)
 
-ENTRY(__disable_dcache__inner_flush_dcache_L1__inner_flush_dcache_L2)
+SYM_FUNC_START(__disable_dcache__inner_flush_dcache_L1__inner_flush_dcache_L2)
 	__dis_D
 	__inner_dcache_L1_L2 #DCCISW
-ENDPROC(__disable_dcache__inner_flush_dcache_L1__inner_flush_dcache_L2)
+SYM_FUNC_END(__disable_dcache__inner_flush_dcache_L1__inner_flush_dcache_L2)
 
-ENTRY(__disable_dcache__inner_clean_dcache_L1__inner_clean_dcache_L2)
+SYM_FUNC_START(__disable_dcache__inner_clean_dcache_L1__inner_clean_dcache_L2)
 	__dis_D
 	__inner_dcache_L1_L2 #DCCSW
-ENDPROC(__disable_dcache__inner_clean_dcache_L1__inner_clean_dcache_L2)
+SYM_FUNC_END(__disable_dcache__inner_clean_dcache_L1__inner_clean_dcache_L2)
 
-ENTRY(dis_D_inner_fL1L2)
+SYM_FUNC_START(dis_D_inner_fL1L2)
 	__dis_D
 	/* since we need to do different operations for L1/L2,
 	   and our current implementation would jump from
@@ -265,12 +265,12 @@ ENTRY(dis_D_inner_fL1L2)
 	mov	x29, x12
 	mov	x30, x13
 	__inner_dcache_L2 #DCCSW
-ENDPROC(dis_D_inner_fL1L2)
+SYM_FUNC_END(dis_D_inner_fL1L2)
 
-ENTRY(dis_D_inner_flush_all)
+SYM_FUNC_START(dis_D_inner_flush_all)
 	__dis_D
 	__inner_dcache_all #DCCISW
-ENDPROC(dis_D_inner_flush_all)
+SYM_FUNC_END(dis_D_inner_flush_all)
 
 
 /*
@@ -283,21 +283,21 @@ ENDPROC(dis_D_inner_flush_all)
  *	- size         - size in question
  */
 
-ENTRY(__flush_dcache_user_area)
+SYM_FUNC_START(__flush_dcache_user_area)
 	uaccess_ttbr0_enable x2, x3, x4
 	dcache_by_line_op civac, sy, x0, x1, x2, x3
 	uaccess_ttbr0_disable x1, x2
 	ret
-ENDPROC(__flush_dcache_user_area)
+SYM_FUNC_END(__flush_dcache_user_area)
 
-ENTRY(__clean_dcache_user_area)
+SYM_FUNC_START(__clean_dcache_user_area)
 	uaccess_ttbr0_enable x2, x3, x4
 	dcache_by_line_op cvac, sy, x0, x1, x2, x3
 	uaccess_ttbr0_disable x1, x2
 	ret
-ENDPROC(__clean_dcache_user_area)
+SYM_FUNC_END(__clean_dcache_user_area)
 
-ENTRY(__inval_dcache_user_area)
+SYM_FUNC_START(__inval_dcache_user_area)
 	add     x1, x1, x0
 	uaccess_ttbr0_enable x2, x3, x4
 	dcache_line_size x2, x3
@@ -318,5 +318,5 @@ ENTRY(__inval_dcache_user_area)
 	dsb     sy
 	uaccess_ttbr0_disable x1, x2
 	ret
-ENDPROC(__inval_dcache_user_area)
+SYM_FUNC_END(__inval_dcache_user_area)
 

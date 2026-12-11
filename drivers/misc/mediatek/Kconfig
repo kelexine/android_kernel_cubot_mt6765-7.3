@@ -38,5 +38,13 @@ config MTK_ANDROID_DEFAULT_SETTING
 	default y if MACH_MT6765
 
 source "drivers/misc/mediatek/boot/Kconfig"
+source "drivers/misc/mediatek/cache/Kconfig"
+source "drivers/misc/mediatek/cirq/Kconfig"
+
+config MTK_ATF_LOGGER
+	bool "MediaTek ATF Logger"
+	depends on ARCH_MEDIATEK
+	help
+	  Log output from ARM Trusted Firmware on MediaTek platforms.
 
 endmenu

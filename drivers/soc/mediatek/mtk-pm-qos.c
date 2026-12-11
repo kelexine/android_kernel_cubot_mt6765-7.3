@@ -5,6 +5,10 @@
 
 #include <linux/pm_qos.h>
 #include <linux/soc/mediatek/mtk-pm-qos.h>
+
+#ifndef PM_QOS_SUM
+#define PM_QOS_SUM	((enum pm_qos_type)3)
+#endif
 #include <linux/sched.h>
 #include <linux/spinlock.h>
 #include <linux/slab.h>
@@ -333,7 +337,7 @@ static inline int  mtk_pm_qos_get_value(struct pm_qos_constraints *c)
 	if (plist_head_empty(&c->list))
 		return c->no_constraint_value;
 
-	switch (c->type) {
+	switch ((int)c->type) {
 	case PM_QOS_MIN:
 		return plist_first(&c->list)->prio;
 
@@ -401,7 +405,7 @@ static int mtk_pm_qos_dbg_show_requests(struct seq_file *s, void *unused)
 		goto out;
 	}
 
-	switch (c->type) {
+	switch ((int)c->type) {
 	case PM_QOS_MIN:
 		type = "Minimum";
 		break;
@@ -438,15 +442,14 @@ out:
 static int mtk_pm_qos_dbg_open(struct inode *inode, struct file *file)
 {
 	return single_open(file, mtk_pm_qos_dbg_show_requests,
-			   PDE_DATA(inode));
+			   pde_data(inode));
 }
 
-static const struct file_operations mtk_pm_qos_proc_fops = {
-	.owner          = THIS_MODULE,
-	.open           = mtk_pm_qos_dbg_open,
-	.read           = seq_read,
-	.llseek         = seq_lseek,
-	.release        = single_release,
+static const struct proc_ops mtk_pm_qos_proc_fops = {
+	.proc_open      = mtk_pm_qos_dbg_open,
+	.proc_read      = seq_read,
+	.proc_lseek     = seq_lseek,
+	.proc_release   = single_release,
 };
 
 /**
@@ -538,6 +541,7 @@ static void mtk_pm_qos_update_target_req_list(struct mtk_pm_qos_object *c,
 		 * changed
 		 */
 		list_del(&req->list_node);
+		fallthrough;
 	case PM_QOS_ADD_REQ:
 		list_add(&req->list_node, &c->req_list);
 		break;
@@ -608,7 +612,7 @@ static int __mtk_pm_qos_update_target(struct pm_qos_constraints *c,
 		 * changed
 		 */
 		mtk_pm_qos_plist_del(node, &c->list);
-		/* fall through */
+		fallthrough;
 	case PM_QOS_ADD_REQ:
 		plist_node_init(node, new_value);
 		mtk_pm_qos_plist_add(node, &c->list);
@@ -674,7 +678,7 @@ void mtk_pm_qos_add_request(struct mtk_pm_qos_request *req,
 		__builtin_return_address(0));
 
 	if (n < 0)
-		strncpy(owner, "unknown", sizeof(owner) - 1);
+		strscpy(owner, "unknown", sizeof(owner));
 
 	if (mtk_pm_qos_request_active(req)) {
 		pr_err("%s: called for already added request\n", __func__);
@@ -682,7 +686,7 @@ void mtk_pm_qos_add_request(struct mtk_pm_qos_request *req,
 	}
 
 	/* name of mtk_pm_qos reqester */
-	strncpy(req->owner, owner, sizeof(req->owner) - 1);
+	strscpy(req->owner, owner, sizeof(req->owner));
 
 	req->pm_qos_class = pm_qos_class;
 	trace_mtk_pm_qos_add_request(pm_qos_class, value, req->owner);

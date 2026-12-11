@@ -339,7 +339,7 @@ static void show_data(unsigned long addr,
 }
 #endif
 
-static void atf_time_sync_resume(void)
+static void atf_time_sync_resume(void *data)
 {
 	/* Get local_clock and sync to ATF */
 	u64 time_to_sync = local_clock();
@@ -351,8 +351,12 @@ static void atf_time_sync_resume(void)
 		0, 0, 0, &res);
 }
 
-static struct syscore_ops atf_time_sync_syscore_ops = {
+static const struct syscore_ops atf_time_sync_syscore_ops = {
 	.resume = atf_time_sync_resume,
+};
+
+static struct syscore atf_time_sync_syscore = {
+	.ops = &atf_time_sync_syscore_ops,
 };
 
 static const struct file_operations atf_log_fops = {
@@ -364,6 +368,18 @@ static const struct file_operations atf_log_fops = {
 	.release    = atf_log_release,
 	.read       = atf_log_read,
 	.write      = atf_log_write,
+};
+
+static const struct proc_ops atf_log_proc_ops = {
+	.proc_ioctl = atf_log_ioctl,
+#ifdef CONFIG_COMPAT
+	.proc_compat_ioctl = atf_log_ioctl,
+#endif
+	.proc_poll  = atf_log_poll,
+	.proc_open  = atf_log_open,
+	.proc_release = atf_log_release,
+	.proc_read  = atf_log_read,
+	.proc_write = atf_log_write,
 };
 
 static struct miscdevice atf_log_dev = {
@@ -429,9 +445,9 @@ static int atf_raw_buf_open(struct inode *inode, struct file *file)
 	return 0;
 }
 
-static unsigned int atf_raw_buf_poll(struct file *file, poll_table *wait)
+static __poll_t atf_raw_buf_poll(struct file *file, poll_table *wait)
 {
-	unsigned int ret = 0;
+	__poll_t ret = 0;
 
 	if (!(file->f_mode & FMODE_READ))
 		return ret;
@@ -440,7 +456,7 @@ static unsigned int atf_raw_buf_poll(struct file *file, poll_table *wait)
 
 	/* always reply readable */
 	if (atf_raw_read_offset < atf_buf_len)
-		ret = POLLIN | POLLRDNORM;
+		ret = EPOLLIN | EPOLLRDNORM;
 
 	return ret;
 }
@@ -453,6 +469,13 @@ static const struct file_operations atf_raw_buf_fops = {
 	.read       = atf_raw_buf_read,
 };
 
+static const struct proc_ops atf_raw_buf_proc_ops = {
+	.proc_poll  = atf_raw_buf_poll,
+	.proc_open  = atf_raw_buf_open,
+	.proc_release = atf_log_release,
+	.proc_read  = atf_raw_buf_read,
+};
+
 static struct miscdevice atf_raw_buf_dev = {
 	.minor      = MISC_DYNAMIC_MINOR,
 	.name       = "atf_raw_buf",
@@ -460,7 +483,7 @@ static struct miscdevice atf_raw_buf_dev = {
 	.mode       = 0440,
 };
 
-static int __init atf_logger_probe(struct platform_device *pdev)
+static int atf_logger_probe(struct platform_device *pdev)
 {
 	/* register module driver */
 	int err;
@@ -503,7 +526,7 @@ static int __init atf_logger_probe(struct platform_device *pdev)
 #endif
 
 	/* Synchronize timestamp in Kernel and ATF */
-	register_syscore_ops(&atf_time_sync_syscore_ops);
+	register_syscore(&atf_time_sync_syscore);
 	/* Get local_clock and sync to ATF */
 	time_to_sync = local_clock();
 	/* always separate time_to_sync into two 32 bits args */
@@ -522,7 +545,7 @@ static int __init atf_logger_probe(struct platform_device *pdev)
 	}
 	/* create /proc/atf_log/atf_log */
 	atf_log_proc_file = proc_create("atf_log", 0440,
-		atf_log_proc_dir, &atf_log_fops);
+		atf_log_proc_dir, &atf_log_proc_ops);
 	if (atf_log_proc_file == NULL) {
 		pr_info("atf_log proc_create failed at atf_log\n");
 		return -ENOMEM;
@@ -530,7 +553,7 @@ static int __init atf_logger_probe(struct platform_device *pdev)
 
 	/* create /proc/atf_log/atf_raw_buf */
 	atf_raw_buf_proc_file = proc_create("atf_raw_buf", 0440,
-		atf_log_proc_dir, &atf_raw_buf_fops);
+		atf_log_proc_dir, &atf_raw_buf_proc_ops);
 	if (atf_raw_buf_proc_file == NULL) {
 		pr_info("atf_raw_buf proc_create failed at atf_log\n");
 		return -ENOMEM;
@@ -544,9 +567,8 @@ static void __exit atf_log_exit(void)
 	misc_deregister(&atf_log_dev);
 	pr_notice("atf_log: exited");
 }
-static int atf_logger_remove(struct platform_device *dev)
+static void atf_logger_remove(struct platform_device *dev)
 {
-	return 0;
 }
 
 static struct platform_driver atf_logger_driver_probe = {

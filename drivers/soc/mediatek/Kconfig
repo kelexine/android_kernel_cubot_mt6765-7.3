@@ -89,4 +89,10 @@ config MTK_SOCINFO
 	  information about the SoC to the userspace including the
 	  manufacturer name, marketing name and soc name.
 
+config MTK_PMQOS
+	bool "MediaTek PM QoS Support"
+	depends on ARCH_MEDIATEK
+	help
+	  Support MediaTek legacy PM QoS request and notifier framework.
+
 endmenu

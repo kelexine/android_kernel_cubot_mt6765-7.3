@@ -328,6 +328,18 @@ config NVMEM_MTK_EFUSE
 	  This driver can also be built as a module. If so, the module
 	  will be called efuse-mtk.
 
+config MTK_DEVINFO
+	bool "MediaTek Devinfo NVMEM driver"
+	depends on ARCH_MEDIATEK && NVMEM
+	help
+	  Provide MediaTek boot devinfo data via NVMEM and legacy API.
+
+config MT6359_EFUSE
+	bool "MediaTek MT6357/MT6359 PMIC EFUSE driver"
+	depends on MFD_MT6397 && NVMEM
+	help
+	  Provide MediaTek MT6357/MT6359 PMIC EFUSE cells via NVMEM.
+
 config NVMEM_MXS_OCOTP
 	tristate "Freescale MXS On-Chip OTP Memory Support"
 	depends on ARCH_MXS || COMPILE_TEST

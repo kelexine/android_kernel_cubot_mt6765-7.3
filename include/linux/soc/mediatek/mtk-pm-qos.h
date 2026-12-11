@@ -87,6 +87,7 @@ int mtk_pm_qos_remove_notifier(unsigned int mtk_pm_qos_class,
 	struct notifier_block *notifier);
 int mtk_pm_qos_request(unsigned int pm_qos_class);
 int mtk_pm_qos_request_active(struct mtk_pm_qos_request *req);
+void mtk_pm_qos_trace_dbg_show_request(int pm_qos_class);
 #else
 static inline void mtk_pm_qos_add_request(struct mtk_pm_qos_request *req,
 	unsigned int mtk_pm_qos_class, s32 value)

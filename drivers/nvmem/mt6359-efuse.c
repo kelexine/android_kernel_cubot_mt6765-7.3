@@ -214,6 +214,16 @@ static const struct efuse_chip_data mt6357_efuse_data = {
 	.ck_pdn_hwen = MT6357_TOP_CKHWEN_CON0
 };
 
+#ifndef MT6359_OTP_CON0
+#define MT6359_OTP_CON0		0x38a
+#endif
+#ifndef MT6359_TOP_CKPDN_CON0
+#define MT6359_TOP_CKPDN_CON0	0x10c
+#endif
+#ifndef MT6359_TOP_CKHWEN_CON0
+#define MT6359_TOP_CKHWEN_CON0	0x12a
+#endif
+
 static const struct efuse_chip_data mt6359_efuse_data = {
 	.reg_num = 128,
 	.base = MT6359_OTP_CON0,
