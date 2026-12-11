@@ -188,6 +188,15 @@ config ARCH_MEDIATEK
 	  This enables support for MediaTek MT27xx, MT65xx, MT76xx
 	  & MT81xx ARMv8 SoCs
 
+config MACH_MT6765
+	bool "MediaTek MT6765"
+	depends on ARCH_MEDIATEK
+	select MFD_SYSCON
+	select PM_DEVFREQ
+	select COMMON_CLK_MT6765
+	help
+	  This enables support for MediaTek MT6765 (Helio P35 / MT6762R).
+
 config ARCH_MESON
 	bool "Amlogic Platforms"
 	help

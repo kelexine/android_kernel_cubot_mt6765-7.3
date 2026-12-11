@@ -29,18 +29,14 @@
 #include <linux/proc_fs.h>
 #include <linux/seq_file.h>
 #include <linux/of.h>
-#ifdef CONFIG_OF
-#include <linux/of_fdt.h>
-#endif
 #include <linux/atomic.h>
 #include <mt-plat/mtk_boot_common.h>
-
 
 enum {
 	BM_UNINIT = 0,
 	BM_INITIALIZING = 1,
 	BM_INITIALIZED = 2,
-} BM_INIT_STATE;
+};
 
 enum boot_mode_t g_boot_mode = UNKNOWN_BOOT;
 static int g_boot_type = 0xFF;
@@ -55,39 +51,14 @@ struct tag_bootmode {
 	u32 bootmode;
 	u32 boottype;
 };
-static int __init dt_get_boot_common(unsigned long node, const char *uname,
-	int depth, void *data)
-{
-	struct tag_bootmode *tags = NULL;
-
-	if (depth != 1 || (strcmp(uname, "chosen") != 0 &&
-		strcmp(uname, "chosen@0") != 0))
-		return 0;
-
-	tags = (struct tag_bootmode *)of_get_flat_dt_prop(node,
-		"atag,boot", NULL);
-
-	if (tags) {
-		g_boot_mode = tags->bootmode;
-		g_boot_type = tags->boottype;
-		/* Add default value if no lk pass storage type */
-		if ((g_boot_type > 2) || (g_boot_type < 0))
-			g_boot_type = BOOTDEV_SDMMC;
-		atomic_set(&g_boot_status, 1);
-	} else {
-		pr_warn("'atag,boot' is not found\n");
-	}
-
-	/* break now */
-	return 1;
-}
 #endif
-
 
 static void __init init_boot_common(unsigned int line)
 {
 #ifdef CONFIG_OF
-	int rc;
+	struct device_node *node;
+	const struct tag_bootmode *tags;
+	int len = 0;
 
 	if (atomic_read(&g_boot_init) == BM_INITIALIZING) {
 		pr_notice("%s (%d) state(%d,%d)\n", __func__, line,
@@ -110,11 +81,26 @@ static void __init init_boot_common(unsigned int line)
 
 	pr_debug("%s %d %d %d\n", __func__, line, g_boot_mode,
 		atomic_read(&g_boot_init));
-	rc = of_scan_flat_dt(dt_get_boot_common, NULL);
-	if (rc != 0)
+	node = of_find_node_by_path("/chosen");
+	if (!node)
+		node = of_find_node_by_path("/chosen@0");
+	if (node) {
+		tags = of_get_property(node, "atag,boot", &len);
+		if (tags && len >= sizeof(*tags)) {
+			g_boot_mode = tags->bootmode;
+			g_boot_type = tags->boottype;
+			/* Add default value if no lk pass storage type */
+			if ((g_boot_type > 2) || (g_boot_type < 0))
+				g_boot_type = BOOTDEV_SDMMC;
+			atomic_set(&g_boot_status, 1);
+		} else {
+			pr_warn("'atag,boot' is not found\n");
+		}
+		of_node_put(node);
 		atomic_set(&g_boot_init, BM_INITIALIZED);
-	else
-		pr_warn("fail, of_scan_flat_dt() = %d", rc);
+	} else {
+		pr_warn("fail, /chosen DT node not found\n");
+	}
 	pr_debug("%s %d %d %d\n", __func__, line, g_boot_mode,
 		atomic_read(&g_boot_init));
 #endif
@@ -202,11 +188,12 @@ static struct attribute *boot_attrs[] = {
 	&boot_type_attr,
 	NULL
 };
+ATTRIBUTE_GROUPS(boot);
 
 /* boot mode and type */
-static struct kobj_type boot_ktype = {
+static const struct kobj_type boot_ktype = {
 	.sysfs_ops = &boot_sysfs_ops,
-	.default_attrs = boot_attrs
+	.default_groups = boot_groups
 };
 
 /* boot device node */
@@ -274,17 +261,22 @@ static int __init create_sysfs(void)
 	}
 
 	/* create class (device model) */
-	boot_class = class_create(THIS_MODULE, BOOT_DEV_NAME);
+	boot_class = class_create(BOOT_DEV_NAME);
 	if (IS_ERR(boot_class)) {
 		pr_warn("fail to create class\n");
-		return -1;
+		cdev_del(&boot_cdev);
+		unregister_chrdev_region(boot_dev_num, 1);
+		return PTR_ERR(boot_class);
 	}
 
 	boot_device = device_create(boot_class, NULL, boot_dev_num, NULL,
 					BOOT_DEV_NAME);
 	if (IS_ERR(boot_device)) {
 		pr_warn("fail to create device\n");
-		return -1;
+		class_destroy(boot_class);
+		cdev_del(&boot_cdev);
+		unregister_chrdev_region(boot_dev_num, 1);
+		return PTR_ERR(boot_device);
 	}
 
 	/* add kobject */
@@ -292,6 +284,11 @@ static int __init create_sysfs(void)
 			&(boot_device->kobj), BOOT_SYSFS);
 	if (ret < 0) {
 		pr_warn("fail to add kobject\n");
+		kobject_put(&boot_kobj);
+		device_destroy(boot_class, boot_dev_num);
+		class_destroy(boot_class);
+		cdev_del(&boot_cdev);
+		unregister_chrdev_region(boot_dev_num, 1);
 		return ret;
 	}
 
@@ -305,9 +302,13 @@ static int __init create_sysfs(void)
 	return 0;
 }
 
-static void __exit destroy_sysfs(void)
+static void __exit boot_common_exit(void)
 {
+	kobject_put(&boot_kobj);
+	device_destroy(boot_class, boot_dev_num);
+	class_destroy(boot_class);
 	cdev_del(&boot_cdev);
+	unregister_chrdev_region(boot_dev_num, 1);
 }
 
 static int boot_mode_proc_show(struct seq_file *p, void *v)
@@ -375,11 +376,11 @@ static int boot_mode_proc_open(struct inode *inode, struct file *file)
 	return single_open(file, boot_mode_proc_show, NULL);
 }
 
-static const struct file_operations boot_mode_proc_fops = {
-	.open = boot_mode_proc_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops boot_mode_proc_ops = {
+	.proc_open = boot_mode_proc_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 
 static int __init boot_common_core(void)
@@ -387,16 +388,16 @@ static int __init boot_common_core(void)
 	init_boot_common(__LINE__);
 	/* create proc entry at /proc/boot_mode */
 	if (proc_create_data("boot_mode", 0444, NULL,
-		&boot_mode_proc_fops, NULL) == NULL)
+		&boot_mode_proc_ops, NULL) == NULL)
 		pr_warn("create procfs fail");
 
-	/* create sysfs entry at /sys/class/BOOT/BOOT/boot */
-	create_sysfs();
 	return 0;
 }
 
 static int __init boot_common_init(void)
 {
+	/* create sysfs entry at /sys/class/BOOT/BOOT/boot */
+	create_sysfs();
 	pr_debug("boot_mode = %d, state(%d,%d,%d)", g_boot_mode,
 		 atomic_read(&g_boot_init), atomic_read(&g_boot_errcnt),
 		 atomic_read(&g_boot_status));
@@ -405,5 +406,6 @@ static int __init boot_common_init(void)
 
 pure_initcall(boot_common_core);
 module_init(boot_common_init);
+module_exit(boot_common_exit);
 MODULE_DESCRIPTION("MTK Boot Information Common Driver");
 MODULE_LICENSE("GPL");

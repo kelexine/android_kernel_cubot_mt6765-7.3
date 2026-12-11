@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: GPL-2.0
+#
+# MediaTek SoC drivers configuration for Linux 7.3 forward-port (MT6765 / marlon)
+#
+
+menu "MediaTek SoC drivers"
+	depends on ARCH_MEDIATEK
+
+config MTK_PLATFORM
+	string "MTK platform name"
+	default "mt6765" if MACH_MT6765
+	default ""
+
+config ARCH_MTK_PROJECT
+	string "MTK project name"
+	default "v956" if MACH_MT6765
+	default ""
+
+config FPGA_EARLY_PORTING
+	bool "MTK FPGA EARLY PORTING"
+	help
+	  Used for FPGA early porting to separate code segments between FPGA
+	  platform and non-FPGA platform.
+
+config MTK_ENG_BUILD
+	bool "MTK Engineer Build"
+	help
+	  Say Y here for MTK engineering mode debug features.
+
+config MTK_LM_MODE
+	bool "MTK Large Memory mode"
+	default y if MACH_MT6765
+	help
+	  Large Memory mode for supporting more than 4GB DRAM access.
+
+config MTK_ANDROID_DEFAULT_SETTING
+	bool "MTK Android default settings"
+	default y if MACH_MT6765
+
+source "drivers/misc/mediatek/boot/Kconfig"
+
+endmenu
