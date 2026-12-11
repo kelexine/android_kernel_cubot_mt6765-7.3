@@ -8,54 +8,54 @@
 
 #define CAR_MIN_GAP 15
 
-int set_kernel_soc(struct mtk_battery *gm, int _soc)
+static int set_kernel_soc(struct mtk_battery *gm, int _soc)
 {
 	gm->soc = (_soc + 50) / 100;
 	return 0;
 }
 
-void set_fg_bat_tmp_c_gap(int tmp)
+static void set_fg_bat_tmp_c_gap(int tmp)
 {
 	battery_set_property(BAT_PROP_UISOC, tmp);
 }
 
-void set_fg_time(struct mtk_battery *gm, int _time)
+static void set_fg_time(struct mtk_battery *gm, int _time)
 {
-	struct timespec time, time_now, end_time;
+	struct timespec64 time, time_now, end_time;
 	ktime_t ktime;
 
-	get_monotonic_boottime(&time_now);
+	ktime_get_boottime_ts64(&time_now);
 	time.tv_sec = _time;
 	time.tv_nsec = 0;
-	end_time = timespec_add(time_now, time);
+	end_time = timespec64_add(time_now, time);
 	ktime = ktime_set(end_time.tv_sec, end_time.tv_nsec);
-	alarm_start(&gm->tracking_timer, ktime);
+	alarm_start_timer(&gm->tracking_timer, ktime, false);
 }
 
-int get_d0_c_soc_cust(struct mtk_battery *gm, int value)
+static int get_d0_c_soc_cust(struct mtk_battery *gm, int value)
 {
 	//implemented by the customer
 	return value;
 }
 
-int get_uisoc_cust(struct mtk_battery *gm, int value)
+static int get_uisoc_cust(struct mtk_battery *gm, int value)
 {
 	//implemented by the customer
 	return value;
 }
 
-int get_ptimrac(void)
+static int get_ptimrac(void)
 {
 	return gauge_get_int_property(
 				GAUGE_PROP_PTIM_RESIST);
 }
 
-int get_ptim_vbat(void)
+static int get_ptim_vbat(void)
 {
 	return gauge_get_int_property(GAUGE_PROP_PTIM_BATTERY_VOLTAGE) * 10;
 }
 
-int get_ptim_i(struct mtk_battery *gm)
+static int get_ptim_i(struct mtk_battery *gm)
 {
 	struct power_supply *psy;
 	union power_supply_propval val;
@@ -67,12 +67,12 @@ int get_ptim_i(struct mtk_battery *gm)
 	return val.intval;
 }
 
-void get_hw_info(void)
+static void get_hw_info(void)
 {
 	gauge_set_property(GAUGE_PROP_HW_INFO, 0);
 }
 
-int get_charger_exist(void)
+static int get_charger_exist(void)
 {
 	struct power_supply *psy;
 	union power_supply_propval val;
@@ -116,13 +116,13 @@ int get_charger_status(struct mtk_battery *gm)
 	return charger_status;
 }
 
-int get_imix_r(void)
+static int get_imix_r(void)
 {
 	/*todo in alps*/
 	return 0;
 }
 
-int fg_adc_reset(struct mtk_battery *gm)
+static int fg_adc_reset(struct mtk_battery *gm)
 {
 	battery_set_property(BAT_PROP_FG_RESET, 0);
 	return 0;
@@ -136,12 +136,12 @@ static int interpolation(int i1, int b1, int i2, int b2, int i)
 	return ret;
 }
 
-int fg_get_saddles(struct mtk_battery *gm)
+static int fg_get_saddles(struct mtk_battery *gm)
 {
 	return gm->fg_table_cust_data.fg_profile[0].size;
 }
 
-struct fuelgauge_profile_struct *fg_get_profile(
+static struct fuelgauge_profile_struct *fg_get_profile(
 	struct mtk_battery *gm, int temperature)
 {
 	int i;
@@ -165,7 +165,7 @@ struct fuelgauge_profile_struct *fg_get_profile(
 	return NULL;
 }
 
-int fg_check_temperature_order(struct mtk_battery *gm,
+static int fg_check_temperature_order(struct mtk_battery *gm,
 	int *is_ascending, int *is_descending)
 {
 	int i;
@@ -222,7 +222,7 @@ int fg_check_temperature_order(struct mtk_battery *gm,
 	return 0;
 }
 
-void fgr_construct_battery_profile(struct mtk_battery *gm, int table_idx)
+static void fgr_construct_battery_profile(struct mtk_battery *gm, int table_idx)
 {
 	struct fuelgauge_profile_struct *low_profile_p = NULL;
 	struct fuelgauge_profile_struct *high_profile_p = NULL;
@@ -443,7 +443,7 @@ void fgr_construct_battery_profile(struct mtk_battery *gm, int table_idx)
 		algo->qmax_t_Nma_h_tb1);
 }
 
-void fgr_construct_table_by_temp(
+static void fgr_construct_table_by_temp(
 	struct mtk_battery *gm, bool update, int table_idx)
 {
 	int fg_temp;
@@ -460,7 +460,7 @@ void fgr_construct_table_by_temp(
 	}
 }
 
-void fg_construct_battery_profile_by_qmax(struct mtk_battery *gm,
+static void fg_construct_battery_profile_by_qmax(struct mtk_battery *gm,
 	int qmax, int table_index)
 {
 	int i;
@@ -492,7 +492,7 @@ void fg_construct_battery_profile_by_qmax(struct mtk_battery *gm,
 		qmax, algo->qmax_t_0ma);
 }
 
-void fg_construct_battery_profile_by_vboot(struct mtk_battery *gm,
+static void fg_construct_battery_profile_by_vboot(struct mtk_battery *gm,
 	int _vboot, int table_index)
 {
 	int i, j;
@@ -696,7 +696,7 @@ static int fg_compensate_battery_voltage_from_low(
 	return fg_volt;
 }
 
-void fgr_construct_vboot(struct mtk_battery *gm, int table_idx)
+static void fgr_construct_vboot(struct mtk_battery *gm, int table_idx)
 {
 	int iboot = 0;
 	int rac = get_ptimrac();
@@ -795,7 +795,7 @@ void fgr_construct_vboot(struct mtk_battery *gm, int table_idx)
 	}
 }
 
-void fgr_dump_table(struct mtk_battery *gm, int idx)
+static void fgr_dump_table(struct mtk_battery *gm, int idx)
 {
 	struct fuelgauge_profile_struct *profile_p;
 	int i;
@@ -821,7 +821,7 @@ void fgr_dump_table(struct mtk_battery *gm, int idx)
 	}
 }
 
-void fgr_update_quse(struct mtk_battery *gm, int caller)
+static void fgr_update_quse(struct mtk_battery *gm, int caller)
 {
 	int aging_factor_cust = 0;
 	struct mtk_battery_algo *algo;
@@ -860,7 +860,7 @@ void fgr_update_quse(struct mtk_battery *gm, int caller)
 }
 
 /* update uisoc ht/lt gap */
-void fgr_update_uisoc_threshold(struct mtk_battery *gm)
+static void fgr_update_uisoc_threshold(struct mtk_battery *gm)
 {
 	int D_Remain = 0;
 	struct mtk_battery_algo *algo;
@@ -904,7 +904,7 @@ void fgr_update_uisoc_threshold(struct mtk_battery *gm)
 		algo->lt_gap, D_Remain);
 }
 
-void fgr_update_uisoc_ht(struct mtk_battery *gm)
+static void fgr_update_uisoc_ht(struct mtk_battery *gm)
 {
 	struct mtk_battery_algo *algo;
 
@@ -917,7 +917,7 @@ void fgr_update_uisoc_ht(struct mtk_battery *gm)
 
 }
 
-void fgr_update_uisoc_lt(struct mtk_battery *gm)
+static void fgr_update_uisoc_lt(struct mtk_battery *gm)
 {
 	struct mtk_battery_algo *algo;
 
@@ -952,7 +952,7 @@ void fg_enable_uisoc_lt(struct mtk_battery *gm, int en)
 		__func__, algo->uisoc_lt_en, algo->lt_gap);
 }
 
-int SOC_to_OCV_c(struct mtk_battery *gm, int _soc)
+static int SOC_to_OCV_c(struct mtk_battery *gm, int _soc)
 {
 	struct fuelgauge_profile_struct *profile_p;
 	int ret_vol = 0;
@@ -1051,7 +1051,7 @@ int DOD_to_OCV_c(struct mtk_battery *gm, int _dod)
 	return ret_vol;
 }
 
-int OCV_to_SOC_c(struct mtk_battery *gm, int _ocv)
+static int OCV_to_SOC_c(struct mtk_battery *gm, int _ocv)
 {
 	struct fuelgauge_profile_struct *profile_p;
 	int ret_vol = 0;
@@ -1106,7 +1106,7 @@ int OCV_to_SOC_c(struct mtk_battery *gm, int _ocv)
 	return ret_vol;
 }
 
-int OCV_to_DOD_c(struct mtk_battery *gm, int _ocv)
+static int OCV_to_DOD_c(struct mtk_battery *gm, int _ocv)
 {
 	struct fuelgauge_profile_struct *profile_p;
 	int ret_vol = 0;
@@ -1157,7 +1157,7 @@ int OCV_to_DOD_c(struct mtk_battery *gm, int _ocv)
 	return ret_vol;
 }
 
-void Set_fg_c_d0_by_ocv(struct mtk_battery *gm, int _ocv)
+static void Set_fg_c_d0_by_ocv(struct mtk_battery *gm, int _ocv)
 {
 	struct mtk_battery_algo *algo;
 
@@ -1167,7 +1167,7 @@ void Set_fg_c_d0_by_ocv(struct mtk_battery *gm, int _ocv)
 	algo->fg_c_d0_soc = 10000 - algo->fg_c_d0_dod;
 }
 
-void fgr_set_soc_by_vc_mode(struct mtk_battery *gm)
+static void fgr_set_soc_by_vc_mode(struct mtk_battery *gm)
 {
 	gm->algo.soc = gm->algo.fg_c_soc;
 }
@@ -1177,7 +1177,7 @@ void fgr_update_fg_bat_tmp_threshold_c(struct mtk_battery *gm)
 	gm->algo.fg_bat_tmp_c_gap = 1;
 }
 
-void fgr_update_c_dod(struct mtk_battery *gm)
+static void fgr_update_c_dod(struct mtk_battery *gm)
 {
 	struct mtk_battery_algo *algo;
 	struct fuel_gauge_table_custom_data *ptable;
@@ -1200,7 +1200,7 @@ void fgr_update_c_dod(struct mtk_battery *gm)
 		algo->fg_c_soc);
 }
 
-void fgr_dod_init(struct mtk_battery *gm)
+static void fgr_dod_init(struct mtk_battery *gm)
 {
 	int init_swocv = get_ptim_vbat();
 	int con0_soc = gauge_get_int_property(GAUGE_PROP_CON0_SOC);
@@ -1265,7 +1265,7 @@ void fgr_dod_init(struct mtk_battery *gm)
 		algo->soc, con0_uisoc, con0_soc);
 }
 
-void fgr_imix_error_calibration(struct mtk_battery *gm)
+static void fgr_imix_error_calibration(struct mtk_battery *gm)
 {
 	int imix = 0;
 	int iboot = 0;
@@ -1277,7 +1277,7 @@ void fgr_imix_error_calibration(struct mtk_battery *gm)
 		fg_adc_reset(gm);
 }
 
-void fgr_dlpt_sd_handler(struct mtk_battery *gm)
+static void fgr_dlpt_sd_handler(struct mtk_battery *gm)
 {
 	gm->ui_soc = 0;
 	gm->algo.low_tracking_enable = 0;
@@ -1288,14 +1288,14 @@ void fgr_dlpt_sd_handler(struct mtk_battery *gm)
 	fgr_imix_error_calibration(gm);
 }
 
-void fgr_shutdown_int_handler(struct mtk_battery *gm)
+static void fgr_shutdown_int_handler(struct mtk_battery *gm)
 {
 	gm->algo.low_tracking_enable = 1;
 	set_fg_time(gm, gm->fg_cust_data.discharge_tracking_time);
 	fgr_imix_error_calibration(gm);
 }
 
-void fgr_error_calibration2(struct mtk_battery *gm, int intr_no)
+static void fgr_error_calibration2(struct mtk_battery *gm, int intr_no)
 {
 	int shutdown_cond = get_shutdown_cond(gm);
 
@@ -1303,7 +1303,7 @@ void fgr_error_calibration2(struct mtk_battery *gm, int intr_no)
 		gm->algo.low_tracking_enable = false;
 }
 
-void fgr_int_end_flow(struct mtk_battery *gm, unsigned int intr_no)
+static void fgr_int_end_flow(struct mtk_battery *gm, unsigned int intr_no)
 {
 	int curr_temp, vbat;
 	char intr_name[32];
@@ -1421,7 +1421,7 @@ void fgr_int_end_flow(struct mtk_battery *gm, unsigned int intr_no)
 		algo->T_table_c, algo->car);
 }
 
-void fgr_temp_c_int_handler(struct mtk_battery *gm)
+static void fgr_temp_c_int_handler(struct mtk_battery *gm)
 {
 	struct mtk_battery_algo *algo;
 	struct fuel_gauge_table_custom_data *ptable;
@@ -1440,7 +1440,7 @@ void fgr_temp_c_int_handler(struct mtk_battery *gm)
 	set_fg_bat_tmp_c_gap(algo->fg_bat_tmp_c_gap);
 }
 
-void fgr_update_fg_bat_int1_threshold(struct mtk_battery *gm)
+static void fgr_update_fg_bat_int1_threshold(struct mtk_battery *gm)
 {
 	struct mtk_battery_algo *algo;
 	struct fuel_gauge_custom_data *pdata;
@@ -1460,7 +1460,7 @@ void fgr_update_fg_bat_int1_threshold(struct mtk_battery *gm)
 		pdata->diff_soc_setting, CAR_MIN_GAP);
 }
 
-void fgr_bat_int1_handler(struct mtk_battery *gm)
+static void fgr_bat_int1_handler(struct mtk_battery *gm)
 {
 	struct mtk_battery_algo *algo;
 
@@ -1475,7 +1475,7 @@ void fgr_bat_int1_handler(struct mtk_battery *gm)
 		__func__, algo->soc);
 }
 
-void fgr_bat_int2_h_handler(struct mtk_battery *gm)
+static void fgr_bat_int2_h_handler(struct mtk_battery *gm)
 {
 	int ui_gap_ht = 0;
 	/* int is_charger_exist = get_charger_exist(); */
@@ -1526,7 +1526,7 @@ void fgr_bat_int2_h_handler(struct mtk_battery *gm)
 		_car, algo->prev_car_bat0, delta_car_bat0);
 }
 
-void fgr_bat_int2_l_handler(struct mtk_battery *gm)
+static void fgr_bat_int2_l_handler(struct mtk_battery *gm)
 {
 	int ui_gap_lt = 0;
 	int is_charger_exist = get_charger_exist();
@@ -1594,7 +1594,7 @@ void fgr_bat_int2_l_handler(struct mtk_battery *gm)
 		_car, algo->prev_car_bat0, delta_car_bat0);
 }
 
-void fgr_bat_int2_handler(struct mtk_battery *gm, int source)
+static void fgr_bat_int2_handler(struct mtk_battery *gm, int source)
 {
 	int _car = gauge_get_int_property(GAUGE_PROP_COULOMB);
 	struct mtk_battery_algo *algo;
@@ -1615,7 +1615,7 @@ void fgr_bat_int2_handler(struct mtk_battery *gm, int source)
 
 }
 
-void fgr_time_handler(struct mtk_battery *gm)
+static void fgr_time_handler(struct mtk_battery *gm)
 {
 	int is_charger_exist = get_charger_exist();
 	struct mtk_battery_algo *algo;
@@ -1645,7 +1645,7 @@ void fgr_time_handler(struct mtk_battery *gm)
 		set_fg_time(gm, 0);
 }
 
-void fgr_vbat2_h_int_handler(struct mtk_battery *gm)
+static void fgr_vbat2_h_int_handler(struct mtk_battery *gm)
 {
 	struct mtk_battery_algo *algo;
 	struct fuel_gauge_custom_data *pdata;
@@ -1662,7 +1662,7 @@ void fgr_vbat2_h_int_handler(struct mtk_battery *gm)
 		algo->fg_vbat2_lt, algo->fg_vbat2_ht);
 }
 
-void fgr_vbat2_l_int_handler(struct mtk_battery *gm)
+static void fgr_vbat2_l_int_handler(struct mtk_battery *gm)
 {
 	struct mtk_battery_algo *algo;
 	struct fuel_gauge_table_custom_data *ptable;
@@ -1746,7 +1746,7 @@ void do_fg_algo(struct mtk_battery *gm, unsigned int intr_num)
 	bm_debug("[%s] intr_num=0x%x\n", __func__, intr_num);
 }
 
-void fgr_set_int1(struct mtk_battery *gm)
+static void fgr_set_int1(struct mtk_battery *gm)
 {
 	struct mtk_battery_algo *algo;
 	struct fuel_gauge_table_custom_data *ptable;

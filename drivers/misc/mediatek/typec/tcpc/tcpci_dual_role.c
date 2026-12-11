@@ -12,13 +12,12 @@
 #include "inc/tcpci_typec.h"
 #include <linux/usb/typec.h>
 
-static int tcpc_dual_role_set_prop_pr(const struct typec_capability *cap,
+static int tcpc_dual_role_set_prop_pr(struct typec_port *port,
 				      enum typec_role trole)
 {
 	int ret;
 	uint8_t val, role;
-	struct tcpc_device *tcpc = container_of(cap,
-						struct tcpc_device, typec_caps);
+	struct tcpc_device *tcpc = typec_get_drvdata(port);
 
 	switch (trole) {
 	case TYPEC_SOURCE:
@@ -53,13 +52,12 @@ static int tcpc_dual_role_set_prop_pr(const struct typec_capability *cap,
 	return ret;
 }
 
-static int tcpc_dual_role_set_prop_dr(const struct typec_capability *cap,
+static int tcpc_dual_role_set_prop_dr(struct typec_port *port,
 				      enum typec_data_role data)
 {
 	int ret;
 	uint8_t val, role;
-	struct tcpc_device *tcpc = container_of(cap,
-						struct tcpc_device, typec_caps);
+	struct tcpc_device *tcpc = typec_get_drvdata(port);
 
 	switch (data) {
 	case TYPEC_HOST:
@@ -89,13 +87,12 @@ static int tcpc_dual_role_set_prop_dr(const struct typec_capability *cap,
 	return ret;
 }
 
-static int tcpc_dual_role_set_prop_vconn(const struct typec_capability *cap,
+static int tcpc_dual_role_set_prop_vconn(struct typec_port *port,
 					 enum typec_role trole)
 {
 	int ret;
 	uint8_t val, role;
-	struct tcpc_device *tcpc = container_of(cap,
-						struct tcpc_device, typec_caps);
+	struct tcpc_device *tcpc = typec_get_drvdata(port);
 
 	switch (trole) {
 	case TYPEC_SINK:
@@ -125,12 +122,11 @@ static int tcpc_dual_role_set_prop_vconn(const struct typec_capability *cap,
 	return ret;
 }
 
-static int tcpm_port_type_set(const struct typec_capability *cap,
+static int tcpm_port_type_set(struct typec_port *port,
 			      enum typec_port_type type)
 {
 	uint8_t role;
-	struct tcpc_device *tcpc = container_of(cap,
-						struct tcpc_device, typec_caps);
+	struct tcpc_device *tcpc = typec_get_drvdata(port);
 
 	switch (type) {
 	case TYPEC_PORT_SNK:
@@ -149,10 +145,9 @@ static int tcpm_port_type_set(const struct typec_capability *cap,
 	return tcpm_typec_change_role(tcpc, role);
 }
 
-static int tcpm_try_role(const struct typec_capability *cap, int role)
+static int tcpm_try_role(struct typec_port *port, int role)
 {
-	struct tcpc_device *tcpc = container_of(cap,
-						struct tcpc_device, typec_caps);
+	struct tcpc_device *tcpc = typec_get_drvdata(port);
 
 	if (role != TYPEC_ROLE_TRY_SRC && role != TYPEC_ROLE_TRY_SNK)
 		return 0;
@@ -160,34 +155,25 @@ static int tcpm_try_role(const struct typec_capability *cap, int role)
 	return tcpm_typec_change_role(tcpc, role);
 }
 
+static const struct typec_operations tcpc_typec_ops = {
+	.dr_set = tcpc_dual_role_set_prop_dr,
+	.pr_set = tcpc_dual_role_set_prop_pr,
+	.vconn_set = tcpc_dual_role_set_prop_vconn,
+	.try_role = tcpm_try_role,
+	.port_type_set = tcpm_port_type_set,
+};
+
 int tcpc_dual_role_phy_init(struct tcpc_device *tcpc)
 {
-	struct device_node *switch_np;
 	int __maybe_unused err;
 
 	tcpc->typec_caps.revision = 0x0120;	/* Type-C spec release 1.2 */
 	tcpc->typec_caps.pd_revision = 0x0300;	/* USB-PD spec release 3.0 */
-	tcpc->typec_caps.dr_set = tcpc_dual_role_set_prop_dr;
-	tcpc->typec_caps.pr_set = tcpc_dual_role_set_prop_pr;
-	tcpc->typec_caps.vconn_set = tcpc_dual_role_set_prop_vconn;
-	tcpc->typec_caps.try_role = tcpm_try_role;
-	tcpc->typec_caps.port_type_set = tcpm_port_type_set;
+	tcpc->typec_caps.ops = &tcpc_typec_ops;
+	tcpc->typec_caps.driver_data = tcpc;
 	tcpc->typec_caps.type = TYPEC_PORT_DRP;
 	tcpc->typec_caps.data = TYPEC_PORT_DRD;
 	tcpc->typec_caps.prefer_role = TYPEC_SINK;
-
-	switch_np = of_parse_phandle(tcpc->dev.parent->of_node, "switch", 0);
-	if (switch_np) {
-		tcpc->dev_conn.endpoint[0] = kasprintf(GFP_KERNEL,
-				"%s-switch", switch_np->name);
-		/* 0 is typec port id */
-		tcpc->dev_conn.endpoint[1] = kasprintf(GFP_KERNEL,
-				"port%d", 0);
-		tcpc->dev_conn.id = "orientation-switch";
-		device_connection_add(&tcpc->dev_conn);
-		dev_info(&tcpc->dev, "add %s\n", tcpc->dev_conn.endpoint[0]);
-	} else
-		dev_info(&tcpc->dev, "can't find switch\n");
 
 	tcpc->typec_port = typec_register_port(&tcpc->dev, &tcpc->typec_caps);
 	if (IS_ERR(tcpc->typec_port)) {

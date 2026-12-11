@@ -105,7 +105,7 @@ void _wake_up_charger(struct mtk_charger *info)
 	wake_up(&info->wait_que);
 }
 
-bool is_disable_charger(struct mtk_charger *info)
+static bool is_disable_charger(struct mtk_charger *info)
 {
 	if (info == NULL)
 		return true;
@@ -116,7 +116,7 @@ bool is_disable_charger(struct mtk_charger *info)
 		return false;
 }
 
-int _mtk_enable_charging(struct mtk_charger *info,
+static int _mtk_enable_charging(struct mtk_charger *info,
 	bool en)
 {
 	chr_debug("%s en:%d\n", __func__, en);
@@ -455,7 +455,7 @@ static void mtk_charger_parse_dt(struct mtk_charger *info,
 
 static void mtk_charger_start_timer(struct mtk_charger *info)
 {
-	struct timespec time, time_now;
+	struct timespec64 time, time_now;
 	ktime_t ktime;
 	int ret = 0;
 
@@ -466,15 +466,15 @@ static void mtk_charger_start_timer(struct mtk_charger *info)
 		return;
 	}
 
-	get_monotonic_boottime(&time_now);
+	ktime_get_boottime_ts64(&time_now);
 	time.tv_sec = info->polling_interval;
 	time.tv_nsec = 0;
-	info->endtime = timespec_add(time_now, time);
+	info->endtime = timespec64_add(time_now, time);
 	ktime = ktime_set(info->endtime.tv_sec, info->endtime.tv_nsec);
 
-	chr_err("%s: alarm timer start:%d, %ld %ld\n", __func__, ret,
-		info->endtime.tv_sec, info->endtime.tv_nsec);
-	alarm_start(&info->charger_timer, ktime);
+	chr_err("%s: alarm timer start:%d, %lld %ld\n", __func__, ret,
+		(long long)info->endtime.tv_sec, info->endtime.tv_nsec);
+	alarm_start_timer(&info->charger_timer, ktime, false);
 }
 
 static void check_battery_exist(struct mtk_charger *info)
@@ -543,7 +543,7 @@ static void check_dynamic_mivr(struct mtk_charger *info)
 }
 
 /* sw jeita */
-void do_sw_jeita_state_machine(struct mtk_charger *info)
+static void do_sw_jeita_state_machine(struct mtk_charger *info)
 {
 	struct sw_jeita_data *sw_jeita;
 
@@ -821,7 +821,7 @@ static ssize_t charger_log_level_store(struct device *dev,
 
 	if (kstrtoint(buf, 10, &temp) == 0) {
 		if (temp < 0) {
-			chr_err("%s: val is invalid: %ld\n", __func__, temp);
+			chr_err("%s: val is invalid: %d\n", __func__, temp);
 			temp = 0;
 		}
 		pinfo->log_level = temp;
@@ -878,17 +878,17 @@ static int mtk_chg_current_cmd_show(struct seq_file *m, void *data)
 
 static int mtk_chg_current_cmd_open(struct inode *node, struct file *file)
 {
-	return single_open(file, mtk_chg_current_cmd_show, PDE_DATA(node));
+	return single_open(file, mtk_chg_current_cmd_show, pde_data(node));
 }
 
 static ssize_t mtk_chg_current_cmd_write(struct file *file,
-		const char *buffer, size_t count, loff_t *data)
+		const char __user *buffer, size_t count, loff_t *data)
 {
 	int len = 0;
 	char desc[32] = {0};
 	int current_unlimited = 0;
 	int cmd_discharging = 0;
-	struct mtk_charger *info = PDE_DATA(file_inode(file));
+	struct mtk_charger *info = pde_data(file_inode(file));
 
 	if (!info)
 		return -EINVAL;
@@ -924,13 +924,12 @@ static ssize_t mtk_chg_current_cmd_write(struct file *file,
 	return count;
 }
 
-static const struct file_operations mtk_chg_current_cmd_fops = {
-	.owner = THIS_MODULE,
-	.open = mtk_chg_current_cmd_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
-	.write = mtk_chg_current_cmd_write,
+static const struct proc_ops mtk_chg_current_cmd_fops = {
+	.proc_open = mtk_chg_current_cmd_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
+	.proc_write = mtk_chg_current_cmd_write,
 };
 
 static int mtk_chg_en_power_path_show(struct seq_file *m, void *data)
@@ -946,16 +945,16 @@ static int mtk_chg_en_power_path_show(struct seq_file *m, void *data)
 
 static int mtk_chg_en_power_path_open(struct inode *node, struct file *file)
 {
-	return single_open(file, mtk_chg_en_power_path_show, PDE_DATA(node));
+	return single_open(file, mtk_chg_en_power_path_show, pde_data(node));
 }
 
 static ssize_t mtk_chg_en_power_path_write(struct file *file,
-		const char *buffer, size_t count, loff_t *data)
+		const char __user *buffer, size_t count, loff_t *data)
 {
 	int len = 0, ret = 0;
 	char desc[32] = {0};
 	unsigned int enable = 0;
-	struct mtk_charger *info = PDE_DATA(file_inode(file));
+	struct mtk_charger *info = pde_data(file_inode(file));
 
 	if (!info)
 		return -EINVAL;
@@ -979,13 +978,12 @@ static ssize_t mtk_chg_en_power_path_write(struct file *file,
 	return count;
 }
 
-static const struct file_operations mtk_chg_en_power_path_fops = {
-	.owner = THIS_MODULE,
-	.open = mtk_chg_en_power_path_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
-	.write = mtk_chg_en_power_path_write,
+static const struct proc_ops mtk_chg_en_power_path_fops = {
+	.proc_open = mtk_chg_en_power_path_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
+	.proc_write = mtk_chg_en_power_path_write,
 };
 
 static int mtk_chg_en_safety_timer_show(struct seq_file *m, void *data)
@@ -1001,16 +999,16 @@ static int mtk_chg_en_safety_timer_show(struct seq_file *m, void *data)
 
 static int mtk_chg_en_safety_timer_open(struct inode *node, struct file *file)
 {
-	return single_open(file, mtk_chg_en_safety_timer_show, PDE_DATA(node));
+	return single_open(file, mtk_chg_en_safety_timer_show, pde_data(node));
 }
 
 static ssize_t mtk_chg_en_safety_timer_write(struct file *file,
-	const char *buffer, size_t count, loff_t *data)
+	const char __user *buffer, size_t count, loff_t *data)
 {
 	int len = 0, ret = 0;
 	char desc[32] = {0};
 	unsigned int enable = 0;
-	struct mtk_charger *info = PDE_DATA(file_inode(file));
+	struct mtk_charger *info = pde_data(file_inode(file));
 
 	if (!info)
 		return -EINVAL;
@@ -1043,13 +1041,12 @@ static ssize_t mtk_chg_en_safety_timer_write(struct file *file,
 	return count;
 }
 
-static const struct file_operations mtk_chg_en_safety_timer_fops = {
-	.owner = THIS_MODULE,
-	.open = mtk_chg_en_safety_timer_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
-	.write = mtk_chg_en_safety_timer_write,
+static const struct proc_ops mtk_chg_en_safety_timer_fops = {
+	.proc_open = mtk_chg_en_safety_timer_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
+	.proc_write = mtk_chg_en_safety_timer_write,
 };
 
 int mtk_chg_enable_vbus_ovp(bool enable)
@@ -1616,7 +1613,7 @@ static int charger_routine_thread(void *arg)
 static int charger_pm_event(struct notifier_block *notifier,
 			unsigned long pm_event, void *unused)
 {
-	struct timespec now;
+	struct timespec64 now;
 	struct mtk_charger *info;
 
 	info = container_of(notifier,
@@ -1630,9 +1627,9 @@ static int charger_pm_event(struct notifier_block *notifier,
 	case PM_POST_SUSPEND:
 		info->is_suspend = false;
 		chr_debug("%s: enter PM_POST_SUSPEND\n", __func__);
-		get_monotonic_boottime(&now);
+		ktime_get_boottime_ts64(&now);
 
-		if (timespec_compare(&now, &info->endtime) >= 0 &&
+		if (timespec64_compare(&now, &info->endtime) >= 0 &&
 			info->endtime.tv_sec != 0 &&
 			info->endtime.tv_nsec != 0) {
 			chr_err("%s: alarm timeout, wake up charger\n",
@@ -1650,7 +1647,7 @@ static int charger_pm_event(struct notifier_block *notifier,
 }
 #endif /* CONFIG_PM */
 
-static enum alarmtimer_restart
+static void
 	mtk_charger_alarm_timer_func(struct alarm *alarm, ktime_t now)
 {
 	struct mtk_charger *info =
@@ -1663,8 +1660,6 @@ static enum alarmtimer_restart
 		chr_err("%s: alarm timer timeout\n", __func__);
 		__pm_stay_awake(info->charger_wakelock);
 	}
-
-	return ALARMTIMER_NORESTART;
 }
 
 static void mtk_charger_init_timer(struct mtk_charger *info)
@@ -1746,7 +1741,7 @@ _out:
 	return ret;
 }
 
-void mtk_charger_get_atm_mode(struct mtk_charger *info)
+static void mtk_charger_get_atm_mode(struct mtk_charger *info)
 {
 	char atm_str[64] = {0};
 	char *ptr = NULL, *ptr_e = NULL;
@@ -1764,8 +1759,8 @@ void mtk_charger_get_atm_mode(struct mtk_charger *info)
 		size = ptr_e - (ptr + strlen(keyword));
 		if (size <= 0)
 			goto end;
-		strncpy(atm_str, ptr + strlen(keyword), size);
-		atm_str[size] = '\0';
+		strscpy(atm_str, ptr + strlen(keyword),
+			min_t(size_t, size + 1, sizeof(atm_str)));
 
 		if (!strncmp(atm_str, "enable", strlen("enable")))
 			info->atm_enabled = true;
@@ -1867,7 +1862,7 @@ static int psy_charger_get_property(struct power_supply *psy,
 	return 0;
 }
 
-int psy_charger_set_property(struct power_supply *psy,
+static int psy_charger_set_property(struct power_supply *psy,
 			enum power_supply_property psp,
 			const union power_supply_propval *val)
 {
@@ -1920,8 +1915,7 @@ static void mtk_charger_external_power_changed(struct power_supply *psy)
 	int ret;
 
 	info = (struct mtk_charger *)power_supply_get_drvdata(psy);
-	chg_psy = devm_power_supply_get_by_phandle(&info->pdev->dev,
-						       "charger");
+	chg_psy = power_supply_get_by_reference(dev_fwnode(&info->pdev->dev), "charger");
 #ifdef CONFIG_CHARGER_BQ2560X
 	if (IS_ERR_OR_NULL(chg_psy)) {
 		chg_psy = power_supply_get_by_name("bq2560x");
@@ -1946,12 +1940,12 @@ static void mtk_charger_external_power_changed(struct power_supply *psy)
 	_wake_up_charger(info);
 }
 
-int notify_adapter_event(struct notifier_block *notifier,
+static int notify_adapter_event(struct notifier_block *notifier,
 			unsigned long evt, void *val)
 {
 	struct mtk_charger *pinfo = NULL;
 
-	chr_err("%s %d\n", __func__, evt);
+	chr_err("%s %lu\n", __func__, evt);
 
 	pinfo = container_of(notifier,
 		struct mtk_charger, pd_nb);
@@ -2021,10 +2015,10 @@ int notify_adapter_event(struct notifier_block *notifier,
 	return NOTIFY_DONE;
 }
 
-int chg_alg_event(struct notifier_block *notifier,
+static int chg_alg_event(struct notifier_block *notifier,
 			unsigned long event, void *data)
 {
-	chr_err("%s: evt:%d\n", __func__, event);
+	chr_err("%s: evt:%lu\n", __func__, event);
 
 	return NOTIFY_DONE;
 }
@@ -2087,7 +2081,7 @@ static int mtk_charger_probe(struct platform_device *pdev)
 			&info->psy_cfg1);
 
 	if (IS_ERR(info->psy1))
-		chr_err("register psy1 fail:%d\n",
+		chr_err("register psy1 fail:%ld\n",
 			PTR_ERR(info->psy1));
 
 	info->psy_desc2.name = "mtk-slave-charger";
@@ -2103,14 +2097,14 @@ static int mtk_charger_probe(struct platform_device *pdev)
 			&info->psy_cfg2);
 
 	if (IS_ERR(info->psy2))
-		chr_err("register psy2 fail:%d\n",
+		chr_err("register psy2 fail:%ld\n",
 			PTR_ERR(info->psy2));
 
 	info->log_level = CHRLOG_INFO_LEVEL;
 
 	info->pd_adapter = get_adapter_by_name("pd_adapter");
 	if (!info->pd_adapter)
-		chr_err("%s: No pd adapter found\n");
+		chr_err("%s: No pd adapter found\n", __func__);
 	else {
 		info->pd_nb.notifier_call = notify_adapter_event;
 		register_adapter_device_notifier(info->pd_adapter,
@@ -2124,9 +2118,8 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtk_charger_remove(struct platform_device *dev)
+static void mtk_charger_remove(struct platform_device *dev)
 {
-	return 0;
 }
 
 static void mtk_charger_shutdown(struct platform_device *dev)

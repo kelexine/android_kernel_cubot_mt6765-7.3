@@ -1950,4 +1950,6 @@ static inline int tcpm_update_pd_status_event(
 #undef USB_PD_REV30_BAT_INFO_NA
 #undef USB_PD_REV30_STATUS_NA
 
+extern int tcpm_set_remote_power_cap(struct tcpc_device *tcpc_dev,
+				     int mv, int ma);
 #endif /* TCPM_H_ */

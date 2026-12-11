@@ -221,7 +221,7 @@ static int pd_set_cap(struct adapter_device *dev, enum adapter_cap_type type,
 	return ret;
 }
 
-int pd_get_output(struct adapter_device *dev, int *mV, int *mA)
+static int pd_get_output(struct adapter_device *dev, int *mV, int *mA)
 {
 	int ret = MTK_ADAPTER_OK;
 	int tcpm_ret = TCPM_SUCCESS;
@@ -245,7 +245,7 @@ int pd_get_output(struct adapter_device *dev, int *mV, int *mA)
 	return ret;
 }
 
-int pd_get_status(struct adapter_device *dev,
+static int pd_get_status(struct adapter_device *dev,
 	struct adapter_status *sta)
 {
 	struct pd_status TAstatus = {0,};
@@ -483,9 +483,8 @@ err_register_adapter_dev:
 	return ret;
 }
 
-static int mtk_pd_adapter_remove(struct platform_device *dev)
+static void mtk_pd_adapter_remove(struct platform_device *dev)
 {
-	return 0;
 }
 
 static void mtk_pd_adapter_shutdown(struct platform_device *dev)

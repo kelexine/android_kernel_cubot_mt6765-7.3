@@ -390,8 +390,8 @@ static int mt6370_regmap_init(struct mt6370_chip *chip)
 	if ((!props->name) || (!props->aliases))
 		return -ENOMEM;
 
-	strlcpy((char *)props->name, name, len+1);
-	strlcpy((char *)props->aliases, name, len+1);
+	strscpy((char *)props->name, name, len + 1);
+	strscpy((char *)props->aliases, name, len + 1);
 	props->io_log_en = 0;
 
 	chip->m_dev = rt_regmap_device_register(props,
@@ -557,7 +557,6 @@ static irqreturn_t mt6370_intr_handler(int irq, void *data)
 static int mt6370_init_alert(struct tcpc_device *tcpc)
 {
 	struct mt6370_chip *chip = tcpc_get_dev_data(tcpc);
-	struct sched_param param = { .sched_priority = MAX_RT_PRIO - 1 };
 	int ret;
 	char *name;
 	int len;
@@ -578,7 +577,7 @@ static int mt6370_init_alert(struct tcpc_device *tcpc)
 	pr_info("%s name = %s, gpio = %d\n", __func__,
 				chip->tcpc_desc->name, chip->irq_gpio);
 
-	ret = devm_gpio_request(chip->dev, chip->irq_gpio, name);
+	ret = gpio_request(chip->irq_gpio, name);
 #ifdef DEBUG_GPIO
 	gpio_request(DEBUG_GPIO, "debug_latency_pin");
 	gpio_direction_output(DEBUG_GPIO, 1);
@@ -613,7 +612,7 @@ static int mt6370_init_alert(struct tcpc_device *tcpc)
 		goto init_alert_err;
 	}
 
-	sched_setscheduler(chip->irq_worker_task, SCHED_FIFO, &param);
+	sched_set_fifo(chip->irq_worker_task);
 	kthread_init_work(&chip->irq_work, mt6370_irq_work_handler);
 
 	pr_info("IRQF_NO_THREAD Test\r\n");
@@ -631,7 +630,7 @@ init_alert_err:
 	return -EINVAL;
 }
 
-int mt6370_alert_status_clear(struct tcpc_device *tcpc, uint32_t mask)
+static int mt6370_alert_status_clear(struct tcpc_device *tcpc, uint32_t mask)
 {
 	int ret;
 	uint16_t mask_t1;
@@ -817,7 +816,7 @@ static inline int mt6370_fault_status_vconn_oc(struct tcpc_device *tcpc)
 		TCPC_V10_REG_FAULT_STATUS_MASK, mask);
 }
 
-int mt6370_fault_status_clear(struct tcpc_device *tcpc, uint8_t status)
+static int mt6370_fault_status_clear(struct tcpc_device *tcpc, uint8_t status)
 {
 	int __maybe_unused ret;
 
@@ -830,7 +829,7 @@ int mt6370_fault_status_clear(struct tcpc_device *tcpc, uint8_t status)
 	return 0;
 }
 
-int mt6370_get_alert_mask(struct tcpc_device *tcpc, uint32_t *mask)
+static int mt6370_get_alert_mask(struct tcpc_device *tcpc, uint32_t *mask)
 {
 	int ret;
 #ifdef CONFIG_TCPC_VSAFE0V_DETECT_IC
@@ -853,7 +852,7 @@ int mt6370_get_alert_mask(struct tcpc_device *tcpc, uint32_t *mask)
 	return 0;
 }
 
-int mt6370_get_alert_status(struct tcpc_device *tcpc, uint32_t *alert)
+static int mt6370_get_alert_status(struct tcpc_device *tcpc, uint32_t *alert)
 {
 	int ret;
 
@@ -904,7 +903,7 @@ static int mt6370_get_power_status(
 	return 0;
 }
 
-int mt6370_get_fault_status(struct tcpc_device *tcpc, uint8_t *status)
+static int mt6370_get_fault_status(struct tcpc_device *tcpc, uint8_t *status)
 {
 	int ret;
 
@@ -1477,7 +1476,7 @@ static int mt6370_tcpcdev_init(struct mt6370_chip *chip, struct device *dev)
 	if (!desc->name)
 		return -ENOMEM;
 
-	strlcpy((char *)desc->name, name, len+1);
+	strscpy((char *)desc->name, name, len + 1);
 
 	chip->tcpc_desc = desc;
 
@@ -1557,8 +1556,7 @@ static inline int mt6370_check_revision(struct i2c_client *client)
 	return did;
 }
 
-static int mt6370_i2c_probe(struct i2c_client *client,
-				const struct i2c_device_id *id)
+static int mt6370_i2c_probe(struct i2c_client *client)
 {
 	struct mt6370_chip *chip;
 	int ret = 0, chip_id;
@@ -1636,7 +1634,7 @@ err_tcpc_reg:
 	return ret;
 }
 
-static int mt6370_i2c_remove(struct i2c_client *client)
+static void mt6370_i2c_remove(struct i2c_client *client)
 {
 	struct mt6370_chip *chip = i2c_get_clientdata(client);
 
@@ -1645,9 +1643,9 @@ static int mt6370_i2c_remove(struct i2c_client *client)
 
 		tcpc_device_unregister(chip->dev, chip->tcpc);
 		mt6370_regmap_deinit(chip);
+		if (gpio_is_valid(chip->irq_gpio))
+			gpio_free(chip->irq_gpio);
 	}
-
-	return 0;
 }
 
 #ifdef CONFIG_PM

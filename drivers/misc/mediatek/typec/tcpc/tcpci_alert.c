@@ -563,7 +563,7 @@ int tcpci_report_usb_port_changed(struct tcpc_device *tcpc)
  * [BLOCK] TYPEC power control changed
  */
 
-int tcpci_report_power_control_on(struct tcpc_device *tcpc)
+static int tcpci_report_power_control_on(struct tcpc_device *tcpc)
 {
 	tcpci_set_wake_lock_pd(tcpc, true);
 
@@ -588,7 +588,7 @@ int tcpci_report_power_control_on(struct tcpc_device *tcpc)
 	return 0;
 }
 
-int tcpci_report_power_control_off(struct tcpc_device *tcpc)
+static int tcpci_report_power_control_off(struct tcpc_device *tcpc)
 {
 	mutex_lock(&tcpc->access_lock);
 

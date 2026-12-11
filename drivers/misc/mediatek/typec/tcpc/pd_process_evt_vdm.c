@@ -164,7 +164,7 @@ static inline bool pd_vdm_state_transit_tx(struct pd_port *pd_port,
 	return true;
 }
 
-bool vdm_is_state_transition_available(struct pd_port *pd_port,
+static bool vdm_is_state_transition_available(struct pd_port *pd_port,
 	bool recv, const struct vdm_state_transition *state_transition)
 {
 	uint8_t shift = 1;
@@ -424,7 +424,7 @@ static inline bool pd_process_ctrl_msg(
 
 #ifdef CONFIG_USB_PD_CUSTOM_VDM
 
-bool pd_process_custom_vdm(struct pd_port *pd_port, bool svdm)
+static bool pd_process_custom_vdm(struct pd_port *pd_port, bool svdm)
 {
 	bool recv = false;
 

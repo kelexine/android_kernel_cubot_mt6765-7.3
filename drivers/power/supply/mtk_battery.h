@@ -758,7 +758,7 @@ struct shutdown_controller {
 	bool overheat;
 	wait_queue_head_t  wait_que;
 	struct shutdown_condition shutdown_status;
-	struct timespec pre_time[SHUTDOWN_FACTOR_MAX];
+	struct timespec64 pre_time[SHUTDOWN_FACTOR_MAX];
 	int avgvbat;
 	bool lowbatteryshutdown;
 	int batdata[AVGVBAT_ARRAY_SIZE];
@@ -840,7 +840,7 @@ struct mtk_battery {
 	/*battery status*/
 	int soc;
 	int ui_soc;
-	struct timespec uisoc_oldtime;
+	struct timespec64 uisoc_oldtime;
 	int d_saved_car;
 	int tbat_precise;
 
@@ -862,7 +862,7 @@ struct mtk_battery {
 	struct gauge_consumer uisoc_minus;
 
 	/* charge full interrupt */
-	struct timespec chr_full_handler_time;
+	struct timespec64 chr_full_handler_time;
 	bool b_EOC;
 
 	/* battery temperature interrupt */
@@ -878,7 +878,7 @@ struct mtk_battery {
 
 	/*nafg monitor */
 	int last_nafg_cnt;
-	struct timespec last_nafg_update_time;
+	struct timespec64 last_nafg_update_time;
 	bool is_nafg_broken;
 	int old_pid;
 	int force_restart_daemon;
@@ -913,7 +913,7 @@ struct mtk_battery {
 	struct shutdown_controller sdc;
 
 	/*sw average current*/
-	struct timespec sw_iavg_time;
+	struct timespec64 sw_iavg_time;
 	int sw_iavg_car;
 	int sw_iavg;
 	int sw_iavg_ht;
@@ -1035,5 +1035,16 @@ extern void battery_algo_init(struct mtk_battery *gm);
 extern void do_fg_algo(struct mtk_battery *gm, unsigned int intr_num);
 extern void fg_bat_temp_int_internal(struct mtk_battery *gm);
 /* mtk_battery_algo.c end */
+
+void dump_nag(struct mtk_gauge *gauge);
+int get_charger_status(struct mtk_battery *gm);
+void fg_enable_uisoc_ht(struct mtk_battery *gm, int en);
+void fg_enable_uisoc_lt(struct mtk_battery *gm, int en);
+int DOD_to_OCV_c(struct mtk_battery *gm, int _dod);
+void fgr_update_fg_bat_tmp_threshold_c(struct mtk_battery *gm);
+void Intr_Number_to_Name(char *intr_name, unsigned int intr_no);
+void fg_int_event(struct mtk_battery *gm, enum gauge_event evt);
+void fg_drv_update_daemon(struct mtk_battery *gm);
+void enable_bat_temp_det(bool en);
 
 #endif /* __MTK_BATTERY_INTF_H__ */

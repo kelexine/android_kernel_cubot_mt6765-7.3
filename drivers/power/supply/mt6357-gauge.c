@@ -16,7 +16,9 @@
 #include <linux/platform_device.h>
 #include <linux/regmap.h>
 #include <net/sock.h>
+#include <linux/cdev.h>
 #include "mtk_battery.h"
+#include "mtk_battery_daemon.h"
 #include "mtk_gauge.h"
 
 
@@ -406,7 +408,7 @@ static int reg_to_current(struct mtk_gauge *gauge,
 
 /* ============================================================ */
 /* pmic control end*/
-/* ============================================================ */
+static /* ============================================================ */
 u8 get_rtc_spare0_fg_value(struct mtk_gauge *gauge)
 {
 	struct nvmem_cell *cell;
@@ -431,7 +433,7 @@ u8 get_rtc_spare0_fg_value(struct mtk_gauge *gauge)
 
 	return data;
 }
-
+static 
 void set_rtc_spare0_fg_value(struct mtk_gauge *gauge, u8 val)
 {
 	struct nvmem_cell *cell;
@@ -449,7 +451,7 @@ void set_rtc_spare0_fg_value(struct mtk_gauge *gauge, u8 val)
 	if (ret != length)
 		bm_err("[%s] write rtc cell fail\n", __func__);
 }
-
+static 
 u8 get_rtc_spare_fg_value(struct mtk_gauge *gauge)
 {
 	struct nvmem_cell *cell;
@@ -475,7 +477,7 @@ u8 get_rtc_spare_fg_value(struct mtk_gauge *gauge)
 
 	return data;
 }
-
+static 
 void set_rtc_spare_fg_value(struct mtk_gauge *gauge, u8 val)
 {
 	struct nvmem_cell *cell;
@@ -691,14 +693,14 @@ static void fgauge_set_nafg_intr_internal(struct mtk_gauge *gauge,
 		NAG_C_DLTV_Threashold_26_16, NAG_C_DLTV_Threashold_15_0);
 
 }
-
+static 
 int nafg_zcv_set(struct mtk_gauge *gauge,
 	struct mtk_gauge_sysfs_field_info *attr, int zcv)
 {
 	gauge->nafg_zcv_mv = zcv;	/* 0.1 mv*/
 	return 0;
 }
-
+static 
 int zcv_current_get(struct mtk_gauge *gauge,
 	struct mtk_gauge_sysfs_field_info *attr, int *zcv_current)
 {
@@ -753,7 +755,7 @@ int zcv_current_get(struct mtk_gauge *gauge,
 
 	return 0;
 }
-
+static 
 int nafg_c_dltv_set(struct mtk_gauge *gauge,
 	struct mtk_gauge_sysfs_field_info *attr, int c_dltv_mv)
 {
@@ -789,14 +791,14 @@ static int get_nafg_vbat(struct mtk_gauge *gauge)
 	nag_vbat_mv = reg_to_mv_value(vbat_val);
 	return nag_vbat_mv;
 }
-
+static 
 int nafg_vbat_get(struct mtk_gauge *gauge,
 	struct mtk_gauge_sysfs_field_info *attr, int *vbat)
 {
 	*vbat = get_nafg_vbat(gauge);
 	return 0;
 }
-
+static 
 int bat_plugout_en_set(struct mtk_gauge *gauge,
 	struct mtk_gauge_sysfs_field_info *attr, int val)
 {
@@ -869,7 +871,7 @@ static void fgauge_set_zcv_intr_internal(
 		__func__, fg_zcv_det_time, fg_zcv_car_th, fg_zcv_car_th_reg,
 		fg_zcv_car_thr_h_reg, fg_zcv_car_thr_l_reg);
 }
-
+static 
 int zcv_intr_threshold_set(struct mtk_gauge *gauge,
 	struct mtk_gauge_sysfs_field_info *attr, int zcv_avg_current)
 {
@@ -884,7 +886,7 @@ int zcv_intr_threshold_set(struct mtk_gauge *gauge,
 
 	return 0;
 }
-
+static 
 int zcv_intr_en_set(struct mtk_gauge *gauge,
 	struct mtk_gauge_sysfs_field_info *attr, int en)
 {
@@ -921,57 +923,57 @@ int zcv_intr_en_set(struct mtk_gauge *gauge,
 
 	return 0;
 }
-
+static 
 int soff_reset_set(struct mtk_gauge *gauge,
 	struct mtk_gauge_sysfs_field_info *attr, int en)
 {
 	return 0;
 }
-
+static 
 int ncar_reset_set(struct mtk_gauge *gauge,
 	struct mtk_gauge_sysfs_field_info *attr, int val)
 {
 	return 0;
 }
 
-
+static 
 int event_set(struct mtk_gauge *gauge,
 	struct mtk_gauge_sysfs_field_info *attr, int event)
 {
 
 	return 0;
 }
-
+static 
 int bat_tmp_ht_threshold_set(struct mtk_gauge *gauge,
 	struct mtk_gauge_sysfs_field_info *attr, int threshold)
 {
 	return 0;
 }
-
+static 
 int en_bat_tmp_ht_set(struct mtk_gauge *gauge,
 	struct mtk_gauge_sysfs_field_info *attr, int en)
 {
 	return 0;
 }
-
+static 
 int bat_tmp_lt_threshold_set(struct mtk_gauge *gauge,
 	struct mtk_gauge_sysfs_field_info *attr, int threshold)
 {
 	return 0;
 }
-
+static 
 int en_bat_tmp_lt_set(struct mtk_gauge *gauge,
 	struct mtk_gauge_sysfs_field_info *attr, int en)
 {
 	return 0;
 }
-
+static 
 int bat_cycle_intr_threshold_set(struct mtk_gauge *gauge,
 	struct mtk_gauge_sysfs_field_info *attr, int threshold)
 {
 	return 0;
 }
-
+static 
 int fgauge_get_time(struct mtk_gauge *gauge_dev, unsigned int *ptime)
 {
 	unsigned int time_31_16, time_15_00, ret_time;
@@ -1062,13 +1064,13 @@ static int instant_current(struct mtk_gauge *gauge)
 
 	return dvalue;
 }
-
+static 
 void read_fg_hw_info_current_1(struct mtk_gauge *gauge_dev)
 {
 	gauge_dev->fg_hw_info.current_1 =
 		instant_current(gauge_dev);
 }
-
+static 
 void read_fg_hw_info_current_2(struct mtk_gauge *gauge_dev)
 {
 	long long fg_current_2_reg;
@@ -1132,7 +1134,7 @@ static signed int fg_set_iavg_intr(struct mtk_gauge *gauge_dev, void *data)
 {
 	return 0;
 }
-
+static 
 void read_fg_hw_info_ncar(struct mtk_gauge *gauge_dev)
 {
 
@@ -1245,7 +1247,7 @@ static int coulomb_get(struct mtk_gauge *gauge,
 
 	return 0;
 }
-
+static 
 int hw_info_set(struct mtk_gauge *gauge_dev,
 	struct mtk_gauge_sysfs_field_info *attr, int en)
 {
@@ -1309,7 +1311,7 @@ int hw_info_set(struct mtk_gauge *gauge_dev,
 
 	return 0;
 }
-
+static 
 int nafg_en_set(struct mtk_gauge *gauge,
 	struct mtk_gauge_sysfs_field_info *attr, int val)
 {
@@ -1450,7 +1452,7 @@ static int calculate_car_tune(struct mtk_gauge *gauge)
 }
 
 
-int info_set(struct mtk_gauge *gauge,
+static int info_set(struct mtk_gauge *gauge,
 	struct mtk_gauge_sysfs_field_info *attr, int val)
 {
 	int ret = 0;
@@ -1474,7 +1476,7 @@ int info_set(struct mtk_gauge *gauge,
 	return ret;
 }
 
-int info_get(struct mtk_gauge *gauge,
+static int info_get(struct mtk_gauge *gauge,
 	struct mtk_gauge_sysfs_field_info *attr, int *val)
 {
 	int ret = 0;
@@ -2207,9 +2209,9 @@ static int rtc_ui_soc_get(struct mtk_gauge *gauge,
 	*val = rtc_ui_soc;
 
 	if (rtc_ui_soc > 100 || rtc_ui_soc < 0)
-		bm_err("[%s]ERR!rtc=0x%x,ui_soc=%d\n", rtc_value, rtc_ui_soc);
+		bm_err("[%s]ERR!rtc=0x%x,ui_soc=%d\n", __func__, rtc_value, rtc_ui_soc);
 	else
-		bm_debug("[%s]rtc=0x%x,ui_soc=%d\n", rtc_value, rtc_ui_soc);
+		bm_debug("[%s]rtc=0x%x,ui_soc=%d\n", __func__, rtc_value, rtc_ui_soc);
 
 	return 0;
 }
@@ -2885,27 +2887,26 @@ static void mt6357_gauge_shutdown(struct platform_device *pdev)
 		gm->shutdown(gm);
 }
 
-static int mt6357_gauge_suspend(struct platform_device *pdev,
-	pm_message_t state)
+static int mt6357_gauge_suspend(struct device *dev)
 {
 	struct mtk_battery *gm;
 	struct mtk_gauge *gauge;
 
-	gauge = dev_get_drvdata(&pdev->dev);
+	gauge = dev_get_drvdata(dev);
 	gm = gauge->gm;
 
 	if (gm->suspend != NULL)
-		gm->suspend(gm, state);
+		gm->suspend(gm, PMSG_SUSPEND);
 
 	return 0;
 }
 
-static int mt6357_gauge_resume(struct platform_device *pdev)
+static int mt6357_gauge_resume(struct device *dev)
 {
 	struct mtk_battery *gm;
 	struct mtk_gauge *gauge;
 
-	gauge = dev_get_drvdata(&pdev->dev);
+	gauge = dev_get_drvdata(dev);
 	gm = gauge->gm;
 
 	if (gm->resume != NULL)
@@ -2914,6 +2915,9 @@ static int mt6357_gauge_resume(struct platform_device *pdev)
 	return 0;
 }
 
+static SIMPLE_DEV_PM_OPS(mt6357_gauge_pm_ops,
+			 mt6357_gauge_suspend, mt6357_gauge_resume);
+static 
 signed int battery_meter_meta_tool_cali_car_tune(struct mtk_battery *gm,
 	int meta_current)
 {
@@ -3151,7 +3155,7 @@ static int adc_cali_cdev_init(struct platform_device *pdev)
 		bm_err("adc_cali Error: cdev_add\n");
 
 	bat_cali_major = MAJOR(bat_cali_devno);
-	bat_cali_class = class_create(THIS_MODULE, BAT_CALI_DEVNAME);
+	bat_cali_class = class_create(BAT_CALI_DEVNAME);
 	class_dev = (struct class_device *)device_create(bat_cali_class,
 		NULL,
 		bat_cali_devno,
@@ -3164,7 +3168,7 @@ static void mtk_gauge_netlink_handler(struct sk_buff *skb)
 {
 	mtk_battery_netlink_handler(skb);
 }
-
+static 
 int bat_create_netlink(struct platform_device *pdev)
 {
 	struct mtk_gauge *gauge;
@@ -3294,13 +3298,12 @@ static const struct of_device_id mt6357_gauge_of_match[] = {
 	{},
 };
 
-static int mt6357_gauge_remove(struct platform_device *pdev)
+static void mt6357_gauge_remove(struct platform_device *pdev)
 {
 	struct mtk_gauge *gauge = platform_get_drvdata(pdev);
 
 	if (gauge)
 		devm_kfree(&pdev->dev, gauge);
-	return 0;
 }
 
 MODULE_DEVICE_TABLE(of, mt6357_gauge_of_match);
@@ -3309,11 +3312,10 @@ static struct platform_driver mt6357_gauge_driver = {
 	.probe = mt6357_gauge_probe,
 	.remove = mt6357_gauge_remove,
 	.shutdown = mt6357_gauge_shutdown,
-	.suspend = mt6357_gauge_suspend,
-	.resume = mt6357_gauge_resume,
 	.driver = {
 		.name = "mt6357_gauge",
 		.of_match_table = mt6357_gauge_of_match,
+		.pm = &mt6357_gauge_pm_ops,
 		},
 };
 

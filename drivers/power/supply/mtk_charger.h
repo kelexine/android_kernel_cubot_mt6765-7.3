@@ -264,7 +264,7 @@ struct mtk_charger {
 
 	/* alarm timer */
 	struct alarm charger_timer;
-	struct timespec endtime;
+	struct timespec64 endtime;
 	bool is_suspend;
 	struct notifier_block pm_notifier;
 
@@ -297,7 +297,7 @@ struct mtk_charger {
 	/* sw safety timer */
 	bool enable_sw_safety_timer;
 	bool sw_safety_timer_setting;
-	struct timespec charging_begin_time;
+	struct timespec64 charging_begin_time;
 
 	/* sw jeita */
 	bool enable_sw_jeita;
@@ -342,5 +342,12 @@ extern void _wake_up_charger(struct mtk_charger *info);
 /* functions for other */
 extern int mtk_chg_enable_vbus_ovp(bool enable);
 
+
+struct regmap;
+int mtk_charger_notifier(struct mtk_charger *info, int event);
+unsigned int pmic_get_register_value(struct regmap *map,
+				     unsigned int addr,
+				     unsigned int mask,
+				     unsigned int shift);
 
 #endif /* __MTK_CHARGER_H */

@@ -408,13 +408,12 @@ err_check_hal:
 	return rc;
 }
 
-static int rtfled_remove(struct platform_device *pdev)
+static void rtfled_remove(struct platform_device *pdev)
 {
 	struct rt_fled_dev *fled_dev = platform_get_drvdata(pdev);
 
 	platform_set_drvdata(pdev, NULL);
 	flashlight_device_unregister(fled_dev->flashlight_dev);
-	return 0;
 }
 
 static struct platform_driver rt_flash_led_driver = {

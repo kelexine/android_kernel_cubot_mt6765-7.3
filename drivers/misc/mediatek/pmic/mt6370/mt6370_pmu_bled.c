@@ -594,14 +594,13 @@ out_pdata:
 	return ret;
 }
 
-static int mt6370_pmu_bled_remove(struct platform_device *pdev)
+static void mt6370_pmu_bled_remove(struct platform_device *pdev)
 {
 	struct mt6370_pmu_bled_data *bled_data = platform_get_drvdata(pdev);
 
 	platform_device_unregister(bled_data->mt_flash_dev);
 	led_classdev_unregister(&mt6370_pmu_bled_dev);
 	dev_info(bled_data->dev, "%s successfully\n", __func__);
-	return 0;
 }
 
 static const struct of_device_id mt_ofid_table[] = {

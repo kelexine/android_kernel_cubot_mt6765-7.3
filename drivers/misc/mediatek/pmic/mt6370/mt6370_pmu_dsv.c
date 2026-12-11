@@ -373,7 +373,7 @@ static inline struct regulator_dev *mt6370_dsv_regulator_register(
 		.driver_data = driver_data,
 	};
 
-	return regulator_register(desc, &config);
+	return regulator_register(dev, desc, &config);
 }
 
 static inline int mt_parse_dt(struct device *dev,
@@ -554,12 +554,11 @@ reg_dsvp_register_fail:
 	return ret;
 }
 
-static int mt6370_pmu_dsv_remove(struct platform_device *pdev)
+static void mt6370_pmu_dsv_remove(struct platform_device *pdev)
 {
 	struct mt6370_pmu_dsv_data *dsv_data = platform_get_drvdata(pdev);
 
 	dev_info(dsv_data->dev, "%s successfully\n", __func__);
-	return 0;
 }
 
 static const struct of_device_id mt_ofid_table[] = {

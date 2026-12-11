@@ -27,6 +27,7 @@
 #include <linux/wait.h>		/* For wait queue*/
 #include <net/sock.h>		/* netlink */
 #include "mtk_battery.h"
+#include "mtk_battery_daemon.h"
 #include "mtk_battery_table.h"
 #include <linux/syscalls.h>
 
@@ -1006,12 +1007,12 @@ int wakeup_fg_algo(struct mtk_battery *gm, unsigned int flow_state)
 	return wakeup_fg_algo_cmd(gm, flow_state, 0, 0);
 }
 
-bool is_recovery_mode(void)
+static bool is_recovery_mode(void)
 {
 	struct mtk_battery *gm;
 
 	gm = get_mtk_battery();
-	bm_debug("%s, bootmdoe = %d\n", gm->bootmode);
+	bm_debug("%s, bootmode = %u\n", __func__, gm->bootmode);
 
 	/* RECOVERY_BOOT */
 	if (gm->bootmode == 2)
@@ -1025,7 +1026,7 @@ bool is_kernel_power_off_charging(void)
 	struct mtk_battery *gm;
 
 	gm = get_mtk_battery();
-	bm_debug("%s, bootmdoe = %d\n", gm->bootmode);
+	bm_debug("%s, bootmode = %u\n", __func__, gm->bootmode);
 
 	/* KERNEL_POWER_OFF_CHARGING_BOOT */
 	if (gm->bootmode == 8)
@@ -1038,7 +1039,7 @@ bool is_kernel_power_off_charging(void)
 /* ============================================================ */
 /* power supply: battery */
 /* ============================================================ */
-int check_cap_level(int uisoc)
+static int check_cap_level(int uisoc)
 {
 	if (uisoc >= 100)
 		return POWER_SUPPLY_CAPACITY_LEVEL_FULL;
@@ -1219,15 +1220,14 @@ static void mtk_battery_external_power_changed(struct power_supply *psy)
 	struct battery_data *bs_data;
 	union power_supply_propval online, status;
 	union power_supply_propval prop_type;
-	int cur_chr_type;
+	int cur_chr_type = POWER_SUPPLY_TYPE_UNKNOWN;
 
 	struct power_supply *chg_psy = NULL;
 	int ret;
 
 	gm = psy->drv_data;
 	bs_data = &gm->bs_data;
-	chg_psy = devm_power_supply_get_by_phandle(&gm->gauge->pdev->dev,
-						       "charger");
+	chg_psy = power_supply_get_by_reference(dev_fwnode(&gm->gauge->pdev->dev), "charger");
 #ifdef CONFIG_CHARGER_BQ2560X
 	if (IS_ERR_OR_NULL(chg_psy)) {
 		chg_psy = power_supply_get_by_name("bq2560x");
@@ -1292,7 +1292,7 @@ static void mtk_battery_external_power_changed(struct power_supply *psy)
 	gm->chr_type = cur_chr_type;
 
 }
-void battery_service_data_init(struct mtk_battery *gm)
+static void battery_service_data_init(struct mtk_battery *gm)
 {
 	struct battery_data *bs_data;
 
@@ -1321,7 +1321,7 @@ void battery_service_data_init(struct mtk_battery *gm)
 /* ============================================================ */
 /* voltage to battery temperature */
 /* ============================================================ */
-int BattThermistorConverTemp(struct mtk_battery *gm, int Res)
+static int BattThermistorConverTemp(struct mtk_battery *gm, int Res)
 {
 	int i = 0;
 	int RES1 = 0, RES2 = 0;
@@ -1360,7 +1360,7 @@ int BattThermistorConverTemp(struct mtk_battery *gm, int Res)
 	return TBatt_Value;
 }
 
-int BattThermistorConverTempHighPrecision(struct mtk_battery *gm, int Res)
+static int BattThermistorConverTempHighPrecision(struct mtk_battery *gm, int Res)
 {
 	int i = 0;
 	int RES1 = 0, RES2 = 0;
@@ -1400,7 +1400,7 @@ int BattThermistorConverTempHighPrecision(struct mtk_battery *gm, int Res)
 	return TBatt_Value;
 }
 
-int BattVoltToTemp(struct mtk_battery *gm, int dwVolt, int volt_cali)
+static int BattVoltToTemp(struct mtk_battery *gm, int dwVolt, int volt_cali)
 {
 	long long TRes_temp;
 	long long TRes;
@@ -1465,7 +1465,7 @@ int BattVoltToTemp(struct mtk_battery *gm, int dwVolt, int volt_cali)
 	return sBaTTMP;
 }
 
-int BattVoltToTempHighPrecision(struct mtk_battery *gm, int dwVolt, int volt_cali)
+static int BattVoltToTempHighPrecision(struct mtk_battery *gm, int dwVolt, int volt_cali)
 {
 	long long TRes_temp;
 	long long TRes;
@@ -1553,8 +1553,8 @@ int force_get_tbat_internal(struct mtk_battery *gm, bool update)
 	static int pre_fg_current_state;
 	static int pre_fg_r_value;
 	static int pre_bat_temperature_val2;
-	static struct timespec pre_time;
-	struct timespec ctime, dtime;
+	static struct timespec64 pre_time;
+	struct timespec64 ctime, dtime;
 #ifdef OPLUS_FEATURE_CHG_BASIC
 	int result = 0;
 	int voltage = 0;
@@ -1647,10 +1647,10 @@ int force_get_tbat_internal(struct mtk_battery *gm, bool update)
 			pre_fg_current_state = fg_current_state;
 			pre_fg_r_value = fg_r_value;
 			pre_bat_temperature_val2 = bat_temperature_val;
-			get_monotonic_boottime(&pre_time);
+			ktime_get_boottime_ts64(&pre_time);
 		} else {
-			get_monotonic_boottime(&ctime);
-			dtime = timespec_sub(ctime, pre_time);
+			ktime_get_boottime_ts64(&ctime);
+			dtime = timespec64_sub(ctime, pre_time);
 
 			if (((dtime.tv_sec <= 20) &&
 				(abs(pre_bat_temperature_val2 -
@@ -1802,7 +1802,7 @@ int gauge_set_property(enum gauge_property gp,
 /* load .h/dtsi */
 /* ============================================================ */
 
-void fg_custom_init_from_header(struct mtk_battery *gm)
+static void fg_custom_init_from_header(struct mtk_battery *gm)
 {
 	int i, j;
 	struct fuel_gauge_custom_data *fg_cust_data;
@@ -2267,7 +2267,7 @@ static void fg_custom_parse_table(struct mtk_battery *gm,
 	}
 }
 
-void fg_custom_init_from_dts(struct platform_device *dev,
+static void fg_custom_init_from_dts(struct platform_device *dev,
 	struct mtk_battery *gm)
 {
 	struct device_node *np = dev->dev.of_node;
@@ -2933,7 +2933,7 @@ void fg_custom_init_from_dts(struct platform_device *dev,
 /* ============================================================ */
 /* power supply battery */
 /* ============================================================ */
-void battery_update_psd(struct mtk_battery *gm)
+static void battery_update_psd(struct mtk_battery *gm)
 {
 	struct battery_data *bat_data = &gm->bs_data;
 
@@ -3006,7 +3006,7 @@ bool fg_interrupt_check(struct mtk_battery *gm)
 	return true;
 }
 
-int fg_coulomb_int_h_handler(struct gauge_consumer *consumer)
+static int fg_coulomb_int_h_handler(struct gauge_consumer *consumer)
 {
 	struct mtk_battery *gm;
 	int fg_coulomb = 0;
@@ -3030,7 +3030,7 @@ int fg_coulomb_int_h_handler(struct gauge_consumer *consumer)
 	return 0;
 }
 
-int fg_coulomb_int_l_handler(struct gauge_consumer *consumer)
+static int fg_coulomb_int_l_handler(struct gauge_consumer *consumer)
 {
 	struct mtk_battery *gm;
 	int fg_coulomb = 0;
@@ -3055,7 +3055,7 @@ int fg_coulomb_int_l_handler(struct gauge_consumer *consumer)
 	return 0;
 }
 
-int fg_bat_int2_h_handler(struct gauge_consumer *consumer)
+static int fg_bat_int2_h_handler(struct gauge_consumer *consumer)
 {
 	struct mtk_battery *gm;
 	int fg_coulomb = 0;
@@ -3070,7 +3070,7 @@ int fg_bat_int2_h_handler(struct gauge_consumer *consumer)
 	return 0;
 }
 
-int fg_bat_int2_l_handler(struct gauge_consumer *consumer)
+static int fg_bat_int2_l_handler(struct gauge_consumer *consumer)
 {
 	struct mtk_battery *gm;
 	int fg_coulomb = 0;
@@ -3201,7 +3201,7 @@ static int uisoc_set(struct mtk_battery *gm,
 {
 	int daemon_ui_soc;
 	int old_uisoc;
-	struct timespec now_time, diff;
+	struct timespec64 now_time, diff;
 	struct mtk_battery_algo *algo;
 	struct fuel_gauge_table_custom_data *ptable;
 	struct fuel_gauge_custom_data *pdata;
@@ -3228,13 +3228,13 @@ static int uisoc_set(struct mtk_battery *gm,
 
 	/* when UISOC changes, check the diff time for smooth */
 	if (old_uisoc != gm->ui_soc) {
-		get_monotonic_boottime(&now_time);
-		diff = timespec_sub(now_time, gm->uisoc_oldtime);
+		ktime_get_boottime_ts64(&now_time);
+		diff = timespec64_sub(now_time, gm->uisoc_oldtime);
 
-		bm_debug("[%s] FG_DAEMON_CMD_SET_KERNEL_UISOC = %d %d GM3:%d old:%d diff=%ld\n",
+		bm_debug("[%s] FG_DAEMON_CMD_SET_KERNEL_UISOC = %d %d GM3:%d old:%d diff=%lld\n",
 			__func__,
 			daemon_ui_soc, gm->ui_soc,
-			gm->disableGM30, old_uisoc, diff.tv_sec);
+			gm->disableGM30, old_uisoc, (long long)diff.tv_sec);
 		gm->uisoc_oldtime = now_time;
 
 		gm->bs_data.bat_capacity = gm->ui_soc;
@@ -3310,7 +3310,7 @@ static int reset_set(struct mtk_battery *gm,
 	gauge_coulomb_before_reset(gm);
 	gauge_set_property(GAUGE_PROP_RESET, 0);
 	gauge_coulomb_after_reset(gm);
-	get_monotonic_boottime(&gm->sw_iavg_time);
+	ktime_get_boottime_ts64(&gm->sw_iavg_time);
 	gm->sw_iavg_car = gauge_get_int_property(GAUGE_PROP_COULOMB);
 	gm->bat_cycle_car = 0;
 
@@ -3485,7 +3485,7 @@ static void battery_sysfs_init_attrs(void)
 }
 
 #ifndef OPLUS_FEATURE_CHG_BASIC
-int battery_sysfs_create_group(struct power_supply *psy)
+static int battery_sysfs_create_group(struct power_supply *psy)
 {
 	battery_sysfs_init_attrs();
 
@@ -3508,7 +3508,7 @@ static int battery_sysfs_create_group(struct device *dev)
 void fg_nafg_monitor(struct mtk_battery *gm)
 {
 	int nafg_cnt = 0;
-	struct timespec now_time, dtime;
+	struct timespec64 now_time, dtime;
 
 	if (gm->disableGM30 || gm->cmd_disable_nafg || gm->ntc_disable_nafg)
 		return;
@@ -3522,10 +3522,10 @@ void fg_nafg_monitor(struct mtk_battery *gm)
 
 	if (gm->last_nafg_cnt != nafg_cnt) {
 		gm->last_nafg_cnt = nafg_cnt;
-		get_monotonic_boottime(&gm->last_nafg_update_time);
+		ktime_get_boottime_ts64(&gm->last_nafg_update_time);
 	} else {
-		get_monotonic_boottime(&now_time);
-		dtime = timespec_sub(now_time, gm->last_nafg_update_time);
+		ktime_get_boottime_ts64(&now_time);
+		dtime = timespec64_sub(now_time, gm->last_nafg_update_time);
 		if (dtime.tv_sec >= 600) {
 			gm->is_nafg_broken = true;
 			wakeup_fg_algo_cmd(
@@ -3555,7 +3555,7 @@ void fg_nafg_monitor(struct mtk_battery *gm)
 /* ============================================================ */
 /* periodic timer */
 /* ============================================================ */
-void fg_drv_update_hw_status(struct mtk_battery *gm)
+static void fg_drv_update_hw_status(struct mtk_battery *gm)
 {
 	ktime_t ktime;
 
@@ -3588,7 +3588,7 @@ void fg_drv_update_hw_status(struct mtk_battery *gm)
 	hrtimer_start(&gm->fg_hrtimer, ktime, HRTIMER_MODE_REL);
 }
 
-int battery_update_routine(void *arg)
+static int battery_update_routine(void *arg)
 {
 	struct mtk_battery *gm = (struct mtk_battery *)arg;
 
@@ -3603,14 +3603,14 @@ int battery_update_routine(void *arg)
 	}
 }
 
-void fg_update_routine_wakeup(struct mtk_battery *gm)
+static void fg_update_routine_wakeup(struct mtk_battery *gm)
 {
 	bm_err("%s\n", __func__);
 	gm->fg_update_flag = 1;
 	wake_up(&gm->wait_que);
 }
 
-enum hrtimer_restart fg_drv_thread_hrtimer_func(struct hrtimer *timer)
+static enum hrtimer_restart fg_drv_thread_hrtimer_func(struct hrtimer *timer)
 {
 	struct mtk_battery *gm;
 
@@ -3621,13 +3621,13 @@ enum hrtimer_restart fg_drv_thread_hrtimer_func(struct hrtimer *timer)
 	return HRTIMER_NORESTART;
 }
 
-void fg_drv_thread_hrtimer_init(struct mtk_battery *gm)
+static void fg_drv_thread_hrtimer_init(struct mtk_battery *gm)
 {
 	ktime_t ktime;
 
 	ktime = ktime_set(10, 0);
-	hrtimer_init(&gm->fg_hrtimer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	gm->fg_hrtimer.function = fg_drv_thread_hrtimer_func;
+	hrtimer_setup(&gm->fg_hrtimer, fg_drv_thread_hrtimer_func,
+		      CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	hrtimer_start(&gm->fg_hrtimer, ktime, HRTIMER_MODE_REL);
 }
 
@@ -3644,7 +3644,7 @@ static void tracking_timer_work_handler(struct work_struct *data)
 	wakeup_fg_algo(gm, FG_INTR_FG_TIME);
 }
 
-static enum alarmtimer_restart tracking_timer_callback(
+static void tracking_timer_callback(
 	struct alarm *alarm, ktime_t now)
 {
 	struct mtk_battery *gm;
@@ -3653,7 +3653,6 @@ static enum alarmtimer_restart tracking_timer_callback(
 		struct mtk_battery, tracking_timer);
 	bm_debug("[%s]\n", __func__);
 	schedule_work(&gm->tracking_timer_work);
-	return ALARMTIMER_NORESTART;
 }
 
 static void one_percent_timer_work_handler(struct work_struct *data)
@@ -3666,7 +3665,7 @@ static void one_percent_timer_work_handler(struct work_struct *data)
 	wakeup_fg_algo_cmd(gm, FG_INTR_FG_TIME, 0, 1);
 }
 
-static enum alarmtimer_restart one_percent_timer_callback(
+static void one_percent_timer_callback(
 	struct alarm *alarm, ktime_t now)
 {
 	struct mtk_battery *gm;
@@ -3675,7 +3674,6 @@ static enum alarmtimer_restart one_percent_timer_callback(
 		struct mtk_battery, one_percent_timer);
 	bm_debug("[%s]\n", __func__);
 	schedule_work(&gm->one_percent_timer_work);
-	return ALARMTIMER_NORESTART;
 }
 
 static void sw_uisoc_timer_work_handler(struct work_struct *data)
@@ -3692,7 +3690,7 @@ static void sw_uisoc_timer_work_handler(struct work_struct *data)
 		wakeup_fg_algo(gm, FG_INTR_BAT_INT2_LT);
 }
 
-static enum alarmtimer_restart sw_uisoc_timer_callback(
+static void sw_uisoc_timer_callback(
 	struct alarm *alarm, ktime_t now)
 {
 	struct mtk_battery *gm;
@@ -3701,7 +3699,6 @@ static enum alarmtimer_restart sw_uisoc_timer_callback(
 		struct mtk_battery, sw_uisoc_timer);
 	bm_debug("[%s]\n", __func__);
 	schedule_work(&gm->sw_uisoc_timer_work);
-	return ALARMTIMER_NORESTART;
 }
 
 /* ============================================================ */
@@ -3869,7 +3866,7 @@ int set_shutdown_cond(struct mtk_battery *gm, int shutdown_cond)
 				if (now_is_charging != 1) {
 					sds->is_soc_zero_percent =
 						true;
-					get_monotonic_boottime(
+					ktime_get_boottime_ts64(
 						&sdc->pre_time[
 						SOC_ZERO_PERCENT]);
 					bm_debug("[%s]soc_zero_percent shutdown\n",
@@ -3887,7 +3884,7 @@ int set_shutdown_cond(struct mtk_battery *gm, int shutdown_cond)
 				if (now_is_charging != 1) {
 					sds->is_uisoc_one_percent =
 						true;
-					get_monotonic_boottime(
+					ktime_get_boottime_ts64(
 					&sdc->pre_time[UISOC_ONE_PERCENT]);
 					bm_debug("[%s]uisoc 1 percent shutdown\n",
 						__func__);
@@ -3920,7 +3917,7 @@ int set_shutdown_cond(struct mtk_battery *gm, int shutdown_cond)
 		if (sdc->shutdown_status.is_dlpt_shutdown != true) {
 			mutex_lock(&sdc->lock);
 			sdc->shutdown_status.is_dlpt_shutdown = true;
-			get_monotonic_boottime(&sdc->pre_time[DLPT_SHUTDOWN]);
+			ktime_get_boottime_ts64(&sdc->pre_time[DLPT_SHUTDOWN]);
 			wakeup_fg_algo(gm, FG_INTR_DLPT_SD);
 			mutex_unlock(&sdc->lock);
 		}
@@ -3935,7 +3932,7 @@ int set_shutdown_cond(struct mtk_battery *gm, int shutdown_cond)
 	return 0;
 }
 
-int next_waketime(int polling)
+static int next_waketime(int polling)
 {
 	if (polling <= 0)
 		return 0;
@@ -3945,7 +3942,7 @@ int next_waketime(int polling)
 
 static int shutdown_event_handler(struct mtk_battery *gm)
 {
-	struct timespec now, duraction;
+	struct timespec64 now, duraction;
 	int polling = 0;
 	static int ui_zero_time_flag;
 	static int down_to_low_bat;
@@ -3961,7 +3958,7 @@ static int shutdown_event_handler(struct mtk_battery *gm)
 	duraction.tv_sec = 0;
 	duraction.tv_nsec = 0;
 
-	get_monotonic_boottime(&now);
+	ktime_get_boottime_ts64(&now);
 
 	bm_debug("%s:soc_zero:%d,ui 1percent:%d,dlpt_shut:%d,under_shutdown_volt:%d\n",
 		__func__,
@@ -3972,7 +3969,7 @@ static int shutdown_event_handler(struct mtk_battery *gm)
 
 	if (sdd->shutdown_status.is_soc_zero_percent) {
 		if (current_ui_soc == 0) {
-			duraction = timespec_sub(
+			duraction = timespec64_sub(
 				now, sdd->pre_time[SOC_ZERO_PERCENT]);
 			polling++;
 			if (duraction.tv_sec >= SHUTDOWN_TIME) {
@@ -3994,7 +3991,7 @@ static int shutdown_event_handler(struct mtk_battery *gm)
 
 		if (current_ui_soc == 0) {
 			duraction =
-				timespec_sub(
+				timespec64_sub(
 				now, sdd->pre_time[UISOC_ONE_PERCENT]);
 			if (duraction.tv_sec >= SHUTDOWN_TIME) {
 				bm_debug("uisoc one percent shutdown\n");
@@ -4014,7 +4011,7 @@ static int shutdown_event_handler(struct mtk_battery *gm)
 	}
 
 	if (sdd->shutdown_status.is_dlpt_shutdown) {
-		duraction = timespec_sub(now, sdd->pre_time[DLPT_SHUTDOWN]);
+		duraction = timespec64_sub(now, sdd->pre_time[DLPT_SHUTDOWN]);
 		polling++;
 		if (duraction.tv_sec >= SHUTDOWN_TIME) {
 			bm_debug("dlpt shutdown count, %d\n",
@@ -4075,13 +4072,13 @@ static int shutdown_event_handler(struct mtk_battery *gm)
 			}
 
 			if ((current_ui_soc == 0) && (ui_zero_time_flag == 0)) {
-				get_monotonic_boottime(
+				ktime_get_boottime_ts64(
 					&sdd->pre_time[LOW_BAT_VOLT]);
 				ui_zero_time_flag = 1;
 			}
 
 			if (current_ui_soc == 0) {
-				duraction = timespec_sub(
+				duraction = timespec64_sub(
 					now, sdd->pre_time[LOW_BAT_VOLT]);
 				if (duraction.tv_sec >= SHUTDOWN_TIME) {
 					bm_debug("low bat shutdown, over %d second\n",
@@ -4124,7 +4121,7 @@ static int shutdown_event_handler(struct mtk_battery *gm)
 
 }
 
-static enum alarmtimer_restart power_misc_kthread_fgtimer_func(
+static void power_misc_kthread_fgtimer_func(
 	struct alarm *alarm, ktime_t now)
 {
 	struct shutdown_controller *info =
@@ -4132,26 +4129,25 @@ static enum alarmtimer_restart power_misc_kthread_fgtimer_func(
 			alarm, struct shutdown_controller, kthread_fgtimer);
 
 	wake_up_power_misc(info);
-	return ALARMTIMER_NORESTART;
 }
 
 static void power_misc_handler(void *arg)
 {
 	struct mtk_battery *gm = arg;
 	struct shutdown_controller *sdd = &gm->sdc;
-	struct timespec time, time_now, end_time;
+	struct timespec64 time, time_now, end_time;
 	ktime_t ktime;
 	int secs = 0;
 
 	secs = shutdown_event_handler(gm);
 	if (secs != 0 && gm->disableGM30 == false) {
-		get_monotonic_boottime(&time_now);
+		ktime_get_boottime_ts64(&time_now);
 		time.tv_sec = secs;
 		time.tv_nsec = 0;
-		end_time = timespec_add(time_now, time);
+		end_time = timespec64_add(time_now, time);
 		ktime = ktime_set(end_time.tv_sec, end_time.tv_nsec);
 
-		alarm_start(&sdd->kthread_fgtimer, ktime);
+		alarm_start_timer(&sdd->kthread_fgtimer, ktime, false);
 		bm_debug("%s:set new alarm timer:%ds\n",
 			__func__, secs);
 	}
@@ -4210,7 +4206,7 @@ static int mtk_power_misc_psy_event(
 }
 #endif /*OPLUS_FEATURE_CHG_BASIC*/
 
-void mtk_power_misc_init(struct mtk_battery *gm)
+static void mtk_power_misc_init(struct mtk_battery *gm)
 {
 	mutex_init(&gm->sdc.lock);
 	alarm_init(&gm->sdc.kthread_fgtimer, ALARM_BOOTTIME,
@@ -4258,7 +4254,7 @@ int battery_psy_init(struct platform_device *pdev)
 	return 0;
 }
 
-void fg_check_bootmode(struct device *dev,
+static void fg_check_bootmode(struct device *dev,
 	struct mtk_battery *gm)
 {
 	struct device_node *boot_node = NULL;
@@ -4282,7 +4278,7 @@ void fg_check_bootmode(struct device *dev,
 	}
 }
 
-void fg_check_lk_swocv(struct device *dev,
+static void fg_check_lk_swocv(struct device *dev,
 	struct mtk_battery *gm)
 {
 	struct device_node *boot_node = NULL;
@@ -4300,8 +4296,9 @@ void fg_check_lk_swocv(struct device *dev,
 		if (prop == NULL) {
 			bm_err("fg_swocv_v prop == NULL, len=%d\n", len);
 		} else {
-			snprintf(temp, (len + 1), "%s", prop);
-			kstrtoint(temp, 10, &gm->ptim_lk_v);
+			snprintf(temp, min_t(size_t, len + 1, sizeof(temp)), "%s", (const char *)prop);
+			if (kstrtoint(temp, 10, &gm->ptim_lk_v) < 0)
+				bm_err("parse fg_swocv_v failed\n");
 			bm_err("temp %s gm->ptim_lk_v=%d\n",
 				temp, gm->ptim_lk_v);
 		}
@@ -4312,8 +4309,9 @@ void fg_check_lk_swocv(struct device *dev,
 		if (prop == NULL) {
 			bm_err("fg_swocv_i prop == NULL, len=%d\n", len);
 		} else {
-			snprintf(temp, (len + 1), "%s", prop);
-			kstrtoint(temp, 10, &gm->ptim_lk_i);
+			snprintf(temp, min_t(size_t, len + 1, sizeof(temp)), "%s", (const char *)prop);
+			if (kstrtoint(temp, 10, &gm->ptim_lk_i) < 0)
+				bm_err("parse fg_swocv_i failed\n");
 			bm_err("temp %s gm->ptim_lk_i=%d\n",
 				temp, gm->ptim_lk_i);
 		}
@@ -4323,8 +4321,9 @@ void fg_check_lk_swocv(struct device *dev,
 		if (prop == NULL) {
 			bm_err("shutdown_time prop == NULL, len=%d\n", len);
 		} else {
-			snprintf(temp, (len + 1), "%s", prop);
-			kstrtoint(temp, 10, &gm->pl_shutdown_time);
+			snprintf(temp, min_t(size_t, len + 1, sizeof(temp)), "%s", (const char *)prop);
+			if (kstrtoint(temp, 10, &gm->pl_shutdown_time) < 0)
+				bm_err("parse shutdown_time failed\n");
 			bm_err("temp %s gm->pl_shutdown_time=%d\n",
 				temp, gm->pl_shutdown_time);
 		}
@@ -4438,7 +4437,7 @@ int battery_init(struct platform_device *pdev)
 	if (ret)
 		bm_notice("adc_cali Error: cdev_add\n");
 	adc_cali_major = MAJOR(adc_cali_devno);
-	adc_cali_class = class_create(THIS_MODULE, ADC_CALI_DEVNAME);
+	adc_cali_class = class_create(ADC_CALI_DEVNAME);
 	class_dev = (struct class_device *)device_create(adc_cali_class,
 							 NULL,
 					adc_cali_devno,

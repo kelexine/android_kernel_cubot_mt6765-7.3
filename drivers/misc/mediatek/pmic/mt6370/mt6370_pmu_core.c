@@ -225,12 +225,11 @@ out_pdata:
 	return ret;
 }
 
-static int mt6370_pmu_core_remove(struct platform_device *pdev)
+static void mt6370_pmu_core_remove(struct platform_device *pdev)
 {
 	struct mt6370_pmu_core_data *core_data = platform_get_drvdata(pdev);
 
 	dev_info(core_data->dev, "%s successfully\n", __func__);
-	return 0;
 }
 
 static void mt6370_pmu_core_shutdown(struct platform_device *pdev)

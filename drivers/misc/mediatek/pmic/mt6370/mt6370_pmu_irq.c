@@ -363,10 +363,10 @@ int mt6370_pmu_irq_register(struct mt6370_pmu_chip *chip)
 		dev_err(chip->dev, "%s: irq mapping fail\n", __func__);
 		goto out_pmu_irq;
 	}
-	chip->irq_domain = irq_domain_add_linear(chip->dev->of_node,
-						 MT6370_PMU_IRQ_EVT_MAX,
-						 &mt6370_pmu_irq_domain_ops,
-						 chip);
+	chip->irq_domain = irq_domain_create_linear(of_fwnode_handle(chip->dev->of_node),
+						    MT6370_PMU_IRQ_EVT_MAX,
+						    &mt6370_pmu_irq_domain_ops,
+						    chip);
 	if (!chip->irq_domain) {
 		dev_err(chip->dev, "irq domain register fail\n");
 		ret = -EINVAL;

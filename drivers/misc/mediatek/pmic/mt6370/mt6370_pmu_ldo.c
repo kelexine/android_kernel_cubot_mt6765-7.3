@@ -185,7 +185,7 @@ static inline struct regulator_dev *mt6370_ldo_regulator_register(
 		.init_data = init_data,
 		.driver_data = driver_data,
 	};
-	return regulator_register(desc, &config);
+	return regulator_register(dev, desc, &config);
 }
 
 static inline int mt_parse_dt(struct device *dev,
@@ -298,12 +298,11 @@ probe_err:
 	return ret;
 }
 
-static int mt6370_pmu_ldo_remove(struct platform_device *pdev)
+static void mt6370_pmu_ldo_remove(struct platform_device *pdev)
 {
 	struct mt6370_pmu_ldo_data *ldo_data = platform_get_drvdata(pdev);
 
 	dev_info(ldo_data->dev, "%s successfully\n", __func__);
-	return 0;
 }
 
 static const struct of_device_id mt_ofid_table[] = {

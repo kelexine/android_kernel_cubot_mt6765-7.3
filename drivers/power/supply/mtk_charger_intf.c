@@ -68,8 +68,7 @@ int get_uisoc(struct mtk_charger *info)
 	struct power_supply *bat_psy = NULL;
 	int ret;
 
-	bat_psy = devm_power_supply_get_by_phandle(&info->pdev->dev,
-						       "gauge");
+	bat_psy = power_supply_get_by_reference(dev_fwnode(&info->pdev->dev), "gauge");
 	if (bat_psy == NULL || IS_ERR(bat_psy)) {
 		chr_err("%s Couldn't get bat_psy\n", __func__);
 		ret = 50;
@@ -90,8 +89,7 @@ int get_battery_voltage(struct mtk_charger *info)
 	struct power_supply *bat_psy = NULL;
 	int ret;
 
-	bat_psy = devm_power_supply_get_by_phandle(&info->pdev->dev,
-						       "gauge");
+	bat_psy = power_supply_get_by_reference(dev_fwnode(&info->pdev->dev), "gauge");
 	if (bat_psy == NULL || IS_ERR(bat_psy)) {
 		chr_err("%s Couldn't get bat_psy\n", __func__);
 		ret = 3999;
@@ -112,8 +110,7 @@ int get_battery_temperature(struct mtk_charger *info)
 	struct power_supply *bat_psy = NULL;
 	int ret;
 
-	bat_psy = devm_power_supply_get_by_phandle(&info->pdev->dev,
-						       "gauge");
+	bat_psy = power_supply_get_by_reference(dev_fwnode(&info->pdev->dev), "gauge");
 	if (bat_psy == NULL || IS_ERR(bat_psy)) {
 		chr_err("%s Couldn't get bat_psy\n", __func__);
 		ret = 27;
@@ -134,8 +131,7 @@ int get_battery_current(struct mtk_charger *info)
 	struct power_supply *bat_psy = NULL;
 	int ret;
 
-	bat_psy = devm_power_supply_get_by_phandle(&info->pdev->dev,
-						       "gauge");
+	bat_psy = power_supply_get_by_reference(dev_fwnode(&info->pdev->dev), "gauge");
 	if (bat_psy == NULL || IS_ERR(bat_psy)) {
 		chr_err("%s Couldn't get bat_psy\n", __func__);
 		ret = 0;
@@ -211,8 +207,7 @@ bool is_battery_exist(struct mtk_charger *info)
 	struct power_supply *bat_psy = NULL;
 	int ret;
 
-	bat_psy = devm_power_supply_get_by_phandle(&info->pdev->dev,
-						       "gauge");
+	bat_psy = power_supply_get_by_reference(dev_fwnode(&info->pdev->dev), "gauge");
 	if (bat_psy == NULL || IS_ERR(bat_psy)) {
 		chr_err("%s Couldn't get bat_psy\n", __func__);
 		ret = 1;
@@ -234,8 +229,7 @@ bool is_charger_exist(struct mtk_charger *info)
 	int ret;
 
 	if (chg_psy == NULL)
-		chg_psy = devm_power_supply_get_by_phandle(&info->pdev->dev,
-						       "charger");
+		chg_psy = power_supply_get_by_reference(dev_fwnode(&info->pdev->dev), "charger");
 #ifdef CONFIG_CHARGER_BQ2560X
 	if (chg_psy == NULL || IS_ERR(chg_psy)) {
 		chg_psy = power_supply_get_by_name("bq2560x");
@@ -263,8 +257,7 @@ int get_charger_type(struct mtk_charger *info)
 	int ret;
 
 	if (chg_psy == NULL)
-		chg_psy = devm_power_supply_get_by_phandle(&info->pdev->dev,
-						       "charger");
+		chg_psy = power_supply_get_by_reference(dev_fwnode(&info->pdev->dev), "charger");
 #ifdef CONFIG_CHARGER_BQ2560X
 	if (chg_psy == NULL || IS_ERR(chg_psy)) {
 		chg_psy = power_supply_get_by_name("bq2560x");

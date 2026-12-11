@@ -73,8 +73,8 @@ struct pcharger_data {
 	unsigned int cc_charging_time;
 	unsigned int topoff_charging_time;
 	unsigned int full_charging_time;
-	struct timespec topoff_begin_time;
-	struct timespec charging_begin_time;
+	struct timespec64 topoff_begin_time;
+	struct timespec64 charging_begin_time;
 
 	int recharge_offset; /* uv */
 	int topoff_voltage; /* uv */
@@ -270,7 +270,7 @@ static void linear_chg_turn_on_charging(struct mtk_charger *info)
 
 static int mtk_linear_chr_cc(struct mtk_charger *info)
 {
-	struct timespec time_now, charging_time;
+	struct timespec64 time_now, charging_time;
 	u32 vbat;
 	struct pcharger_data *algo_data;
 
@@ -281,8 +281,8 @@ static int mtk_linear_chr_cc(struct mtk_charger *info)
 		algo_data->topoff_charging_time,
 		algo_data->full_charging_time);
 
-	get_monotonic_boottime(&time_now);
-	charging_time = timespec_sub(time_now, algo_data->charging_begin_time);
+	ktime_get_boottime_ts64(&time_now);
+	charging_time = timespec64_sub(time_now, algo_data->charging_begin_time);
 
 	algo_data->cc_charging_time = charging_time.tv_sec;
 	algo_data->topoff_charging_time = 0;
@@ -295,7 +295,7 @@ static int mtk_linear_chr_cc(struct mtk_charger *info)
 	vbat = get_battery_voltage(info) * 1000; /* uV */
 	if (vbat > algo_data->topoff_voltage) {
 		algo_data->state = CHR_TOPOFF;
-		get_monotonic_boottime(&algo_data->topoff_begin_time);
+		ktime_get_boottime_ts64(&algo_data->topoff_begin_time);
 		pr_notice("%s: enter TOPOFF mode on vbat = %d uV\n",
 			__func__, vbat);
 	}
@@ -328,7 +328,7 @@ static bool charging_full_check(struct mtk_charger *info)
 static int mtk_linear_chr_topoff(struct mtk_charger *info)
 {
 	struct pcharger_data *algo_data = info->algo.algo_data;
-	struct timespec time_now, charging_time, topoff_time;
+	struct timespec64 time_now, charging_time, topoff_time;
 
 
 	pr_notice("%s time:%d %d %d %d\n", __func__,
@@ -336,9 +336,9 @@ static int mtk_linear_chr_topoff(struct mtk_charger *info)
 		algo_data->cc_charging_time,
 		algo_data->topoff_charging_time,
 		algo_data->full_charging_time);
-	get_monotonic_boottime(&time_now);
-	charging_time = timespec_sub(time_now, algo_data->charging_begin_time);
-	topoff_time = timespec_sub(time_now, algo_data->topoff_begin_time);
+	ktime_get_boottime_ts64(&time_now);
+	charging_time = timespec64_sub(time_now, algo_data->charging_begin_time);
+	topoff_time = timespec64_sub(time_now, algo_data->topoff_begin_time);
 
 	algo_data->cc_charging_time = 0;
 	algo_data->topoff_charging_time = topoff_time.tv_sec;
@@ -392,7 +392,7 @@ static int mtk_linear_chr_full(struct mtk_charger *info)
 
 	if (is_recharging) {
 		algo_data->state = CHR_CC;
-		get_monotonic_boottime(&algo_data->charging_begin_time);
+		ktime_get_boottime_ts64(&algo_data->charging_begin_time);
 		pr_notice("battery recharging on vbat = %d uV\n", vbat);
 		info->polling_interval = CHARGING_INTERVAL;
 	}
@@ -427,7 +427,7 @@ static int mtk_linear_chr_err(struct mtk_charger *info)
 			(info->sw_jeita.sm != TEMP_ABOVE_T4)) {
 			info->sw_jeita.error_recovery_flag = true;
 			algo_data->state = CHR_CC;
-			get_monotonic_boottime(&algo_data->charging_begin_time);
+			ktime_get_boottime_ts64(&algo_data->charging_begin_time);
 		}
 	}
 
@@ -523,7 +523,7 @@ static int mtk_linear_charging_do_charging(struct mtk_charger *info,
 	if (en) {
 		algo_data->disable_charging = false;
 		algo_data->state = CHR_CC;
-		get_monotonic_boottime(&algo_data->charging_begin_time);
+		ktime_get_boottime_ts64(&algo_data->charging_begin_time);
 
 	} else {
 		algo_data->disable_charging = true;

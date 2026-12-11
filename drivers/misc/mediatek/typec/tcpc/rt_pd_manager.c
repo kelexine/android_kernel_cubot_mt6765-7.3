@@ -48,6 +48,7 @@ enum {
 	SINK_TYPE_REQUEST,
 };
 
+void usb_dpdm_pulldown(bool enable);
 void __attribute__((weak)) usb_dpdm_pulldown(bool enable)
 {
 	pr_notice("%s is not defined\n", __func__);

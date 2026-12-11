@@ -721,7 +721,7 @@ static int tcpm_put_tcp_dpm_event_bk(
 	uint32_t tout_ms, uint8_t *data, uint8_t size);
 #endif	/* CONFIG_USB_PD_BLOCK_TCPM */
 
-int tcpm_put_tcp_dpm_event_cb(struct tcpc_device *tcpc,
+static int tcpm_put_tcp_dpm_event_cb(struct tcpc_device *tcpc,
 	struct tcp_dpm_event *event,
 	const struct tcp_dpm_event_cb_data *cb_data)
 {
@@ -912,7 +912,7 @@ int tcpm_dpm_pd_get_status(struct tcpc_device *tcpc,
 		(uint8_t *) status, PD_SDB_SIZE);
 }
 
-int tcpm_dpm_pd_get_pps_status_raw(struct tcpc_device *tcpc,
+static int tcpm_dpm_pd_get_pps_status_raw(struct tcpc_device *tcpc,
 	const struct tcp_dpm_event_cb_data *cb_data,
 	struct pd_pps_status_raw *pps_status)
 {
@@ -1291,7 +1291,7 @@ int tcpm_dpm_send_custom_vdm(
 #endif	/* CONFIG_USB_PD_CUSTOM_VDM */
 
 #ifdef CONFIG_USB_PD_TCPM_CB_2ND
-void tcpm_replace_curr_tcp_event(
+static void tcpm_replace_curr_tcp_event(
 	struct pd_port *pd_port, struct tcp_dpm_event *event)
 {
 	int reason = TCP_DPM_RET_DENIED_UNKNOWN;
@@ -1863,7 +1863,7 @@ static inline void tcpm_dpm_bk_copy_data(struct pd_port *pd_port)
 }
 #endif	/* CONFIG_USB_PD_TCPM_CB_2ND */
 
-int tcpm_dpm_bk_event_cb(
+static int tcpm_dpm_bk_event_cb(
 	struct tcpc_device *tcpc, int ret, struct tcp_dpm_event *event)
 {
 	struct pd_port *pd_port = &tcpc->pd_port;
@@ -1910,7 +1910,7 @@ static inline int __tcpm_dpm_wait_bk_event(
 	return ret;
 }
 
-int tcpm_dpm_wait_bk_event(struct pd_port *pd_port, uint32_t tout_ms)
+static int tcpm_dpm_wait_bk_event(struct pd_port *pd_port, uint32_t tout_ms)
 {
 	int ret = __tcpm_dpm_wait_bk_event(pd_port, tout_ms);
 

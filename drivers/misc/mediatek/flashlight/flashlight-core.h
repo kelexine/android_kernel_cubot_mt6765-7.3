@@ -145,5 +145,7 @@ int flashlight_verify_part_index(int part_index);
 int flashlight_verify_index(int type_index, int ct_index, int part_index);
 
 
+ssize_t strobe_VDIrq(void);
+
 #endif /* _FLASHLIGHT_CORE_H */
 

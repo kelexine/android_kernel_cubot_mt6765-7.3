@@ -2261,7 +2261,7 @@ out_pdata:
 	return ret;
 }
 
-static int mt6370_pmu_rgbled_remove(struct platform_device *pdev)
+static void mt6370_pmu_rgbled_remove(struct platform_device *pdev)
 {
 	struct mt6370_pmu_rgbled_data *rgbled_data = platform_get_drvdata(pdev);
 	u8 chip_vid = rgbled_data->chip->chip_vid;
@@ -2275,11 +2275,10 @@ static int mt6370_pmu_rgbled_remove(struct platform_device *pdev)
 	for (i = 0; i < ARRAY_SIZE(mt6370_led_classdev2) && new; i++)
 		led_classdev_unregister(&mt6370_led_classdev2[i].led_dev);
 	for (i = 0; i < ARRAY_SIZE(mt6370_pmu_led_trigger) && !new; i++)
-		led_trigger_register(&mt6370_pmu_led_trigger[i]);
+		led_trigger_unregister(&mt6370_pmu_led_trigger[i]);
 	for (i = 0; i < ARRAY_SIZE(mt6370_pmu_led_trigger2) && new; i++)
-		led_trigger_register(&mt6370_pmu_led_trigger2[i]);
+		led_trigger_unregister(&mt6370_pmu_led_trigger2[i]);
 	dev_info(rgbled_data->dev, "%s successfully\n", __func__);
-	return 0;
 }
 
 static const struct of_device_id mt_ofid_table[] = {

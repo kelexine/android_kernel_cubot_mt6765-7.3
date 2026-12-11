@@ -489,7 +489,7 @@ int pd_hal_get_charging_current(struct chg_alg_device *alg,
 		charger_dev_get_charging_current(hal->chg1_dev, ua);
 	else if (chgidx == CHG2 && hal->chg2_dev != NULL)
 		charger_dev_get_charging_current(hal->chg2_dev, ua);
-	pr_notice("%s idx:%d %d\n", __func__, chgidx, ua);
+	pr_notice("%s idx:%d %u\n", __func__, chgidx, *ua);
 
 	return 0;
 }
@@ -612,8 +612,7 @@ int pd_hal_get_uisoc(struct chg_alg_device *alg)
 		return -EINVAL;
 
 	pd = dev_get_drvdata(&alg->dev);
-	bat_psy = devm_power_supply_get_by_phandle(&pd->pdev->dev,
-						       "gauge");
+	bat_psy = power_supply_get_by_reference(dev_fwnode(&pd->pdev->dev), "gauge");
 	if (IS_ERR_OR_NULL(bat_psy)) {
 		pr_notice("%s Couldn't get bat_psy\n", __func__);
 		ret = 50;

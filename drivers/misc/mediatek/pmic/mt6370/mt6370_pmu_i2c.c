@@ -255,8 +255,7 @@ static int mt6370_pmu_resume(struct device *dev)
 static SIMPLE_DEV_PM_OPS(mt6370_pmu_pm_ops, mt6370_pmu_suspend,
 	mt6370_pmu_resume);
 
-static int mt6370_pmu_probe(struct i2c_client *i2c,
-			    const struct i2c_device_id *id)
+static int mt6370_pmu_probe(struct i2c_client *i2c)
 {
 	struct mt6370_pmu_chip *chip;
 	struct mt6370_pmu_platform_data *pdata = dev_get_platdata(&i2c->dev);
@@ -321,7 +320,7 @@ out_regmap:
 	return ret;
 }
 
-static int mt6370_pmu_remove(struct i2c_client *i2c)
+static void mt6370_pmu_remove(struct i2c_client *i2c)
 {
 	struct mt6370_pmu_chip *chip = i2c_get_clientdata(i2c);
 
@@ -331,7 +330,6 @@ static int mt6370_pmu_remove(struct i2c_client *i2c)
 	mt6370_pmu_regmap_unregister(chip);
 	pm_runtime_set_suspended(&i2c->dev);
 	dev_info(chip->dev, "%s successfully\n", __func__);
-	return 0;
 }
 
 static const struct i2c_device_id mt6370_pmu_id_table[] = {

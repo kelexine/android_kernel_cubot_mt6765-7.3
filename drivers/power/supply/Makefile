@@ -135,3 +135,17 @@ obj-$(CONFIG_CHARGER_QCOM_SMB2)	+= qcom_smbx.o
 obj-$(CONFIG_FUEL_GAUGE_MM8013)	+= mm8013.o
 obj-$(CONFIG_MACSMC_POWER)	+= macsmc-power.o
 obj-$(CONFIG_CHARGER_MAX77759)	+= max77759_charger.o
+
+subdir-ccflags-$(CONFIG_MTK_CHARGER) += \
+	-I$(srctree)/drivers/misc/mediatek/include \
+	-I$(srctree)/drivers/misc/mediatek/power_throttling \
+	-I$(srctree)/drivers/misc/mediatek/typec/tcpc/inc
+
+obj-$(CONFIG_BATTERY_MT6357) += mt6357_battery.o
+mt6357_battery-objs := mtk_battery_coulomb_service.o mtk_battery.o \
+	mtk_battery_algo.o mt6357-gauge.o mtk_battery_daemon.o
+obj-$(CONFIG_CHARGER_TYPE_MT6357) += mt6357-charger-type.o
+obj-$(CONFIG_MTK_CHARGER) += charger_class.o mtk_basic_charger.o \
+	mtk_pulse_charger.o mtk_charger.o mtk_charger_algorithm_class.o \
+	mtk_charger_intf.o adapter_class.o mtk_pd_adapter.o mtk_pd.o \
+	mtk_pd_hal.o

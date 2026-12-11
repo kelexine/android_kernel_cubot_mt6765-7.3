@@ -127,4 +127,5 @@ extern void tcpc_reset_typec_try_timer(struct tcpc_device *tcpc);
 extern void tcpc_reset_typec_debounce_timer(struct tcpc_device *tcpc);
 
 extern void tcpc_reset_pe_timer(struct tcpc_device *tcpc);
+extern void tcpc_timer_reset(struct tcpc_device *tcpc_dev);
 #endif /* TCPC_TIMER_H_INCLUDED */

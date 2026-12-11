@@ -36,7 +36,7 @@ static void postpone_vdm_event(struct tcpc_device *tcpc_dev)
 }
 #endif	/* CONFIG_USB_PD_POSTPONE_VDM */
 
-struct pd_msg *__pd_alloc_msg(struct tcpc_device *tcpc_dev)
+static struct pd_msg *__pd_alloc_msg(struct tcpc_device *tcpc_dev)
 {
 	int i;
 	uint8_t mask;
@@ -1305,12 +1305,11 @@ void pd_notify_pe_direct_charge(struct pd_port *pd_port, bool en)
 static int tcpc_event_thread(void *param)
 {
 	struct tcpc_device *tcpc_dev = param;
-	struct sched_param sch_param = {.sched_priority = MAX_RT_PRIO - 2};
 
 	/* set_user_nice(current, -20); */
 	/* current->flags |= PF_NOFREEZE;*/
 
-	sched_setscheduler(current, SCHED_FIFO, &sch_param);
+	sched_set_fifo(current);
 
 	while (true) {
 		wait_event_interruptible(tcpc_dev->event_loop_wait_que,

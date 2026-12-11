@@ -38,7 +38,7 @@ static ssize_t tcpc_store_property(struct device *dev,
 	.store = tcpc_store_property,					\
 }
 
-static struct class *tcpc_class;
+struct class *tcpc_class;
 EXPORT_SYMBOL_GPL(tcpc_class);
 
 static struct device_type tcpc_dev_type;
@@ -561,8 +561,8 @@ static void tcpc_event_init_work(struct work_struct *work)
 	tcpci_lock_typec(tcpc);
 	tcpci_event_init(tcpc);
 #ifdef CONFIG_TYPEC_WAIT_BC12
-	tcpc->chg_psy = devm_power_supply_get_by_phandle(
-		tcpc->dev.parent, "charger");
+	tcpc->chg_psy = power_supply_get_by_reference(
+		dev_fwnode(tcpc->dev.parent), "charger");
 #ifdef CONFIG_CHARGER_BQ2560X
 	if (IS_ERR_OR_NULL(tcpc->chg_psy)) {
 		tcpc->chg_psy = power_supply_get_by_name("bq2560x");
@@ -874,7 +874,7 @@ static int __init tcpc_class_init(void)
 	dpm_check_supported_modes();
 #endif /* CONFIG_USB_POWER_DELIVERY */
 
-	tcpc_class = class_create(THIS_MODULE, "tcpc");
+	tcpc_class = class_create("tcpc");
 	if (IS_ERR(tcpc_class)) {
 		pr_info("Unable to create tcpc class; errno = %ld\n",
 		       PTR_ERR(tcpc_class));

@@ -775,13 +775,12 @@ static int mt6370_pmu_fled_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mt6370_pmu_fled_remove(struct platform_device *pdev)
+static void mt6370_pmu_fled_remove(struct platform_device *pdev)
 {
 	struct mt6370_pmu_fled_data *fled_data = platform_get_drvdata(pdev);
 
 	platform_device_unregister(fled_data->mt_flash_dev);
 	dev_info(fled_data->dev, "%s successfully\n", __func__);
-	return 0;
 }
 
 static const struct of_device_id mt_ofid_table[] = {

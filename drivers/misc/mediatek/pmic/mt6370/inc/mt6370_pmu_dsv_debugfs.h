@@ -30,4 +30,12 @@ enum {
 
 
 
+struct mt6370_pmu_chip;
+
+int mt6370_pmu_dsv_scp_ocp_irq_debug(struct mt6370_pmu_chip *chip,
+				     enum dsv_dbg_mode_t mode);
+void mt6370_pmu_dsv_auto_vbst_adjustment(struct mt6370_pmu_chip *chip,
+					 enum dsv_dbg_mode_t mode);
+int mt6370_pmu_dsv_debug_init(struct mt6370_pmu_chip *chip);
+
 #endif /* #ifndef ____MT6370_PMU_DSV_DEBUGFS_H */

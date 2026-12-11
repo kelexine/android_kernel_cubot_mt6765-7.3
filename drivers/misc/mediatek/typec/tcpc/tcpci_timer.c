@@ -1071,7 +1071,7 @@ static void wake_up_work_func(struct work_struct *work)
 	__pm_relax(tcpc_dev->wakeup_wake_lock);
 }
 
-static enum alarmtimer_restart
+static void
 	tcpc_timer_wakeup(struct alarm *alarm, ktime_t now)
 {
 	struct tcpc_device *tcpc_dev =
@@ -1079,7 +1079,6 @@ static enum alarmtimer_restart
 
 	__pm_wakeup_event(tcpc_dev->wakeup_wake_lock, 1000);
 	schedule_delayed_work(&tcpc_dev->wake_up_work, 0);
-	return ALARMTIMER_NORESTART;
 }
 
 static enum hrtimer_restart tcpc_timer_drp_src_toggle(struct hrtimer *timer)
@@ -1219,7 +1218,7 @@ static void __tcpc_enable_wakeup_timer(struct tcpc_device *tcpc, bool en)
 		}
 #endif  /* CONFIG_TYPEC_WAKEUP_ONCE_LOW_DUTY */
 
-		alarm_start_relative(&tcpc->wake_up_timer, ktime_set(tout, 0));
+		alarm_start_timer(&tcpc->wake_up_timer, ktime_set(tout, 0), true);
 	} else
 		alarm_cancel(&tcpc->wake_up_timer);
 }
@@ -1385,11 +1384,10 @@ static int tcpc_timer_thread(void *param)
 	struct tcpc_device *tcpc_dev = param;
 
 	uint64_t *timer_tick;
-	struct sched_param sch_param = {.sched_priority = MAX_RT_PRIO - 1};
 
 	timer_tick = &tcpc_dev->timer_tick;
 
-	sched_setscheduler(current, SCHED_FIFO, &sch_param);
+	sched_set_fifo(current);
 	while (true) {
 		wait_event_interruptible(tcpc_dev->timer_wait_que,
 				((*timer_tick) ? true : false) |
@@ -1417,9 +1415,8 @@ int tcpci_timer_init(struct tcpc_device *tcpc_dev)
 
 	wake_up_process(tcpc_dev->timer_task);
 	for (i = 0; i < PD_TIMER_NR; i++) {
-		hrtimer_init(&tcpc_dev->tcpc_timer[i],
-					CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-		tcpc_dev->tcpc_timer[i].function = tcpc_timer_call[i];
+		hrtimer_setup(&tcpc_dev->tcpc_timer[i], tcpc_timer_call[i],
+			      CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	}
 	tcpc_dev->wakeup_wake_lock =
 		wakeup_source_register(&tcpc_dev->dev, "wakeup_wake_lock");

@@ -1202,4 +1202,27 @@ config MACSMC_POWER
 
 	  Say Y or M here if you have an Apple Silicon based Mac.
 
+config BATTERY_MT6357
+	tristate "MediaTek MT6357 Fuel Gauge / Battery driver"
+	depends on MFD_MT6397
+	help
+	  Say Y here to enable MediaTek MT6357 fuel gauge and battery driver.
+
+config CHARGER_TYPE_MT6357
+	tristate "MediaTek MT6357 Charger Type Detection driver"
+	depends on MFD_MT6397
+	help
+	  Say Y here to enable MediaTek MT6357 BC1.2 charger type detection.
+
+config MTK_CHARGER
+	bool "MediaTek Charging Driver"
+	help
+	  Say Y here to enable MediaTek charging control flow.
+
+config MTK_KERNEL_POWER_OFF_CHARGING
+	bool "MTK kernel power off charging"
+	depends on MTK_CHARGER
+	help
+	  Support kernel power-off charging (KPOC) mode.
+
 endif # POWER_SUPPLY

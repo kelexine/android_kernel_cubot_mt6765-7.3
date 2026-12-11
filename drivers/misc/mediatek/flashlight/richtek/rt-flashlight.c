@@ -553,7 +553,7 @@ static void __exit flashlight_class_exit(void)
 
 static int __init flashlight_class_init(void)
 {
-	flashlight_class = class_create(THIS_MODULE, "flashlight");
+	flashlight_class = class_create("flashlight");
 	if (IS_ERR(flashlight_class)) {
 		pr_info("Unable to create flashlight class; errno = %ld\n",
 		       PTR_ERR(flashlight_class));
