@@ -82,6 +82,7 @@ extern void __iomem *ap_gpio_base;
 extern bool in_uart_mode;
 #endif
 extern int usb20_phy_init_debugfs(void);
+extern void usb20_phy_exit_debugfs(struct musb *musb);
 #define PHY_IDLE_MODE       0
 #define PHY_DEV_ACTIVE      1
 #define PHY_HOST_ACTIVE     2
@@ -92,4 +93,5 @@ extern bool usb20_check_vbus_on(void);
 extern bool usb_prepare_clock(bool enable);
 extern void usb_prepare_enable_clock(bool enable);
 extern void mt_usb_dev_disconnect(void);
+extern void usb_dump_debug_register(void);
 #endif

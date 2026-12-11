@@ -123,8 +123,8 @@ struct musb *mtk_musb;
 unsigned int musb_speed = 1;
 bool mtk_usb_power;
 
-struct timeval writeTime;
-struct timeval interruptTime;
+struct timespec64 writeTime;
+struct timespec64 interruptTime;
 
 #if defined(CONFIG_USBIF_COMPLIANCE)
 struct task_struct *vbus_polling_tsk;
@@ -230,12 +230,12 @@ void musb_bug(void)
 void dumpTime(enum writeFunc_enum func, int epnum)
 {
 #ifdef NEVER
-	struct timeval tv;
+	struct timespec64 tv;
 	int diffWrite = 0;
 	int diffInterrupt = 0;
 
 	if ((func == funcWriteb) || (func == funcWritew)) {
-		do_gettimeofday(&tv);
+		ktime_get_real_ts64(&tv);
 		diffWrite = tv.tv_sec - writeTime.tv_sec;
 		if (diffWrite > 10) {
 			DBG(0, "Write Operation (%d) seconds\n"
@@ -245,7 +245,7 @@ void dumpTime(enum writeFunc_enum func, int epnum)
 	}
 
 	if (func == funcInterrupt) {
-		do_gettimeofday(&tv);
+		ktime_get_real_ts64(&tv);
 		diffInterrupt = tv.tv_sec - interruptTime.tv_sec;
 		if (diffInterrupt > 10) {
 			DBG(0, "Interrupt Operation (%d) seconds\n"
@@ -519,7 +519,7 @@ void musb_load_testpacket(struct musb *musb)
  */
 static void musb_otg_timer_func(struct timer_list *t)
 {
-	struct musb	*musb = from_timer(musb, t, otg_timer);
+	struct musb	*musb = timer_container_of(musb, t, otg_timer);
 	unsigned long flags;
 	bool vbus_off = false;
 
@@ -911,6 +911,7 @@ static irqreturn_t musb_stage0_irq(struct musb *musb, u8 int_usb, u8 devctl)
 		case OTG_STATE_B_IDLE:
 			if (!musb->is_active)
 				break;
+			fallthrough;
 		case OTG_STATE_B_PERIPHERAL:
 			musb_g_suspend(musb);
 			musb->is_active = otg->gadget->b_hnp_enable;
@@ -1026,7 +1027,7 @@ b_host:
 			musb->xceiv->otg->state = OTG_STATE_B_HOST;
 			hcd->self.is_b_host = 1;
 			musb->ignore_disconnect = 0;
-			del_timer(&musb->otg_timer);
+			timer_delete(&musb->otg_timer);
 
 #if defined(CONFIG_USBIF_COMPLIANCE)
 			/* Enable OTG 2.0 Function for signal and interrupt */
@@ -1095,9 +1096,9 @@ b_host:
 		case OTG_STATE_A_PERIPHERAL:
 			musb_hnp_stop(musb);
 			musb_root_disconnect(musb);
-			/* FALLTHROUGH */
+			fallthrough;
 		case OTG_STATE_B_WAIT_ACON:
-			/* FALLTHROUGH */
+			fallthrough;
 		case OTG_STATE_B_PERIPHERAL:
 		case OTG_STATE_B_IDLE:
 			musb_g_disconnect(musb);
@@ -1154,7 +1155,7 @@ b_host:
 				 */
 				musb->ignore_disconnect = 1;
 				musb_g_reset(musb);
-				/* FALLTHROUGH */
+				fallthrough;
 			case OTG_STATE_A_WAIT_BCON:	/* OPT TD.4.7-900ms */
 				/* never use invalid T(a_wait_bcon) */
 				DBG(2, "HNP: in %s, %d msec timeout\n",
@@ -1165,7 +1166,7 @@ b_host:
 				break;
 			case OTG_STATE_A_PERIPHERAL:
 				musb->ignore_disconnect = 0;
-				del_timer(&musb->otg_timer);
+				timer_delete(&musb->otg_timer);
 				musb_g_reset(musb);
 				break;
 			case OTG_STATE_B_WAIT_ACON:
@@ -1178,7 +1179,7 @@ b_host:
 			case OTG_STATE_B_IDLE:
 				musb->xceiv->otg->state =
 						OTG_STATE_B_PERIPHERAL;
-				/* FALLTHROUGH */
+				fallthrough;
 			case OTG_STATE_B_PERIPHERAL:
 				musb_g_reset(musb);
 				break;
@@ -1382,7 +1383,7 @@ static void gadget_stop(struct musb *musb)
 	}
 }
 
-void musb_flush_dma_transcation(struct musb *musb)
+static void musb_flush_dma_transcation(struct musb *musb)
 {
 	int i = 0;
 
@@ -2647,7 +2648,7 @@ static int musb_probe(struct platform_device *pdev)
 	return status;
 }
 
-static int musb_remove(struct platform_device *pdev)
+static void musb_remove(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 	struct musb *musb = dev_to_musb(dev);
@@ -2676,7 +2677,6 @@ static int musb_remove(struct platform_device *pdev)
 		ret = dma_set_mask(dev, *dev->parent->dma_mask);
 	}
 #endif
-	return 0;
 }
 
 #ifdef CONFIG_PM

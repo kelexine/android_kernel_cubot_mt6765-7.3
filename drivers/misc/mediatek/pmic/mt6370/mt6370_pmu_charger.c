@@ -62,16 +62,15 @@ enum mt6370_pmu_chg_type {
 	MT6370_CHG_TYPE_MAX,
 };
 
-static enum power_supply_usb_type mt6370_charger_usb_types[] = {
-	POWER_SUPPLY_USB_TYPE_UNKNOWN,
-	POWER_SUPPLY_USB_TYPE_SDP,
-	POWER_SUPPLY_USB_TYPE_DCP,
-	POWER_SUPPLY_USB_TYPE_CDP,
-	POWER_SUPPLY_USB_TYPE_C,
-	POWER_SUPPLY_USB_TYPE_PD,
-	POWER_SUPPLY_USB_TYPE_PD_DRP,
-	POWER_SUPPLY_USB_TYPE_APPLE_BRICK_ID
-};
+static const u32 mt6370_charger_usb_types =
+	BIT(POWER_SUPPLY_USB_TYPE_UNKNOWN) |
+	BIT(POWER_SUPPLY_USB_TYPE_SDP) |
+	BIT(POWER_SUPPLY_USB_TYPE_DCP) |
+	BIT(POWER_SUPPLY_USB_TYPE_CDP) |
+	BIT(POWER_SUPPLY_USB_TYPE_C) |
+	BIT(POWER_SUPPLY_USB_TYPE_PD) |
+	BIT(POWER_SUPPLY_USB_TYPE_PD_DRP) |
+	BIT(POWER_SUPPLY_USB_TYPE_APPLE_BRICK_ID);
 
 enum mt6370_usbsw_state {
 	MT6370_USBSW_CHG = 0,
@@ -505,11 +504,11 @@ out:
 }
 
 static void diff(struct mt6370_pmu_charger_data *chg_data, int index,
-	struct timespec start, struct timespec end)
+	struct timespec64 start, struct timespec64 end)
 {
-	struct timespec temp;
+	struct timespec64 temp;
 
-	temp = timespec_sub(end, start);
+	temp = timespec64_sub(end, start);
 	if (temp.tv_sec > 0) {
 		/* BUG_ON(1); */
 		dev_info(chg_data->dev, "%s: duration[%d] %d %ld\n", __func__,
@@ -526,15 +525,15 @@ static int mt6370_get_adc(struct mt6370_pmu_charger_data *chg_data,
 	u32 aicr = 0, ichg = 0;
 	s64 adc_result = 0;
 	const int max_wait_times = 6;
-	struct timespec time0, time1, time2;
+	struct timespec64 time0, time1, time2;
 
 	time0.tv_sec = 0; time0.tv_nsec = 0;
 	time1.tv_sec = 0; time1.tv_nsec = 0;
 	time2.tv_sec = 0; time2.tv_nsec = 0;
 
-	get_monotonic_boottime(&time0);
+	ktime_get_boottime_ts64(&time0);
 	mutex_lock(&chg_data->adc_access_lock);
-	get_monotonic_boottime(&time1);
+	ktime_get_boottime_ts64(&time1);
 	diff(chg_data, 1, time0, time1);
 
 	mt6370_enable_hidden_mode(chg_data, true);
@@ -547,7 +546,7 @@ static int mt6370_get_adc(struct mt6370_pmu_charger_data *chg_data,
 		adc_sel << MT6370_SHIFT_ADC_IN_SEL
 	);
 
-	get_monotonic_boottime(&time2);
+	ktime_get_boottime_ts64(&time2);
 	diff(chg_data, 2, time1, time2);
 
 	if (ret < 0) {
@@ -575,7 +574,7 @@ static int mt6370_get_adc(struct mt6370_pmu_charger_data *chg_data,
 		}
 	}
 
-	get_monotonic_boottime(&time1);
+	ktime_get_boottime_ts64(&time1);
 	diff(chg_data, 3, time2, time1);
 
 	/* Start ADC conversation */
@@ -588,7 +587,7 @@ static int mt6370_get_adc(struct mt6370_pmu_charger_data *chg_data,
 		goto out_unlock_all;
 	}
 
-	get_monotonic_boottime(&time2);
+	ktime_get_boottime_ts64(&time2);
 	diff(chg_data, 4, time1, time2);
 
 	for (i = 0; i < max_wait_times; i++) {
@@ -600,7 +599,7 @@ static int mt6370_get_adc(struct mt6370_pmu_charger_data *chg_data,
 			break;
 	}
 
-	get_monotonic_boottime(&time1);
+	ktime_get_boottime_ts64(&time1);
 	diff(chg_data, 5, time2, time1);
 
 	if (i == max_wait_times) {
@@ -646,7 +645,7 @@ static int mt6370_get_adc(struct mt6370_pmu_charger_data *chg_data,
 
 	mdelay(1);
 
-	get_monotonic_boottime(&time2);
+	ktime_get_boottime_ts64(&time2);
 	diff(chg_data, 6, time1, time2);
 
 	/* Read ADC data */
@@ -658,7 +657,7 @@ static int mt6370_get_adc(struct mt6370_pmu_charger_data *chg_data,
 		goto out_unlock_all;
 	}
 
-	get_monotonic_boottime(&time1);
+	ktime_get_boottime_ts64(&time1);
 	diff(chg_data, 7, time2, time1);
 
 	mt_dbg(chg_data->dev,
@@ -706,7 +705,7 @@ out:
 	mt6370_enable_hidden_mode(chg_data, false);
 	mutex_unlock(&chg_data->adc_access_lock);
 
-	get_monotonic_boottime(&time2);
+	ktime_get_boottime_ts64(&time2);
 	diff(chg_data, 8, time0, time2);
 
 	return ret;
@@ -4239,7 +4238,6 @@ static const struct power_supply_desc mt6370_charger_desc = {
 	.set_property		= mt6370_charger_set_property,
 	.property_is_writeable	= mt6370_charger_property_is_writeable,
 	.usb_types		= mt6370_charger_usb_types,
-	.num_usb_types		= ARRAY_SIZE(mt6370_charger_usb_types),
 };
 
 static char *mt6370_charger_supplied_to[] = {
@@ -4605,7 +4603,7 @@ static int mt6370_pmu_charger_probe(struct platform_device *pdev)
 	chg_data->psy_desc.name = dev_name(&pdev->dev);
 
 	charger_cfg.drv_data = chg_data;
-	charger_cfg.of_node = pdev->dev.of_node;
+	charger_cfg.fwnode = dev_fwnode(&pdev->dev);
 	charger_cfg.supplied_to = mt6370_charger_supplied_to;
 	charger_cfg.num_supplicants = ARRAY_SIZE(mt6370_charger_supplied_to);
 	chg_data->psy = devm_power_supply_register(&pdev->dev,
@@ -4627,11 +4625,12 @@ static int mt6370_pmu_charger_probe(struct platform_device *pdev)
 	}
 
 #ifdef CONFIG_TCPC_CLASS
-	chg_data->chg_psy = devm_power_supply_get_by_phandle(&pdev->dev,
-							     "charger");
-	if (IS_ERR(chg_data->chg_psy)) {
+	chg_data->chg_psy = power_supply_get_by_reference(dev_fwnode(&pdev->dev),
+							  "charger");
+	if (IS_ERR_OR_NULL(chg_data->chg_psy)) {
 		dev_notice(&pdev->dev, "Failed to get charger psy\n");
-		ret = PTR_ERR(chg_data->chg_psy);
+		ret = IS_ERR(chg_data->chg_psy) ? PTR_ERR(chg_data->chg_psy) : -ENODEV;
+		chg_data->chg_psy = NULL;
 		goto err_psy_get_phandle;
 	}
 
@@ -4672,6 +4671,7 @@ err_register_tcp_notifier:
 err_get_tcpcdev:
 	kthread_stop(chg_data->attach_task);
 err_attach_task:
+	power_supply_put(chg_data->chg_psy);
 err_psy_get_phandle:
 #endif
 err_register_otg:
@@ -4697,11 +4697,15 @@ err_chg_init_setting:
 	return ret;
 }
 
-static int mt6370_pmu_charger_remove(struct platform_device *pdev)
+static void mt6370_pmu_charger_remove(struct platform_device *pdev)
 {
 	struct mt6370_pmu_charger_data *chg_data = platform_get_drvdata(pdev);
 
 	if (chg_data) {
+#ifdef CONFIG_TCPC_CLASS
+		if (chg_data->chg_psy)
+			power_supply_put(chg_data->chg_psy);
+#endif
 		device_remove_file(chg_data->dev, &dev_attr_shipping_mode);
 		charger_device_unregister(chg_data->ls_dev);
 		charger_device_unregister(chg_data->chg_dev);
@@ -4717,8 +4721,6 @@ static int mt6370_pmu_charger_remove(struct platform_device *pdev)
 		mutex_destroy(&chg_data->pp_lock);
 		dev_info(chg_data->dev, "%s successfully\n", __func__);
 	}
-
-	return 0;
 }
 
 static const struct of_device_id mt_ofid_table[] = {

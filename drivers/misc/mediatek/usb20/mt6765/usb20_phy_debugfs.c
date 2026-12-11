@@ -12,6 +12,7 @@
 #include <musb_core.h>
 #include <musb_debug.h>
 #include <mtk_musb.h>
+#include "usb20.h"
 
 /* general */
 #define BIT_WIDTH_1		1
@@ -84,7 +85,7 @@
 
 static struct dentry *usb20_phy_debugfs_root;
 
-void usb20_phy_debugfs_write_width1(u8 offset, u8 shift, char *buf)
+static void usb20_phy_debugfs_write_width1(u8 offset, u8 shift, char *buf)
 {
 	u32 clr_val = 0, set_val = 0;
 
@@ -122,7 +123,7 @@ void usb20_phy_debugfs_write_width1(u8 offset, u8 shift, char *buf)
 	}
 }
 
-void usb20_phy_debugfs_rev6_write(u8 offset, u8 shift, char *buf)
+static void usb20_phy_debugfs_rev6_write(u8 offset, u8 shift, char *buf)
 {
 	u8 set_val = 0xFF;
 
@@ -160,7 +161,7 @@ void usb20_phy_debugfs_rev6_write(u8 offset, u8 shift, char *buf)
 	}
 }
 
-void usb20_phy_debugfs_write_width3(u8 offset, u8 shift, char *buf)
+static void usb20_phy_debugfs_write_width3(u8 offset, u8 shift, char *buf)
 {
 	u32 clr_val = 0, set_val = 0;
 
@@ -224,7 +225,7 @@ void usb20_phy_debugfs_write_width3(u8 offset, u8 shift, char *buf)
 	}
 }
 
-u8 usb20_phy_debugfs_read_val(u8 offset, u8 shft, u8 msk, u8 width, char *str)
+static u8 usb20_phy_debugfs_read_val(u8 offset, u8 shft, u8 msk, u8 width, char *str)
 {
 	u32 val;
 	int i, temp;
@@ -464,7 +465,7 @@ static int rg_usb20_rev6_open(struct inode *inode, struct file *file)
 	return single_open(file, rg_usb20_rev6_show, inode->i_private);
 }
 
-void val_to_bstring_width3(u8 val, char *str)
+static void val_to_bstring_width3(u8 val, char *str)
 {
 
 	if (val == VAL_0_WIDTH_3)

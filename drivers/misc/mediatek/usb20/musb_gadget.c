@@ -2340,7 +2340,7 @@ static int musb_gadget_vbus_draw
 
 /* default value 0 */
 static int usb_rdy;
-void set_usb_rdy(void)
+static void set_usb_rdy(void)
 {
 	DBG(0, "set usb_rdy, wake up bat\n");
 	usb_rdy = 1;

@@ -52,6 +52,7 @@ source "drivers/misc/mediatek/pmic/Kconfig"
 source "drivers/misc/mediatek/rt-regmap/Kconfig"
 source "drivers/misc/mediatek/sspm/Kconfig"
 source "drivers/misc/mediatek/typec/Kconfig"
+source "drivers/misc/mediatek/usb20/Kconfig"
 
 config MTK_QOS_FRAMEWORK
 	tristate "MTK QOS FRAMEWORK"

@@ -8,6 +8,7 @@
 #include <linux/dma-mapping.h>
 #include <linux/platform_device.h>
 #include <linux/of_address.h>
+#include <linux/of_device.h>
 #include <linux/power_supply.h>
 
 #include "musb_core.h"
@@ -190,7 +191,7 @@ static int mt_usb_psy_notifier(struct notifier_block *nb,
 
 	if (event == PSY_EVENT_PROP_CHANGED && psy == musb->usb_psy) {
 
-		DBG(0, "psy=%s, event=%d", psy->desc->name, event);
+		DBG(0, "psy=%s, event=%lu", psy->desc->name, event);
 
 		if (usb_cable_connected(musb))
 			mt_usb_connect();
@@ -207,7 +208,7 @@ static int mt_usb_psy_init(struct musb *musb)
 #ifndef OPLUS_FEATURE_CHG_BASIC
 	struct device *dev = musb->controller->parent;
 
-	musb->usb_psy = devm_power_supply_get_by_phandle(dev, "charger");
+	musb->usb_psy = power_supply_get_by_reference(dev_fwnode(dev), "charger");
 #ifdef CONFIG_CHARGER_BQ2560X
 	if (IS_ERR_OR_NULL(musb->usb_psy)) {
 		musb->usb_psy = power_supply_get_by_name("bq2560x");
@@ -232,7 +233,7 @@ static int mt_usb_psy_init(struct musb *musb)
 
 static struct delayed_work idle_work;
 
-void do_idle_work(struct work_struct *data)
+static void do_idle_work(struct work_struct *data)
 {
 	struct musb *musb = mtk_musb;
 	unsigned long flags;
@@ -480,7 +481,7 @@ bool mt_usb_is_device(void)
 #ifdef BYPASS_PMIC_LINKAGE
 static struct delayed_work disconnect_check_work;
 static bool musb_hal_is_vbus_exist(void);
-void do_disconnect_check_work(struct work_struct *data)
+static void do_disconnect_check_work(struct work_struct *data)
 {
 	bool vbus_exist = false;
 	unsigned long flags = 0;
@@ -512,7 +513,7 @@ void do_disconnect_check_work(struct work_struct *data)
 	DBG(1, "speed <%d>\n", musb->g.speed);
 	spin_unlock_irqrestore(&mtk_musb->lock, flags);
 }
-void trigger_disconnect_check_work(void)
+static void trigger_disconnect_check_work(void)
 {
 	static int inited;
 
@@ -532,7 +533,6 @@ static bool musb_hal_is_vbus_exist(void)
 }
 #endif
 
-#include <soc/mediatek/mtk_project.h>
 /* be aware this could not be used in non-sleep context */
 bool usb_cable_connected(struct musb *musb)
 {
@@ -568,22 +568,11 @@ bool usb_cable_connected(struct musb *musb)
 
 	DBG(0, "online=%d, type=%d\n", pval.intval, tval.intval);
 
-	
-       if (is_project(20375) || is_project(20376)
-                       || is_project(20377) || is_project(20378)
-                       || is_project(20379) || is_project(0x2037A)) {
-               if (pval.intval && (tval.intval == POWER_SUPPLY_TYPE_USB ||
-                               tval.intval == POWER_SUPPLY_TYPE_USB_CDP))
-                       return true;
-               else
-                       return false;
-       } else {
-               if (pval.intval && (tval.intval == POWER_SUPPLY_USB_TYPE_SDP ||
-                               tval.intval == POWER_SUPPLY_USB_TYPE_CDP))
-                       return true;
-               else
-                       return false;
-       }
+	if (pval.intval && (tval.intval == POWER_SUPPLY_USB_TYPE_SDP ||
+			tval.intval == POWER_SUPPLY_USB_TYPE_CDP))
+		return true;
+	else
+		return false;
 #else
 	DBG(0, "online = %d\n", pval.intval);
 	if (pval.intval)
@@ -607,7 +596,7 @@ static bool cmode_effect_on(void)
 	return effect;
 }
 
-void do_connection_work(struct work_struct *data)
+static void do_connection_work(struct work_struct *data)
 {
 	unsigned long flags = 0;
 	int usb_clk_state = NO_CHANGE;
@@ -788,7 +777,7 @@ static void do_usb20_test_connect_work(struct work_struct *work)
 
 	test_connected = !test_connected;
 }
-void mt_usb_connect_test(int start)
+static void mt_usb_connect_test(int start)
 {
 	static struct wakeup_source *dev_test_wakelock;
 	static int wake_lock_inited;
@@ -1663,7 +1652,7 @@ static int __init mt_usb_init(struct musb *musb)
 
 static int mt_usb_exit(struct musb *musb)
 {
-	del_timer_sync(&musb->idle_timer);
+	timer_delete_sync(&musb->idle_timer);
 #ifndef FPGA_PLATFORM
 	if (reg_vusb) {
 		regulator_disable(reg_vusb);
@@ -1793,7 +1782,7 @@ static int mt_usb_probe(struct platform_device *pdev)
 
 	pdev->dev.dma_mask = &mt_usb_dmamask;
 	pdev->dev.coherent_dma_mask = mt_usb_dmamask;
-	arch_setup_dma_ops(&musb->dev, 0, mt_usb_dmamask, NULL, 0);
+	of_dma_configure(&musb->dev, np, true);
 
 	glue->dev = &pdev->dev;
 	glue->musb = musb;
@@ -1904,14 +1893,12 @@ err0:
 	return ret;
 }
 
-static int mt_usb_remove(struct platform_device *pdev)
+static void mt_usb_remove(struct platform_device *pdev)
 {
 	struct mt_usb_glue *glue = platform_get_drvdata(pdev);
 
 	platform_device_unregister(glue->musb);
 	kfree(glue);
-
-	return 0;
 }
 
 static struct platform_driver mt_usb_driver = {

@@ -263,7 +263,7 @@ void low_power_timer_sleep(unsigned int sleep_ms)
 }
 #endif
 
-void mtk_host_active_dev_resource_reset(void)
+static void mtk_host_active_dev_resource_reset(void)
 {
 	memset(mtk_host_active_dev_table, 0, sizeof(mtk_host_active_dev_table));
 	mtk_host_active_dev_cnt = 0;

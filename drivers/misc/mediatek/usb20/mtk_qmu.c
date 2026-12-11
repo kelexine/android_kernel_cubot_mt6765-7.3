@@ -232,7 +232,7 @@ int qmu_init_gpd_pool(struct device *dev)
 		Rx_gpd_free_count[i] = Rx_gpd_max_count[i] - 1;
 		TGPD_CLR_FLAGS_HWO(Rx_gpd_end[i]);
 		gpd_ptr_align(RXQ, i, Rx_gpd_end[i]);
-		QMU_DBG("RXGPD HEAD[%d] VIRT<0x%lx> DMA<0x%lx> RQSAR<0x%lx>\n",
+		QMU_DBG("RXGPD HEAD[%d] VIRT<%p> DMA<%p> RQSAR<%p>\n",
 			i, Rx_gpd_head[i], io_ptr,
 			(void *)(uintptr_t) gpd_virt_to_phys(
 				Rx_gpd_end[i], RXQ, i));
@@ -256,7 +256,7 @@ int qmu_init_gpd_pool(struct device *dev)
 		Tx_gpd_free_count[i] = Tx_gpd_max_count[i] - 1;
 		TGPD_CLR_FLAGS_HWO(Tx_gpd_end[i]);
 		gpd_ptr_align(TXQ, i, Tx_gpd_end[i]);
-		QMU_DBG("TXGPD HEAD[%d] VIRT<0x%lx> DMA<0x%lx> TQSAR<0x%lx>\n",
+		QMU_DBG("TXGPD HEAD[%d] VIRT<%p> DMA<%p> TQSAR<%p>\n",
 			i, Tx_gpd_head[i], io_ptr,
 			(void *)(uintptr_t)gpd_virt_to_phys(
 				Tx_gpd_end[i], TXQ, i));
@@ -1535,7 +1535,7 @@ void h_qmu_done_tx(struct musb *musb, u8 ep_num)
 }
 
 #define MUSB_HOST_QMU_AEE_STR_SZ 64
-void mtk_qmu_host_rx_err(struct musb *musb, u8 epnum)
+static void mtk_qmu_host_rx_err(struct musb *musb, u8 epnum)
 {
 	struct urb *urb;
 	u16 rx_csr, val;
@@ -1650,7 +1650,7 @@ finished:
 	}
 }
 
-void mtk_qmu_host_tx_err(struct musb *musb, u8 epnum)
+static void mtk_qmu_host_tx_err(struct musb *musb, u8 epnum)
 {
 	struct urb *urb;
 	u16 tx_csr, val;
@@ -1816,7 +1816,7 @@ normal_handle:
 	else
 		mtk_qmu_host_tx_err(musb, ep_num);
 }
-void mtk_err_recover(struct musb *musb, u8 ep_num, u8 isRx, bool is_len_err)
+static void mtk_err_recover(struct musb *musb, u8 ep_num, u8 isRx, bool is_len_err)
 {
 	struct musb_ep *musb_ep;
 	struct musb_request *request;

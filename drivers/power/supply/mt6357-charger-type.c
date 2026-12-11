@@ -119,7 +119,7 @@ static enum power_supply_property mt_usb_properties[] = {
 	POWER_SUPPLY_PROP_VOLTAGE_MAX,
 };
 
-void bc11_set_register_value(struct regmap *map,
+static void bc11_set_register_value(struct regmap *map,
 	unsigned int addr,
 	unsigned int mask,
 	unsigned int shift,
@@ -131,7 +131,7 @@ void bc11_set_register_value(struct regmap *map,
 		val << shift);
 }
 
-unsigned int bc11_get_register_value(struct regmap *map,
+static unsigned int bc11_get_register_value(struct regmap *map,
 	unsigned int addr,
 	unsigned int mask,
 	unsigned int shift)
@@ -529,7 +529,8 @@ static int get_vbus_voltage(struct mtk_charger_type *info,
 		if (ret < 0)
 			pr_notice("[%s]read fail,ret=%d\n", __func__, ret);
 	} else {
-		pr_notice("[%s]chan error %d\n", __func__, info->chan_vbus);
+		pr_notice("[%s]chan error %ld\n", __func__,
+			  PTR_ERR(info->chan_vbus));
 		ret = -ENOTSUPP;
 	}
 
@@ -573,7 +574,7 @@ bool mt6357_chrdet_status(void){
 }
 #endif
 
-void do_charger_detect(struct mtk_charger_type *info, bool en)
+static void do_charger_detect(struct mtk_charger_type *info, bool en)
 {
 	union power_supply_propval prop, prop2, prop3;
 	int ret = 0;
@@ -637,7 +638,7 @@ static void do_charger_detection_work(struct work_struct *data)
 }
 
 
-irqreturn_t chrdet_int_handler(int irq, void *data)
+static irqreturn_t chrdet_int_handler(int irq, void *data)
 {
 	struct mtk_charger_type *info = data;
 	unsigned int chrdet = 0;
@@ -701,7 +702,7 @@ static int psy_chr_type_get_property(struct power_supply *psy,
 	return 0;
 }
 
-int psy_chr_type_set_property(struct power_supply *psy,
+static int psy_chr_type_set_property(struct power_supply *psy,
 			enum power_supply_property psp,
 			const union power_supply_propval *val)
 {
@@ -795,12 +796,11 @@ static int psy_charger_type_property_is_writeable(struct power_supply *psy,
 	}
 }
 
-static enum power_supply_usb_type mt6357_charger_usb_types[] = {
-	POWER_SUPPLY_USB_TYPE_UNKNOWN,
-	POWER_SUPPLY_USB_TYPE_SDP,
-	POWER_SUPPLY_USB_TYPE_DCP,
-	POWER_SUPPLY_USB_TYPE_CDP,
-};
+static const u32 mt6357_charger_usb_types =
+	BIT(POWER_SUPPLY_USB_TYPE_UNKNOWN) |
+	BIT(POWER_SUPPLY_USB_TYPE_SDP) |
+	BIT(POWER_SUPPLY_USB_TYPE_DCP) |
+	BIT(POWER_SUPPLY_USB_TYPE_CDP);
 
 static char *mt6357_charger_supplied_to[] = {
 	"battery",
@@ -844,8 +844,8 @@ static int mt6357_charger_type_probe(struct platform_device *pdev)
 	chan_vbus = devm_iio_channel_get(
 		&pdev->dev, "pmic_vbus");
 	if (IS_ERR(chan_vbus)) {
-		pr_notice("mt6357 charger type requests probe deferral ret:%d\n",
-			chan_vbus);
+		pr_notice("mt6357 charger type requests probe deferral ret:%ld\n",
+			PTR_ERR(chan_vbus));
 		return -EPROBE_DEFER;
 	}
 
@@ -876,11 +876,10 @@ static int mt6357_charger_type_probe(struct platform_device *pdev)
 	info->psy_desc.set_property = psy_chr_type_set_property;
 	info->psy_desc.property_is_writeable =
 			psy_charger_type_property_is_writeable;
-	info->psy_desc.usb_types = mt6357_charger_usb_types,
-	info->psy_desc.num_usb_types = ARRAY_SIZE(mt6357_charger_usb_types),
+	info->psy_desc.usb_types = mt6357_charger_usb_types;
 	info->psy_cfg.drv_data = info;
 
-	info->psy_cfg.of_node = np;
+	info->psy_cfg.fwnode = of_fwnode_handle(np);
 	info->psy_cfg.supplied_to = mt6357_charger_supplied_to;
 	info->psy_cfg.num_supplicants = ARRAY_SIZE(mt6357_charger_supplied_to);
 
@@ -911,7 +910,7 @@ static int mt6357_charger_type_probe(struct platform_device *pdev)
 	info->chan_vbus = devm_iio_channel_get(
 		&pdev->dev, "pmic_vbus");
 	if (IS_ERR(info->chan_vbus)) {
-		pr_notice("chan_vbus auxadc get fail, ret=%d\n",
+		pr_notice("chan_vbus auxadc get fail, ret=%ld\n",
 			PTR_ERR(info->chan_vbus));
 	}
 
@@ -961,13 +960,12 @@ static const struct of_device_id mt6357_charger_type_of_match[] = {
 	{},
 };
 
-static int mt6357_charger_type_remove(struct platform_device *pdev)
+static void mt6357_charger_type_remove(struct platform_device *pdev)
 {
 	struct mtk_charger_type *info = platform_get_drvdata(pdev);
 
 	if (info)
 		devm_kfree(&pdev->dev, info);
-	return 0;
 }
 
 MODULE_DEVICE_TABLE(of, mt6357_charger_type_of_match);

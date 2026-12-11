@@ -95,7 +95,7 @@ void dump_tx_ops(u8 ep_num)
 			last_c_size,
 			c_size);
 }
-void musb_host_tx_db_enable(struct musb *musb,
+static void musb_host_tx_db_enable(struct musb *musb,
 		u8 epnum, bool enable, int ops, int len)
 {
 	u8 c_size;
@@ -127,7 +127,7 @@ void musb_host_tx_db_enable(struct musb *musb,
 	last_c_size = c_size;
 }
 
-int musb_host_alloc_ep_fifo(struct musb *musb, struct musb_qh *qh, u8 is_in)
+static int musb_host_alloc_ep_fifo(struct musb *musb, struct musb_qh *qh, u8 is_in)
 {
 	void __iomem *mbase = musb->mregs;
 	int epnum = qh->hw_ep->epnum;
@@ -236,7 +236,7 @@ int musb_host_alloc_ep_fifo(struct musb *musb, struct musb_qh *qh, u8 is_in)
 	return 0;
 }
 
-void musb_host_free_ep_fifo(struct musb *musb, struct musb_qh *qh, u8 is_in)
+static void musb_host_free_ep_fifo(struct musb *musb, struct musb_qh *qh, u8 is_in)
 {
 	void __iomem *mbase = musb->mregs;
 	int epnum = qh->hw_ep->epnum;
@@ -379,18 +379,19 @@ void wait_tx_done(u8 epnum, unsigned int timeout_ns)
 	void __iomem *mbase = mtk_musb->mregs;
 	int offset = MUSB_EP_OFFSET(epnum,
 			MUSB_TXCSR);
-	struct timeval tv_before, tv_after;
+	struct timespec64 tv_before, tv_after;
 	u64 diff_ns = 0;
 
 	musb_ep_select(mbase, epnum);
 
 	txcsr = musb_readw(mbase, offset);
-	do_gettimeofday(&tv_before);
+	ktime_get_real_ts64(&tv_before);
 	while ((txcsr & (MUSB_TXCSR_FIFONOTEMPTY | MUSB_TXCSR_TXPKTRDY))
 			&& (diff_ns < timeout_ns)) {
 		txcsr = musb_readw(mbase, offset);
-		do_gettimeofday(&tv_after);
-		diff_ns = timeval_to_ns(&tv_after) - timeval_to_ns(&tv_before);
+		ktime_get_real_ts64(&tv_after);
+		diff_ns = timespec64_to_ns(&tv_after) -
+			timespec64_to_ns(&tv_before);
 	}
 	if (diff_ns >= timeout_ns)
 		DBG(0, "ERROR !!!, packet still in FIFO, CSR %04x\n", txcsr);
@@ -798,6 +799,7 @@ check_recycle_qh:
 				qh = first_qh(head);
 				break;
 			}
+			fallthrough;
 
 		case USB_ENDPOINT_XFER_ISOC:
 		case USB_ENDPOINT_XFER_INT:
@@ -1652,7 +1654,7 @@ static bool musb_h_ep0_continue(struct musb *musb, u16 len, struct urb *urb)
 		DBG(4, "start OUT-DATA\n");
 		musb->ep0_stage = MUSB_EP0_OUT;
 		more = true;
-		/* FALLTHROUGH */
+		fallthrough;
 	case MUSB_EP0_OUT:
 		fifo_count = min_t(size_t, qh->maxpacket,
 					urb->transfer_buffer_length -
@@ -1982,11 +1984,11 @@ void musb_host_tx(struct musb *musb, u8 epnum)
 		 * FIFO mode too...
 		 */
 		{
-			struct timeval tv_before, tv_after;
+			struct timespec64 tv_before, tv_after;
 			int timeout = 0;
 			u64 diff_ns;
 
-			do_gettimeofday(&tv_before);
+			ktime_get_real_ts64(&tv_before);
 			while (1) {
 				if (tx_csr & (MUSB_TXCSR_FIFONOTEMPTY |
 							  MUSB_TXCSR_TXPKTRDY))
@@ -1994,10 +1996,10 @@ void musb_host_tx(struct musb *musb, u8 epnum)
 				else
 					break;
 
-				do_gettimeofday(&tv_after);
+				ktime_get_real_ts64(&tv_after);
 
-				diff_ns = timeval_to_ns(&tv_after) -
-					timeval_to_ns(&tv_before);
+				diff_ns = timespec64_to_ns(&tv_after) -
+					timespec64_to_ns(&tv_before);
 				/* 5 ms for timeout */
 				if (diff_ns >= 5000000) {
 					timeout = 1;
@@ -2913,7 +2915,7 @@ static int
 			interval = max_t(u8, epd->bInterval, 1);
 			break;
 		}
-		/* FALLTHROUGH */
+		fallthrough;
 	case USB_ENDPOINT_XFER_ISOC:
 		/* ISO always uses logarithmic encoding */
 		interval = min_t(u8, epd->bInterval, 16);

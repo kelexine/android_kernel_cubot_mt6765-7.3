@@ -139,7 +139,8 @@ obj-$(CONFIG_CHARGER_MAX77759)	+= max77759_charger.o
 subdir-ccflags-$(CONFIG_MTK_CHARGER) += \
 	-I$(srctree)/drivers/misc/mediatek/include \
 	-I$(srctree)/drivers/misc/mediatek/power_throttling \
-	-I$(srctree)/drivers/misc/mediatek/typec/tcpc/inc
+	-I$(srctree)/drivers/misc/mediatek/typec/tcpc/inc \
+	-I$(srctree)/drivers/misc/mediatek/usb20
 
 obj-$(CONFIG_BATTERY_MT6357) += mt6357_battery.o
 mt6357_battery-objs := mtk_battery_coulomb_service.o mtk_battery.o \

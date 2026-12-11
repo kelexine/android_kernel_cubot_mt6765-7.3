@@ -158,7 +158,7 @@ static int musb_test_mode_open(struct inode *inode, struct file *file)
 	return single_open(file, musb_test_mode_show, inode->i_private);
 }
 
-void musbdebugfs_otg_write_fifo(u16 len, u8 *buf, struct musb *mtk_musb)
+static void musbdebugfs_otg_write_fifo(u16 len, u8 *buf, struct musb *mtk_musb)
 {
 	int i;
 
@@ -167,7 +167,7 @@ void musbdebugfs_otg_write_fifo(u16 len, u8 *buf, struct musb *mtk_musb)
 		musb_writeb(mtk_musb->mregs, 0x20, *(buf + i));
 }
 
-void musbdebugfs_h_setup(struct usb_ctrlrequest *setup, struct musb *mtk_musb)
+static void musbdebugfs_h_setup(struct usb_ctrlrequest *setup, struct musb *mtk_musb)
 {
 	unsigned short csr0;
 

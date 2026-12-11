@@ -31,3 +31,4 @@ obj-$(CONFIG_MTK_QOS_FRAMEWORK) += qos/
 obj-$(CONFIG_RT_REGMAP) += rt-regmap/
 obj-$(CONFIG_MTK_TINYSYS_SSPM_SUPPORT) += sspm/
 obj-$(CONFIG_MTK_USB_TYPEC) += typec/
+obj-$(CONFIG_USB_MTK_HDRC) += usb20/

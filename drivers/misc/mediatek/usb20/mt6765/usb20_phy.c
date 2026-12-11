@@ -25,7 +25,6 @@
 #endif
 
 #include <mt-plat/mtk_boot_common.h>
-#include <soc/mediatek/mtk_project.h>
 
 #define FRA (48)
 #define PARA (28)
@@ -100,7 +99,7 @@ void usb_phy_switch_to_usb(void)
 #define SHFT_RG_USB20_TERM_VREF_SEL 8
 #define OFFSET_RG_USB20_PHY_REV6 0x18
 #define SHFT_RG_USB20_PHY_REV6 30
-void usb_phy_tuning(void)
+static void usb_phy_tuning(void)
 {
 	static bool inited;
 	static s32 u2_vrt_ref, u2_term_ref, u2_enhance;
@@ -501,11 +500,6 @@ static void get_phy_eye_para(int mode, s32 *vrt_ref, s32 *term_ref, s32 *enhance
 		if(!of_property_read_u32(of_node, "device_vrt_ref", (u32 *) &u2_vrt_ref) &&
 			!of_property_read_u32(of_node,"device_term_ref", (u32 *) &u2_term_ref) &&
 			!of_property_read_u32(of_node,"device_rev6_ref", (u32 *) &u2_enhance)) {
-			if (is_project(21254) || is_project(21253)) {
-					u2_vrt_ref = 7;
-					u2_term_ref = 4;
-					u2_enhance = 3;
-			}
 			*vrt_ref = u2_vrt_ref;
 			*term_ref = u2_term_ref;
 			*enhance = u2_enhance;
@@ -515,11 +509,6 @@ static void get_phy_eye_para(int mode, s32 *vrt_ref, s32 *term_ref, s32 *enhance
 		if(!of_property_read_u32(of_node, "host_vrt_ref", (u32 *) &u2_vrt_ref) &&
 			!of_property_read_u32(of_node,"host_term_ref", (u32 *) &u2_term_ref) &&
 			!of_property_read_u32(of_node,"host_rev6_ref", (u32 *) &u2_enhance)) {
-			if (is_project(21254) || is_project(21253)) {
-				u2_vrt_ref = 7;
-				u2_term_ref = 2;
-				u2_enhance = 3;
-			}
 			*vrt_ref = u2_vrt_ref;
 			*term_ref = u2_term_ref;
 			*enhance = u2_enhance;

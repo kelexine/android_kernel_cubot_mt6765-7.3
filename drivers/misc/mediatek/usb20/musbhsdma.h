@@ -67,3 +67,6 @@ struct musb_dma_controller {
 	u8 used_channels;
 	u8 irq;
 };
+
+u8 USB_DMA_status(u8 *pbDMAen, u8 *pbDMAdir);
+u32 USB_DMA_address(u32 *len, u8 bchannel);

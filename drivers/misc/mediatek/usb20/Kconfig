@@ -1,7 +1,6 @@
 config USB_MTK_HDRC
 	tristate "MediaTek MUSB support"
-	select USB_GADGET_SELECTED
-	select USB_GADGET_DUALSPEED
+	depends on USB_GADGET
 	help
 	  Say Y here if your system has a high speed USB
 	  controller based on the MTK MUSB IP.  Then
