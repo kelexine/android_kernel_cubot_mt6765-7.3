@@ -4,7 +4,7 @@
  */
 
 #include <linux/arm-smccc.h>
-#include <linux/soc/mediatek/mtk-cmdq.h>
+#include <mtk-cmdq-v3.h>
 #include "cmdq_sec_mtee.h"
 
 static bool cmdq_mtee;

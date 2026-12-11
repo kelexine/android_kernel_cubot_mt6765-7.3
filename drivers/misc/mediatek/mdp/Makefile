@@ -13,7 +13,7 @@
 
 # driver code for MDP
 
-MTK_PLATFORM := $(CONFIG_MTK_PLATFORM)
+MTK_PLATFORM := $(subst ",,$(CONFIG_MTK_PLATFORM))
 
 ifeq ($(CONFIG_MTK_CMDQ_V3),y)
 	CMDQ_VER := v3
@@ -21,10 +21,13 @@ else
 	CMDQ_VER := v2
 endif
 
-ccflags-y += -I$(srctree)/drivers/misc/mediatek/cmdq/$(CMDQ_VER) \
+ccflags-y += -I$(srctree)/drivers/misc/mediatek/cmdq/mailbox/include \
+	     -I$(srctree)/drivers/misc/mediatek/cmdq/$(CMDQ_VER) \
 	     -I$(srctree)/drivers/iommu/ \
-	     -I$(srctree)/drivers/staging/android/mtk_ion \
-	     -I$(srctree)/drivers/staging/android/mtk_ion/mtk
+	     -I$(srctree)/drivers/misc/mediatek/m4u/$(MTK_PLATFORM) \
+	     -I$(srctree)/drivers/misc/mediatek/m4u/2.0 \
+	     -I$(srctree)/drivers/misc/mediatek/ion-compat/include \
+	     -I$(srctree)/drivers/misc/mediatek/ion-compat/include/mtk
 
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/cmdq/$(CMDQ_VER)/$(MTK_PLATFORM)
 

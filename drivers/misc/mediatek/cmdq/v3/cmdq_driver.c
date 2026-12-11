@@ -32,11 +32,12 @@
 #include <linux/uaccess.h>
 #include <linux/errno.h>
 #include <linux/slab.h>
+#include <linux/vmalloc.h>
 #include <linux/spinlock.h>
 #include <linux/sched.h>
 #include <linux/pm.h>
 #include <linux/suspend.h>
-#include <linux/soc/mediatek/mtk-cmdq.h>
+#include <mtk-cmdq-v3.h>
 #include <linux/sched/clock.h>
 #ifdef CMDQ_USE_LEGACY
 #include <mach/mt_boot.h>
@@ -110,20 +111,18 @@ static int cmdq_proc_record_open(struct inode *inode, struct file *file)
 	return single_open(file, cmdq_core_print_record_seq, inode->i_private);
 }
 
-static const struct file_operations cmdqDebugStatusOp = {
-	.owner = THIS_MODULE,
-	.open = cmdq_proc_status_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops cmdqDebugStatusOp = {
+	.proc_open = cmdq_proc_status_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 
-static const struct file_operations cmdqDebugRecordOp = {
-	.owner = THIS_MODULE,
-	.open = cmdq_proc_record_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops cmdqDebugRecordOp = {
+	.proc_open = cmdq_proc_record_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 
 #ifdef CMDQ_INSTRUCTION_COUNT
@@ -148,12 +147,11 @@ static int cmdq_proc_instruction_count_open(struct inode *inode,
 		inode->i_private);
 }
 
-static const struct file_operations cmdqDebugInstructionCountOp = {
-	.owner = THIS_MODULE,
-	.open = cmdq_proc_instruction_count_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops cmdqDebugInstructionCountOp = {
+	.proc_open = cmdq_proc_instruction_count_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 #endif
 
@@ -657,7 +655,7 @@ static void cmdq_release_handle_property(void **prop_addr, u32 *prop_size)
 	*prop_size = 0;
 }
 
-s32 cmdq_driver_ioctl_exec_command(struct file *pf, unsigned long param)
+static __maybe_unused s32 cmdq_driver_ioctl_exec_command(struct file *pf, unsigned long param)
 {
 	struct cmdqCommandStruct command;
 	struct task_private desc_private = {0};
@@ -717,7 +715,7 @@ s32 cmdq_driver_ioctl_query_usage(struct file *pf, unsigned long param)
 	return 0;
 }
 
-s32 cmdq_driver_ioctl_async_job_exec(struct file *pf,
+static __maybe_unused s32 cmdq_driver_ioctl_async_job_exec(struct file *pf,
 	unsigned long param)
 {
 	struct cmdqJobStruct job;
@@ -819,7 +817,7 @@ s32 cmdq_driver_ioctl_async_job_exec(struct file *pf,
 	return 0;
 }
 
-s32 cmdq_driver_ioctl_async_job_wait_and_close(unsigned long param)
+static __maybe_unused s32 cmdq_driver_ioctl_async_job_wait_and_close(unsigned long param)
 {
 	struct cmdqJobResultStruct jobResult;
 	struct cmdqRecStruct *handle;
@@ -937,7 +935,7 @@ s32 cmdq_driver_ioctl_async_job_wait_and_close(unsigned long param)
 	return 0;
 }
 
-s32 cmdq_driver_ioctl_alloc_write_address(void *fp, unsigned long param)
+static __maybe_unused s32 cmdq_driver_ioctl_alloc_write_address(void *fp, unsigned long param)
 {
 	struct cmdqWriteAddressStruct addrReq;
 	dma_addr_t paStart = 0;
@@ -966,7 +964,7 @@ s32 cmdq_driver_ioctl_alloc_write_address(void *fp, unsigned long param)
 	return 0;
 }
 
-s32 cmdq_driver_ioctl_free_write_address(unsigned long param)
+static __maybe_unused s32 cmdq_driver_ioctl_free_write_address(unsigned long param)
 {
 	struct cmdqWriteAddressStruct freeReq;
 
@@ -980,7 +978,7 @@ s32 cmdq_driver_ioctl_free_write_address(unsigned long param)
 	return cmdqCoreFreeWriteAddress(freeReq.startPA, CMDQ_CLT_MDP);
 }
 
-s32 cmdq_driver_ioctl_read_address_value(unsigned long param)
+static __maybe_unused s32 cmdq_driver_ioctl_read_address_value(unsigned long param)
 {
 	struct cmdqReadAddressStruct readReq;
 
@@ -1227,7 +1225,7 @@ static int cmdq_probe(struct platform_device *pDevice)
 
 	status = cdev_add(gCmdqCDev, gCmdqDevNo, 1);
 
-	gCMDQClass = class_create(THIS_MODULE, CMDQ_DRIVER_DEVICE_NAME);
+	gCMDQClass = class_create(CMDQ_DRIVER_DEVICE_NAME);
 	object = device_create(gCMDQClass, NULL, gCmdqDevNo, NULL,
 		CMDQ_DRIVER_DEVICE_NAME);
 
@@ -1260,7 +1258,7 @@ static int cmdq_probe(struct platform_device *pDevice)
 }
 
 
-static int cmdq_remove(struct platform_device *pDevice)
+static void cmdq_remove(struct platform_device *pDevice)
 {
 	disable_irq(cmdq_dev_get_irq_id());
 
@@ -1270,7 +1268,6 @@ static int cmdq_remove(struct platform_device *pDevice)
 #ifdef CMDQ_INSTRUCTION_COUNT
 	device_remove_file(&pDevice->dev, &dev_attr_instruction_count_level);
 #endif
-	return 0;
 }
 
 

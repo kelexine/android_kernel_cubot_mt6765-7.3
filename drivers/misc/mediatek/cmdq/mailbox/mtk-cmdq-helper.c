@@ -6,7 +6,7 @@
 #include <linux/completion.h>
 #include <linux/errno.h>
 #include <linux/of_address.h>
-#include <linux/soc/mediatek/mtk-cmdq.h>
+#include <mtk-cmdq-v3.h>
 #include <linux/mailbox_controller.h>
 #include <linux/dma-mapping.h>
 #include <linux/dmapool.h>
@@ -178,7 +178,7 @@ struct cmdq_client *cmdq_mbox_create(struct device *dev, int index)
 	client->chan = mbox_request_channel(&client->client, index);
 	if (IS_ERR(client->chan)) {
 		if (PTR_ERR(client->chan) != -ENODEV) {
-			cmdq_err("channel request fail:%d, idx:%d",
+			cmdq_err("channel request fail:%ld, idx:%d",
 				PTR_ERR(client->chan), index);
 			dump_stack();
 		}
@@ -436,7 +436,7 @@ void cmdq_pkt_free_buf(struct cmdq_pkt *pkt)
 					buf->use_pool ? "true" : "false",
 					(unsigned long)pkt->dev,
 					&buf->pa_base,
-					cl);
+					(unsigned long)cl);
 				cmdq_mbox_pool_free(cl, buf->va_base,
 					buf->pa_base);
 			}
@@ -1570,7 +1570,7 @@ static void cmdq_print_wait_summary(void *chan, dma_addr_t pc,
 }
 #endif
 
-void cmdq_pkt_err_dump_cb(struct cmdq_cb_data data)
+static __maybe_unused void cmdq_pkt_err_dump_cb(struct cmdq_cb_data data)
 {
 #if IS_ENABLED(CONFIG_MTK_CMDQ_MBOX_EXT)
 
@@ -1962,7 +1962,7 @@ static void cmdq_buf_print_read(char *text, u32 txt_sz,
 			addr);
 	}
 	if (len >= txt_sz)
-		cmdq_log("len:%d over txt_sz:%d", len, txt_sz);
+		cmdq_log("len:%llu over txt_sz:%u", (unsigned long long)len, txt_sz);
 }
 
 static void cmdq_buf_print_write(char *text, u32 txt_sz,
@@ -1998,7 +1998,7 @@ static void cmdq_buf_print_write(char *text, u32 txt_sz,
 			" with mask" : "");
 	}
 	if (len >= txt_sz)
-		cmdq_log("len:%d over txt_sz:%d", len, txt_sz);
+		cmdq_log("len:%llu over txt_sz:%u", (unsigned long long)len, txt_sz);
 }
 
 void cmdq_buf_print_wfe(char *text, u32 txt_sz,
@@ -2038,7 +2038,7 @@ void cmdq_buf_print_wfe(char *text, u32 txt_sz,
 		break;
 	}
 	if (len >= txt_sz)
-		cmdq_log("len:%d over txt_sz:%d", len, txt_sz);
+		cmdq_log("len:%llu over txt_sz:%u", (unsigned long long)len, txt_sz);
 }
 
 static const char *cmdq_parse_logic_sop(enum CMDQ_LOGIC_ENUM s_op)
@@ -2105,7 +2105,7 @@ static void cmdq_buf_print_move(char *text, u32 txt_sz,
 			"%#06x %#010x [Move ] mask %#018llx",
 			offset, *((u32 *)cmdq_inst), ~val);
 	if (len >= txt_sz)
-		cmdq_log("len:%d over txt_sz:%d", len, txt_sz);
+		cmdq_log("len:%llu over txt_sz:%u", (unsigned long long)len, txt_sz);
 }
 
 static void cmdq_buf_print_logic(char *text, u32 txt_sz,
@@ -2143,7 +2143,7 @@ static void cmdq_buf_print_logic(char *text, u32 txt_sz,
 		break;
 	}
 	if (len >= txt_sz)
-		cmdq_log("len:%d over txt_sz:%d", len, txt_sz);
+		cmdq_log("len:%llu over txt_sz:%u", (unsigned long long)len, txt_sz);
 }
 
 static void cmdq_buf_print_write_jump_c(char *text, u32 txt_sz,
@@ -2161,7 +2161,7 @@ static void cmdq_buf_print_write_jump_c(char *text, u32 txt_sz,
 		CMDQ_REG_IDX_PREFIX(cmdq_inst->arg_c_type), cmdq_inst->arg_c,
 		CMDQ_REG_IDX_PREFIX(cmdq_inst->arg_a_type), cmdq_inst->arg_a);
 	if (len >= txt_sz)
-		cmdq_log("len:%d over txt_sz:%d", len, txt_sz);
+		cmdq_log("len:%llu over txt_sz:%u", (unsigned long long)len, txt_sz);
 }
 
 static void cmdq_buf_print_poll(char *text, u32 txt_sz,
@@ -2178,7 +2178,7 @@ static void cmdq_buf_print_poll(char *text, u32 txt_sz,
 		CMDQ_REG_IDX_PREFIX(cmdq_inst->arg_b_type),
 		CMDQ_GET_32B_VALUE(cmdq_inst->arg_b, cmdq_inst->arg_c));
 	if (len >= txt_sz)
-		cmdq_log("len:%d over txt_sz:%d", len, txt_sz);
+		cmdq_log("len:%llu over txt_sz:%u", (unsigned long long)len, txt_sz);
 }
 
 static void cmdq_buf_print_jump(char *text, u32 txt_sz,
@@ -2193,7 +2193,7 @@ static void cmdq_buf_print_jump(char *text, u32 txt_sz,
 		cmdq_inst->arg_a ? CMDQ_REG_REVERT_ADDR((u64)dst) :
 		CMDQ_REG_REVERT_ADDR((s64)(s32)dst));
 	if (len >= txt_sz)
-		cmdq_log("len:%d over txt_sz:%d", len, txt_sz);
+		cmdq_log("len:%llu over txt_sz:%u", (unsigned long long)len, txt_sz);
 }
 
 static void cmdq_buf_print_misc(char *text, u32 txt_sz,
@@ -2214,7 +2214,7 @@ static void cmdq_buf_print_misc(char *text, u32 txt_sz,
 	len = snprintf(text, txt_sz, "%#06x %#018llx %s",
 		offset, *((u64 *)cmdq_inst), cmd_str);
 	if (len >= txt_sz)
-		cmdq_log("len:%d over txt_sz:%d", len, txt_sz);
+		cmdq_log("len:%llu over txt_sz:%u", (unsigned long long)len, txt_sz);
 }
 
 void cmdq_buf_cmd_parse(u64 *buf, u32 cmd_nr, dma_addr_t buf_pa,

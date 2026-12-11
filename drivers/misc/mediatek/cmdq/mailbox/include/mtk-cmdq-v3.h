@@ -7,7 +7,7 @@
 #define __MTK_CMDQ_H__
 
 #include <linux/mailbox_client.h>
-#include <linux/mailbox/mtk-cmdq-mailbox.h>
+#include <mtk-cmdq-mailbox-v3.h>
 
 #define CMDQ_SPR_FOR_TEMP		0
 #define CMDQ_THR_SPR_IDX0		0
@@ -414,4 +414,6 @@ struct cmdq_timeout_info {
 	struct cmdq_thread_task_info *timeout_task;
 	struct list_head task_list;
 };
+s32 cmdq_pkt_cond_jump(struct cmdq_pkt *pkt, u16 offset_reg_idx, struct cmdq_operand *left_operand, struct cmdq_operand *right_operand, enum CMDQ_CONDITION_ENUM condition_operator);
+
 #endif	/* __MTK_CMDQ_H__ */

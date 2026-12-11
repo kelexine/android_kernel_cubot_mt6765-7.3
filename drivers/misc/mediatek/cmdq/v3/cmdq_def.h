@@ -7,7 +7,7 @@
 #define __CMDQ_DEF_H__
 
 #include <linux/kernel.h>
-#include <linux/soc/mediatek/mtk-cmdq.h>
+#include <mtk-cmdq-v3.h>
 
 #include "cmdq_subsys_common.h"
 #include "cmdq_event_common.h"

@@ -8,7 +8,7 @@
 
 #include <linux/kernel.h>
 #include <linux/printk.h>
-#include <linux/soc/mediatek/mtk-cmdq.h>
+#include <mtk-cmdq-v3.h>
 #include <linux/trace_events.h>
 
 #include "cmdq_def.h"
@@ -65,7 +65,7 @@ struct DumpFirstErrorStruct {
 	u32 cmdqCount;
 	s32 cmdqMaxSize;
 	bool flag;
-	struct timeval savetv;
+	struct timespec64 savetv;
 };
 #endif
 
@@ -190,14 +190,13 @@ do {if (1) mmprofile_log_ex(args); } while (0);	\
 /* CMDQ FTRACE */
 #define CMDQ_TRACE_FORCE_BEGIN(fmt, args...) do { \
 	preempt_disable(); \
-	event_trace_printk(cmdq_get_tracing_mark(), \
-		"B|%d|"fmt, current->tgid, ##args); \
-	preempt_enable();\
+	trace_printk("B|%d|"fmt, current->tgid, ##args); \
+	preempt_enable(); \
 } while (0)
 
 #define CMDQ_TRACE_FORCE_END() do { \
 	preempt_disable(); \
-	event_trace_printk(cmdq_get_tracing_mark(), "E\n"); \
+	trace_printk("E\n"); \
 	preempt_enable(); \
 } while (0)
 
@@ -836,6 +835,7 @@ bool cmdq_core_should_full_error(void);
 bool cmdq_core_should_pmqos_log(void);
 bool cmdq_core_should_secure_log(void);
 bool cmdq_core_aee_enable(void);
+bool cmdq_core_met_enabled(void);
 void cmdq_core_set_aee(bool enable);
 
 bool cmdq_core_ftrace_enabled(void);
@@ -1040,4 +1040,20 @@ void cmdq_helper_ext_deinit(void);
 struct cmdqSecSharedMemoryStruct *cmdq_core_get_secure_shared_memory(void);
 void cmdq_core_attach_error_handle(const struct cmdqRecStruct *handle,
 	s32 thread);
+struct EngineStruct *cmdq_mdp_get_engines(void);
+
+s32 cmdq_append_command(struct cmdqRecStruct *handle, enum cmdq_code code, u32 arg_a, u32 arg_b, u32 arg_a_type, u32 arg_b_type);
+
+int cmdq_core_print_record_title(char *_buf, int bufLen);
+
+s32 cmdq_setup_sec_data_of_command_desc_by_rec_handle( struct cmdqCommandStruct *pDesc, struct cmdqRecStruct *handle);
+
+s32 cmdq_setup_replace_of_command_desc_by_rec_handle( struct cmdqCommandStruct *pDesc, struct cmdqRecStruct *handle);
+
+s32 cmdq_rec_setup_profile_marker_data( struct cmdqCommandStruct *pDesc, struct cmdqRecStruct *handle);
+
+void cmdq_core_turnon_first_dump_by_handle( const struct cmdqRecStruct *handle);
+
+void cmdq_core_replace_v3_instr(struct cmdqRecStruct *handle, s32 thread);
+
 #endif

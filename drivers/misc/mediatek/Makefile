@@ -9,6 +9,7 @@ subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/include
 subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/mt-plat/$(MTK_PLATFORM)/include
 subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/mt-plat
 subdir-ccflags-$(CONFIG_MTK_ION) += -I$(srctree)/drivers/misc/mediatek/ion-compat/include
+subdir-ccflags-$(CONFIG_MTK_CMDQ_V3) += -I$(srctree)/drivers/misc/mediatek/cmdq/mailbox/include
 
 obj-$(CONFIG_MTK_BOOT) += boot/
 obj-$(CONFIG_MTK_BLOCK_TAG) += blocktag/
@@ -19,6 +20,8 @@ CFLAGS_mtk_port_stubs.o += -I$(srctree)/drivers/misc/mediatek/thermal/$(MTK_PLAT
 obj-y += base/
 obj-$(CONFIG_MTK_CLK_BUFFER) += clkbuf/
 obj-$(CONFIG_MTK_CM_MGR) += cm_mgr/
+obj-$(CONFIG_MTK_CMDQ_V3) += cmdq/
+obj-$(CONFIG_MTK_CMDQ_V3) += mdp/
 obj-$(CONFIG_MTK_PLAT_SRAM_FLAG) += debug_latch/
 obj-$(CONFIG_MTK_DRAMC_LEGACY) += dramc/
 obj-$(CONFIG_MTK_DVFSRC_LEGACY) += dvfsrc/

@@ -178,14 +178,13 @@ do { \
 /* CMDQ FTRACE */
 #define cmdq_trace_begin(fmt, args...) do { \
 	preempt_disable(); \
-	event_trace_printk(cmdq_get_tracing_mark(), \
-		"B|%d|"fmt"\n", current->tgid, ##args); \
-	preempt_enable();\
+	trace_printk("B|%d|"fmt"\n", current->tgid, ##args); \
+	preempt_enable(); \
 } while (0)
 
 #define cmdq_trace_end() do { \
 	preempt_disable(); \
-	event_trace_printk(cmdq_get_tracing_mark(), "E\n"); \
+	trace_printk("E\n"); \
 	preempt_enable(); \
 } while (0)
 
@@ -193,24 +192,22 @@ extern int cmdq_trace;
 #define cmdq_trace_ex_begin(fmt, args...) do { \
 	if (cmdq_trace) { \
 		preempt_disable(); \
-		event_trace_printk(cmdq_get_tracing_mark(), \
-			"B|%d|"fmt"\n", current->tgid, ##args); \
-		preempt_enable();\
+		trace_printk("B|%d|"fmt"\n", current->tgid, ##args); \
+		preempt_enable(); \
 	} \
 } while (0)
 
 #define cmdq_trace_ex_end() do { \
 	if (cmdq_trace) { \
 		preempt_disable(); \
-		event_trace_printk(cmdq_get_tracing_mark(), "E\n"); \
+		trace_printk("E\n"); \
 		preempt_enable(); \
 	} \
 } while (0)
 
 #define cmdq_trace_c(fmt, args...) do { \
 	preempt_disable(); \
-	event_trace_printk(cmdq_get_tracing_mark(), \
-		"C|"fmt, ##args); \
+	trace_printk("C|"fmt, ##args); \
 	preempt_enable(); \
 } while (0)
 

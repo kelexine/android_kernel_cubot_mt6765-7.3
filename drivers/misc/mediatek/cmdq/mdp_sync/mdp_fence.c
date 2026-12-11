@@ -90,7 +90,7 @@ struct sync_timeline {
 
 static inline struct sync_timeline *fence_parent(struct dma_fence *fence)
 {
-	return container_of(fence->lock, struct sync_timeline, lock);
+	return container_of(fence->extern_lock, struct sync_timeline, lock);
 }
 
 /**
@@ -121,7 +121,7 @@ static inline struct sync_pt *fence_to_sync_pt(struct dma_fence *fence)
  * Creates a new sync_timeline. Returns the sync_timeline object or NULL in
  * case of error.
  */
-struct sync_timeline *mdp_timeline_create(const char *name)
+static struct sync_timeline *mdp_timeline_create(const char *name)
 {
 	struct sync_timeline *obj;
 
@@ -131,7 +131,7 @@ struct sync_timeline *mdp_timeline_create(const char *name)
 
 	kref_init(&obj->kref);
 	obj->context = dma_fence_context_alloc(1);
-	strlcpy(obj->name, name, sizeof(obj->name));
+	strscpy(obj->name, name, sizeof(obj->name));
 
 	obj->pt_tree = RB_ROOT;
 	INIT_LIST_HEAD(&obj->pt_list);
@@ -181,12 +181,12 @@ static void timeline_fence_release(struct dma_fence *fence)
 	if (pt && !list_empty(&pt->link)) {
 		unsigned long flags;
 
-		spin_lock_irqsave(fence->lock, flags);
+		dma_fence_lock_irqsave(fence, flags);
 		if (!list_empty(&pt->link)) {
 			list_del(&pt->link);
 			rb_erase(&pt->node, &parent->pt_tree);
 		}
-		spin_unlock_irqrestore(fence->lock, flags);
+		dma_fence_unlock_irqrestore(fence, flags);
 	}
 
 	sync_timeline_put(parent);
@@ -198,26 +198,12 @@ static bool timeline_fence_signaled(struct dma_fence *fence)
 {
 	struct sync_timeline *parent = fence_parent(fence);
 
-	return !__dma_fence_is_later(fence->seqno, parent->value);
+	return !__dma_fence_is_later(fence, fence->seqno, parent->value);
 }
 
 static bool timeline_fence_enable_signaling(struct dma_fence *fence)
 {
 	return true;
-}
-
-static void timeline_fence_value_str(struct dma_fence *fence,
-				    char *str, int size)
-{
-	snprintf(str, size, "%d", fence->seqno);
-}
-
-static void timeline_fence_timeline_value_str(struct dma_fence *fence,
-					     char *str, int size)
-{
-	struct sync_timeline *parent = fence_parent(fence);
-
-	snprintf(str, size, "%d", parent->value);
 }
 
 static const struct dma_fence_ops timeline_fence_ops = {
@@ -227,8 +213,6 @@ static const struct dma_fence_ops timeline_fence_ops = {
 	.signaled = timeline_fence_signaled,
 	.wait = dma_fence_default_wait,
 	.release = timeline_fence_release,
-	.fence_value_str = timeline_fence_value_str,
-	.timeline_value_str = timeline_fence_timeline_value_str,
 };
 
 /**
@@ -379,7 +363,8 @@ static long mdp_sync_ioctl_create_fence(struct sync_timeline *obj,
 	struct mdp_sync_create_fence_data data;
 
 	if (atomic_read(&fd_counter) > fd_max)
-		pr_notice("[CMDQ][MDP] user create too much fence %d\n", fd_counter);
+		pr_notice("[CMDQ][MDP] user create too much fence %d\n",
+			  atomic_read(&fd_counter));
 
 	fd = get_unused_fd_flags(O_CLOEXEC);
 

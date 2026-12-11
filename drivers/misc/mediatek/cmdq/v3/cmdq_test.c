@@ -205,7 +205,7 @@ static bool test_timer_stop;
 
 static void _testcase_sync_token_timer_func(struct timer_list *t)
 {
-	struct cmdq_test_timer *tm = from_timer(tm, t, test_timer);
+	struct cmdq_test_timer *tm = timer_container_of(tm, t, test_timer);
 
 	/* trigger sync event */
 	CMDQ_MSG("trigger event:0x%08lx\n", (1L << 16) | tm->event);
@@ -214,14 +214,14 @@ static void _testcase_sync_token_timer_func(struct timer_list *t)
 
 static void _testcase_sync_token_timer_loop_func(struct timer_list *t)
 {
-	struct cmdq_test_timer *tm = from_timer(tm, t, test_timer);
+	struct cmdq_test_timer *tm = timer_container_of(tm, t, test_timer);
 
 	/* trigger sync event */
 	CMDQ_MSG("trigger event:0x%08lx\n", (1L << 16) | tm->event);
 	CMDQ_REG_SET32(CMDQ_SYNC_TOKEN_UPD, (1L << 16) | tm->event);
 
 	if (test_timer_stop) {
-		del_timer(&tm->test_timer);
+		timer_delete(&tm->test_timer);
 		return;
 	}
 
@@ -258,7 +258,7 @@ static void testcase_sync_token(void)
 
 		/* clear token */
 		CMDQ_REG_SET32(CMDQ_SYNC_TOKEN_UPD, CMDQ_SYNC_TOKEN_USER_0);
-		del_timer(&cmdq_ttm.test_timer);
+		timer_delete(&cmdq_ttm.test_timer);
 	} while (0);
 
 	CMDQ_MSG("%s, timeout case\n", __func__);
@@ -333,7 +333,7 @@ static void testcase_async_suspend_resume(void)
 	CMDQ_REG_SET32(CMDQ_SYNC_TOKEN_UPD, CMDQ_SYNC_TOKEN_USER_0);
 
 	cmdq_task_destroy(hReqA);
-	/* del_timer(&timer_reqA); */
+	/* timer_delete(&timer_reqA); */
 
 	CMDQ_LOG("%s END\n", __func__);
 }
@@ -491,8 +491,8 @@ static void testcase_async_request(void)
 	cmdq_task_destroy(hReqA);
 	cmdq_task_destroy(hReqB);
 
-	del_timer(&cmdq_treqa.test_timer);
-del_timer(&cmdq_treqb.test_timer);
+	timer_delete(&cmdq_treqa.test_timer);
+timer_delete(&cmdq_treqb.test_timer);
 
 	CMDQ_LOG("%s END\n", __func__);
 }
@@ -564,7 +564,7 @@ static void testcase_multiple_async_request(void)
 	CMDQ_REG_SET32(CMDQ_SYNC_TOKEN_UPD, CMDQ_SYNC_TOKEN_USER_0);
 
 	test_timer_stop = true;
-	del_timer(&cmdq_ttm.test_timer);
+	timer_delete(&cmdq_ttm.test_timer);
 
 	CMDQ_LOG("%s END\n", __func__);
 }
@@ -629,7 +629,7 @@ static void testcase_async_request_partial_engine(void)
 	for (i = 0; i < ARRAY_SIZE(scn); i++) {
 		CMDQ_REG_SET32(CMDQ_SYNC_TOKEN_UPD,
 			CMDQ_SYNC_TOKEN_USER_0 + i);
-		del_timer(&timers[i].test_timer);
+		timer_delete(&timers[i].test_timer);
 	}
 
 	if (timers != NULL) {
@@ -703,7 +703,7 @@ static void testcase_sync_token_threaded(void)
 	/* clear token */
 	for (i = 0; i < ARRAY_SIZE(scn); ++i) {
 		cmdq_task_destroy(handles[i]);
-		del_timer(&timers[i].test_timer);
+		timer_delete(&timers[i].test_timer);
 	}
 
 	CMDQ_LOG("%s END\n", __func__);
@@ -715,7 +715,7 @@ static struct cmdqRecStruct *hLoopReq;
 
 static void _testcase_loop_timer_func(struct timer_list *t)
 {
-	struct cmdq_test_timer *tm = from_timer(tm, t, test_timer);
+	struct cmdq_test_timer *tm = timer_container_of(tm, t, test_timer);
 
 	CMDQ_REG_SET32(CMDQ_SYNC_TOKEN_UPD, (1L << 16) | tm->event);
 	mod_timer(&tm->test_timer, jiffies + msecs_to_jiffies(300));
@@ -759,7 +759,7 @@ static void testcase_loop(void)
 
 	CMDQ_LOG("%s stop timer\n", __func__);
 	cmdq_task_destroy(hLoopReq);
-	del_timer(&cmdq_tltm.test_timer);
+	timer_delete(&cmdq_tltm.test_timer);
 
 	CMDQ_LOG("%s end\n", __func__);
 }
@@ -775,7 +775,7 @@ static void _testcase_trigger_func(struct timer_list *t)
 		CMDQ_SYNC_TOKEN_USER_1);
 
 	if (test_timer_stop) {
-		del_timer(&cmdq_ttm.test_timer);
+		timer_delete(&cmdq_ttm.test_timer);
 		return;
 	}
 
@@ -855,7 +855,7 @@ static void testcase_trigger_thread(void)
 		msleep_interruptible(2000);
 
 	test_timer_stop = true;
-	del_timer(&cmdq_ttm.test_timer);
+	timer_delete(&cmdq_ttm.test_timer);
 	cmdq_task_destroy(trigger);
 	cmdq_task_destroy(config);
 
@@ -2236,7 +2236,7 @@ s32 cmdq_sec_submit_to_secure_world_async_unlocked(u32 iwcCommand,
 	CmdqSecFillIwcCB iwcFillCB, void *data, const bool mtee);
 #endif
 
-void testcase_secure_basic(void)
+static void testcase_secure_basic(void)
 {
 #ifdef CMDQ_SECURE_PATH_SUPPORT
 	s32 status = 0;
@@ -2272,7 +2272,7 @@ void testcase_secure_basic(void)
 #endif
 }
 
-void testcase_secure_disp_scenario(void)
+static void testcase_secure_disp_scenario(void)
 {
 #ifdef CMDQ_SECURE_PATH_SUPPORT
 	/* note: this case used to verify command compose in secure world.
@@ -2324,7 +2324,7 @@ void testcase_secure_disp_scenario(void)
 #endif
 }
 
-void testcase_secure_meta_data(void)
+static void testcase_secure_meta_data(void)
 {
 #ifdef CMDQ_SECURE_PATH_SUPPORT
 	struct cmdqRecStruct *hReqMDP;
@@ -2402,7 +2402,7 @@ void testcase_secure_meta_data(void)
 #endif
 }
 
-void testcase_submit_after_error_happened(void)
+static void testcase_submit_after_error_happened(void)
 {
 	struct cmdqRecStruct *handle = NULL;
 	const u32 pollingVal = 0x00003001;
@@ -2431,7 +2431,7 @@ void testcase_submit_after_error_happened(void)
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void testcase_write_stress_test(void)
+static void testcase_write_stress_test(void)
 {
 	s32 loop;
 
@@ -2450,7 +2450,7 @@ void testcase_write_stress_test(void)
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void testcase_prefetch_multiple_command(void)
+static void testcase_prefetch_multiple_command(void)
 {
 #define TEST_PREFETCH_MARKER_LOOP 2
 
@@ -3416,7 +3416,7 @@ static void testcase_notify_and_delay_submit(u32 delayTimeMS)
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void testcase_prefetch_round_impl(struct cmdqRecStruct *handle,
+static void testcase_prefetch_round_impl(struct cmdqRecStruct *handle,
 	u32 cmdCount, bool withMask, bool withWait, s32 i)
 {
 	s32 cmd_idx;
@@ -3464,7 +3464,7 @@ void testcase_prefetch_round_impl(struct cmdqRecStruct *handle,
 	cmdq_task_destroy(handle);
 }
 
-void testcase_prefetch_round(u32 loopCount, u32 cmdCount, bool withMask,
+static void testcase_prefetch_round(u32 loopCount, u32 cmdCount, bool withMask,
 	bool withWait)
 {
 #define TEST_PREFETCH_LOOP 3
@@ -3494,7 +3494,7 @@ void testcase_prefetch_round(u32 loopCount, u32 cmdCount, bool withMask,
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void testcase_prefetch_from_DTS(void)
+static void testcase_prefetch_from_DTS(void)
 {
 	s32 i, j;
 	u32 thread_prefetch_size;
@@ -3556,7 +3556,7 @@ static void testcase_specific_bus_MMSYS(void)
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void cmdq_track_task(const struct cmdqRecStruct *handle)
+static void cmdq_track_task(const struct cmdqRecStruct *handle)
 {
 	CMDQ_LOG("track_task: engine:0x%08llx\n", handle->engineFlag);
 }
@@ -4063,7 +4063,7 @@ static void testcase_basic_logic(void)
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void testcase_basic_jumpc(void)
+static void testcase_basic_jumpc(void)
 {
 	struct cmdqRecStruct *handle = NULL;
 	CMDQ_VARIABLE var_compare, var_result;
@@ -4095,7 +4095,7 @@ void testcase_basic_jumpc(void)
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void testcase_do_while_continue(void)
+static void testcase_do_while_continue(void)
 {
 	struct cmdqRecStruct *handle = NULL;
 	CMDQ_VARIABLE cmdq_result, cmdq_op_counter;
@@ -4796,7 +4796,7 @@ static void testcase_mmsys_performance(s32 test_id)
 	}
 }
 
-void _testcase_boundary_mem_inst(u32 inst_num)
+static void _testcase_boundary_mem_inst(u32 inst_num)
 {
 	int i;
 	struct cmdqRecStruct *handle = NULL;
@@ -4845,7 +4845,7 @@ void _testcase_boundary_mem_inst(u32 inst_num)
 	} while (0);
 }
 
-void testcase_boundary_mem(void)
+static void testcase_boundary_mem(void)
 {
 	u32 inst_num = 0;
 	u32 base_inst_num = 0;
@@ -4873,7 +4873,7 @@ void testcase_boundary_mem(void)
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void testcase_boundary_mem_param(void)
+static void testcase_boundary_mem_param(void)
 {
 	u32 base_inst_num = 0;
 	u32 buffer_num = (u32)gCmdqTestConfig[2];
@@ -4887,7 +4887,7 @@ void testcase_boundary_mem_param(void)
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void _testcase_longloop_inst(u32 inst_num)
+static void _testcase_longloop_inst(u32 inst_num)
 {
 	int i = 0;
 	int status = 0;
@@ -4936,7 +4936,7 @@ void _testcase_longloop_inst(u32 inst_num)
 
 	CMDQ_MSG("%s ===== stop timer\n", __func__);
 	cmdq_task_destroy(hLoopReq);
-	del_timer(&cmdq_tltm.test_timer);
+	timer_delete(&cmdq_tltm.test_timer);
 
 	/* verify data */
 	do {
@@ -4955,7 +4955,7 @@ void _testcase_longloop_inst(u32 inst_num)
 	} while (0);
 }
 
-void testcase_longloop(void)
+static void testcase_longloop(void)
 {
 	u32 last_inst = 0;
 	u32 page_num = 0;
@@ -4971,7 +4971,7 @@ void testcase_longloop(void)
 	CMDQ_LOG("%s\n", __func__);
 }
 
-s32 _testcase_secure_handle(u32 secHandle, enum CMDQ_SCENARIO_ENUM scenario)
+static __maybe_unused s32 _testcase_secure_handle(u32 secHandle, enum CMDQ_SCENARIO_ENUM scenario)
 {
 #ifdef CMDQ_SECURE_PATH_SUPPORT
 	struct cmdqRecStruct *hReqMDP;
@@ -5010,7 +5010,7 @@ s32 _testcase_secure_handle(u32 secHandle, enum CMDQ_SCENARIO_ENUM scenario)
 #endif
 }
 
-void testcase_invalid_handle(void)
+static void testcase_invalid_handle(void)
 {
 #ifdef CMDQ_SECURE_PATH_SUPPORT
 	s32 status;
@@ -5039,12 +5039,12 @@ void testcase_invalid_handle(void)
 #endif
 }
 
-void _testcase_set_event(struct cmdqRecStruct *task, s32 thread)
+static __maybe_unused void _testcase_set_event(struct cmdqRecStruct *task, s32 thread)
 {
 	cmdqCoreSetEvent(CMDQ_SYNC_TOKEN_USER_0);
 }
 
-void testcase_engineflag_conflict_dump(void)
+static void testcase_engineflag_conflict_dump(void)
 {
 	struct cmdqRecStruct *handle, *handle2;
 
@@ -5232,7 +5232,7 @@ static void testcase_end_addr_conflict(void)
 	cmdq_task_destroy(submit_handle);
 }
 
-void testcase_verify_timer(void)
+static void testcase_verify_timer(void)
 {
 	struct cmdqRecStruct *handle = NULL;
 	cmdqBackupSlotHandle slot_handle = 0;
@@ -5470,7 +5470,7 @@ static void testcase_write_dma(void)
 	testcase_write_dma_value(1);
 }
 
-void testcase_cmdq_trigger_devapc(void)
+static void testcase_cmdq_trigger_devapc(void)
 {
 	struct cmdqRecStruct *handle = NULL;
 	u32 PATTERN = 0xdeadabcd;
@@ -5648,7 +5648,7 @@ struct random_data {
 /* secure task command buffer is limited */
 #define CMDQ_MAX_SECURE_INST_COUNT (0x7F00 / CMDQ_INST_SIZE)
 
-bool _is_boundary_offset(u32 offset)
+static bool _is_boundary_offset(u32 offset)
 {
 	u32 offset_idx = offset / CMDQ_INST_SIZE;
 	u32 buffer_inst_count = CMDQ_CMD_BUFFER_SIZE / CMDQ_INST_SIZE;
@@ -5663,7 +5663,7 @@ static bool _append_op_read_mem_to_reg(struct cmdqRecStruct *handle,
 {
 	u32 slot_idx = 0;
 
-	slot_idx = (get_random_int() % data->slot_count) +
+	slot_idx = (get_random_u32() % data->slot_count) +
 		data->slot_reserve_count;
 	cmdq_op_read_mem_to_reg(handle, data->slot, slot_idx,
 		data->dummy_reg_pa);
@@ -5679,7 +5679,7 @@ static bool _append_op_read_reg_to_mem(struct cmdqRecStruct *handle,
 	if (data->thread->multi_task)
 		return true;
 
-	slot_idx = (get_random_int() % data->slot_count) +
+	slot_idx = (get_random_u32() % data->slot_count) +
 		data->slot_reserve_count;
 	cmdq_op_read_reg_to_mem(handle, data->slot, slot_idx,
 		data->dummy_reg_pa);
@@ -5690,11 +5690,11 @@ static bool _append_op_read_reg_to_mem(struct cmdqRecStruct *handle,
 static bool _append_op_write_reg(struct cmdqRecStruct *handle,
 	struct random_data *data, u32 limit_size)
 {
-	u32 random_value = get_random_int();
-	bool use_mask = get_random_int() % 10;
+	u32 random_value = get_random_u32();
+	bool use_mask = get_random_u32() % 10;
 
 	if (use_mask) {
-		data->mask = get_random_int();
+		data->mask = get_random_u32();
 		random_value = (data->last_write & ~data->mask) |
 			(random_value & data->mask);
 	} else {
@@ -5726,9 +5726,9 @@ static bool _append_op_wait(struct cmdqRecStruct *handle,
 		!_is_boundary_offset(handle->pkt->cmd_buf_size))
 		return true;
 
-	token = tokens[get_random_int() % 2];
+	token = tokens[get_random_u32() % 2];
 	data->wait_count++;
-	if (get_random_int() % 8)
+	if (get_random_u32() % 8)
 		cmdq_op_wait_no_clear(handle, token);
 	else
 		cmdq_op_wait(handle, token);
@@ -5756,9 +5756,9 @@ static bool _append_op_poll(struct cmdqRecStruct *handle,
 
 	data->poll_count++;
 	if (data->thread->policy.poll_policy == CMDQ_TESTCASE_POLL_PASS)
-		poll_bit = 1 << (get_random_int() % 28);
+		poll_bit = 1 << (get_random_u32() % 28);
 	else
-		poll_bit = 1 << (get_random_int() % 32);
+		poll_bit = 1 << (get_random_u32() % 32);
 	cmdq_op_write_reg(handle, dummy_poll_pa, 0, poll_bit);
 	size_before = handle->pkt->cmd_buf_size;
 	cmdq_op_poll(handle, dummy_poll_pa, poll_bit, poll_bit);
@@ -5781,7 +5781,7 @@ static bool _append_op_add(struct cmdqRecStruct *handle,
 	return true;
 }
 
-bool _append_op_while(struct cmdqRecStruct *handle,
+static bool _append_op_while(struct cmdqRecStruct *handle,
 	struct random_data *data, u32 limit_size, u32 *op_result)
 {
 	/*
@@ -5802,11 +5802,11 @@ bool _append_op_while(struct cmdqRecStruct *handle,
 		return true;
 
 	/* condition value accept max 16 bit value */
-	condition_limit = get_random_int() % (0xFFFF - data->expect_result);
-	pre_op_count = get_random_int() % remain_op_count + 1;
+	condition_limit = get_random_u32() % (0xFFFF - data->expect_result);
+	pre_op_count = get_random_u32() % remain_op_count + 1;
 	post_op_count = remain_op_count > pre_op_count ?
-		get_random_int() % (remain_op_count - pre_op_count) : 0;
-	branch_op = get_random_int() % (u32)CMDQ_TESTCASE_BRANCH_MAX;
+		get_random_u32() % (remain_op_count - pre_op_count) : 0;
+	branch_op = get_random_u32() % (u32)CMDQ_TESTCASE_BRANCH_MAX;
 
 	if (limit_size > 0xFFFF || pre_op_count > 0xFFFF ||
 		post_op_count > 0xFFFF) {
@@ -5863,7 +5863,7 @@ bool _append_op_while(struct cmdqRecStruct *handle,
 	return true;
 }
 
-bool _test_is_condition_match(enum CMDQ_CONDITION_ENUM condition_op,
+static bool _test_is_condition_match(enum CMDQ_CONDITION_ENUM condition_op,
 	u32 arg_a, u32 arb_b)
 {
 	bool match;
@@ -5942,16 +5942,16 @@ static bool _append_op_if(struct cmdqRecStruct *handle,
 		ramain_op_count -= reserve_op_count;
 
 		/* condition value accept max 16 bit value */
-		condition_limit = get_random_int() % (0xFFFF - current_result -
+		condition_limit = get_random_u32() % (0xFFFF - current_result -
 			data->expect_result);
-		condition_op = get_random_int() % (u32)CMDQ_CONDITION_MAX;
+		condition_op = get_random_u32() % (u32)CMDQ_CONDITION_MAX;
 
 		if (op_if_counter == 0) {
 			cmdq_op_if(handle, data->var_result, condition_op,
 				condition_limit);
 			branch_op = BRANCH_MAX;
 		} else {
-			branch_op = get_random_int() % (u32)BRANCH_MAX;
+			branch_op = get_random_u32() % (u32)BRANCH_MAX;
 
 			switch (branch_op) {
 			case BRANCH_ELSEIF:
@@ -5971,7 +5971,7 @@ static bool _append_op_if(struct cmdqRecStruct *handle,
 		if (terminate)
 			break;
 
-		logic_op_count = get_random_int() % ramain_op_count + 1;
+		logic_op_count = get_random_u32() % ramain_op_count + 1;
 		for (i = 0; i < logic_op_count; i++)
 			cmdq_op_add(handle, &data->var_result,
 				data->var_result, 1);
@@ -6039,11 +6039,11 @@ static bool _append_op_condition(struct cmdqRecStruct *handle,
 		return true;
 
 	/* make op count 4~N */
-	limit_op_count = get_random_int() % (limit_size /
+	limit_op_count = get_random_u32() % (limit_size /
 		CMDQ_INST_SIZE - min_op_count);
 	limit_op_count += min_op_count;
 
-	if (!op_funcs[get_random_int() % ARRAY_SIZE(op_funcs)](handle, data,
+	if (!op_funcs[get_random_u32() % ARRAY_SIZE(op_funcs)](handle, data,
 		limit_op_count * CMDQ_INST_SIZE, &op_result))
 		return false;
 	data->expect_result += op_result;
@@ -6079,7 +6079,7 @@ static bool _append_random_instructions(struct cmdqRecStruct *handle,
 		if (limit_size - handle->pkt->cmd_buf_size <=
 			CMDQ_INST_SIZE * min_condition_op_count)
 			total_func--;
-		op_idx = get_random_int() % total_func;
+		op_idx = get_random_u32() % total_func;
 		if (!op_funcs[op_idx](handle, random_context,
 			limit_size - handle->pkt->cmd_buf_size))
 			return false;
@@ -6088,7 +6088,7 @@ static bool _append_random_instructions(struct cmdqRecStruct *handle,
 	return true;
 }
 
-bool _stress_is_ignore_timeout(struct stress_policy *policy)
+static bool _stress_is_ignore_timeout(struct stress_policy *policy)
 {
 	bool ignore = false;
 
@@ -6246,7 +6246,7 @@ static void _testcase_stress_release_work(struct work_struct *work_item)
 	kfree(random_context);
 }
 
-void _testcase_stress_submit_release_work(struct work_struct *work_item)
+static void _testcase_stress_submit_release_work(struct work_struct *work_item)
 {
 	struct random_data *random_context = (struct random_data *)container_of(
 		work_item, struct random_data, release_work);
@@ -6264,14 +6264,14 @@ void _testcase_stress_submit_release_work(struct work_struct *work_item)
 	kfree(random_context);
 }
 
-void _testcase_on_exec_suspend(struct cmdqRecStruct *task, s32 thread)
+static __maybe_unused void _testcase_on_exec_suspend(struct cmdqRecStruct *task, s32 thread)
 {
 	const unsigned long tokens[] = {
 		CMDQ_SYNC_TOKEN_USER_0,
 		CMDQ_SYNC_TOKEN_USER_1
 	};
 
-	cmdqCoreSetEvent(tokens[get_random_int() % ARRAY_SIZE(tokens)]);
+	cmdqCoreSetEvent(tokens[get_random_u32() % ARRAY_SIZE(tokens)]);
 }
 
 #define MAX_RELEASE_QUEUE 4
@@ -6308,7 +6308,7 @@ static s32 _testcase_gen_task_thread_each(void *data, u32 task_count,
 	s32 status = 0;
 
 #ifdef CMDQ_SECURE_PATH_SUPPORT
-	bool is_secure = (get_random_int() % 20) == 0;
+	bool is_secure = (get_random_u32() % 20) == 0;
 #endif
 
 	random_context = kzalloc(sizeof(*random_context), GFP_KERNEL);
@@ -6322,7 +6322,7 @@ static s32 _testcase_gen_task_thread_each(void *data, u32 task_count,
 	random_context->slot_expect_values = kcalloc(total_slot,
 		sizeof(*random_context->slot_expect_values), GFP_KERNEL);
 	random_context->scenario =
-		stress_scene[get_random_int() % ARRAY_SIZE(stress_scene)];
+		stress_scene[get_random_u32() % ARRAY_SIZE(stress_scene)];
 
 	if (cmdq_get_func()->isDynamic(random_context->scenario)) {
 		curr_eng = stress_engines;
@@ -6370,15 +6370,15 @@ static s32 _testcase_gen_task_thread_each(void *data, u32 task_count,
 	case CMDQ_TESTCASE_WAITOP_RANDOM:
 	case CMDQ_TESTCASE_WAITOP_RANDOM_NOTIMEOUT:
 		/* give 1/10 chance the task has wait instructions */
-		random_context->may_wait = get_random_int() % 10;
+		random_context->may_wait = get_random_u32() % 10;
 		break;
 	default:
-		random_context->may_wait = get_random_int() % 10;
+		random_context->may_wait = get_random_u32() % 10;
 		break;
 	}
 
-	for (i = 0; i < (get_random_int() % max_buffer_count) + 1; i++) {
-		u32 seed = get_random_int() % ARRAY_SIZE(inst_count_pattern);
+	for (i = 0; i < (get_random_u32() % max_buffer_count) + 1; i++) {
+		u32 seed = get_random_u32() % ARRAY_SIZE(inst_count_pattern);
 
 		random_context->inst_count += inst_count_pattern[seed];
 	}
@@ -6393,12 +6393,12 @@ static s32 _testcase_gen_task_thread_each(void *data, u32 task_count,
 #endif
 
 	/* set engine flag and priority */
-	handle->pkt->priority = get_random_int() % 16;
+	handle->pkt->priority = get_random_u32() % 16;
 	if (thread_data->policy.engines_policy ==
 		CMDQ_TESTCASE_ENGINE_RANDOM) {
 		u64 rand_eng = 0;
 
-		engine_sel = get_random_int() %
+		engine_sel = get_random_u32() %
 			((1 << engine_cnt) - 1);
 		for (i = 0; i < engine_cnt; i++) {
 			if (((1 << i) & engine_sel) != 0)
@@ -6455,7 +6455,7 @@ static s32 _testcase_gen_task_thread_each(void *data, u32 task_count,
 			cmdqCoreSetEvent(CMDQ_SYNC_TOKEN_USER_0);
 	}
 
-	if (get_random_int() % 2) {
+	if (get_random_u32() % 2) {
 		status = cmdq_op_finalize_command(handle, false);
 		if (status < 0) {
 			CMDQ_ERR("Fail to finalize round:%u status:%d\n",
@@ -6507,10 +6507,10 @@ static s32 _testcase_gen_task_thread_each(void *data, u32 task_count,
 			random_context->handle->engineFlag);
 	}
 
-	queue_work(release_queues[get_random_int() % MAX_RELEASE_QUEUE],
+	queue_work(release_queues[get_random_u32() % MAX_RELEASE_QUEUE],
 		&random_context->release_work);
 
-	msleep_interruptible(get_random_int() %
+	msleep_interruptible(get_random_u32() %
 		(u32)thread_data->policy.loop_policy + 1);
 
 	return 0;
@@ -6544,7 +6544,7 @@ static int _testcase_gen_task_thread(void *data)
 			__func__, (u32)CMDQ_REG_GET32(dummy_reg_va));
 
 	if (thread_data->policy.engines_policy == CMDQ_TESTCASE_ENGINE_SAME)
-		engine_sel = get_random_int() %
+		engine_sel = get_random_u32() %
 		((1 << ARRAY_SIZE(stress_engines)) - 1);
 	else
 		engine_sel = 0;
@@ -6641,15 +6641,15 @@ static int _testcase_trigger_event_thread(void *data)
 	CMDQ_LOG("%s\n", __func__);
 
 	if (!trigger_interval)
-		trigger_interval = get_random_int() %
+		trigger_interval = get_random_u32() %
 		(u32)CMDQ_TESTCASE_TRIGGER_SLOW;
 	if (trigger_interval <= 1)
 		trigger_interval = 2;
 
 	/* randomly clear/set event */
 	while (!atomic_read(&thread_data->stop)) {
-		event_idx = get_random_int() % ARRAY_SIZE(tokens);
-		if (get_random_int() % 2)
+		event_idx = get_random_u32() % ARRAY_SIZE(tokens);
+		if (get_random_u32() % 2)
 			cmdqCoreSetEvent(tokens[event_idx]);
 		else
 			cmdqCoreClearEvent(tokens[event_idx]);
@@ -6660,7 +6660,7 @@ static int _testcase_trigger_event_thread(void *data)
 		if (poll_bit_counter > CMDQ_TEST_POLL_BIT)
 			poll_bit_counter = 0xf;
 
-		msleep_interruptible(get_random_int() % trigger_interval + 1);
+		msleep_interruptible(get_random_u32() % trigger_interval + 1);
 	}
 
 	CMDQ_LOG("%s END\n", __func__);
@@ -6748,7 +6748,7 @@ static void testcase_gen_random_case(bool multi_task,
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void testcase_stress_basic(void)
+static void testcase_stress_basic(void)
 {
 	struct stress_policy policy = {0};
 
@@ -6780,7 +6780,7 @@ void testcase_stress_basic(void)
 	testcase_gen_random_case(true, policy);
 }
 
-void testcase_stress_condition(void)
+static void testcase_stress_condition(void)
 {
 	struct stress_policy policy = {0};
 
@@ -6804,7 +6804,7 @@ void testcase_stress_condition(void)
 	testcase_gen_random_case(true, policy);
 }
 
-void testcase_stress_poll(void)
+static void testcase_stress_poll(void)
 {
 	struct stress_policy policy = {0};
 
@@ -6820,7 +6820,7 @@ void testcase_stress_poll(void)
 	testcase_gen_random_case(true, policy);
 }
 
-void testcase_stress_timeout(void)
+static void testcase_stress_timeout(void)
 {
 	struct stress_policy policy = {0};
 
@@ -6840,7 +6840,7 @@ void testcase_stress_timeout(void)
 	testcase_gen_random_case(true, policy);
 }
 
-void testcase_stress_reorder(void)
+static void testcase_stress_reorder(void)
 {
 	struct stress_policy policy = {0};
 
@@ -6855,7 +6855,7 @@ void testcase_stress_reorder(void)
 #define TESTMBOX_CLT_IDX 14
 #define TESTMBOX_CLT_IDX_LOOP 7
 
-void testmbox_write(unsigned long dummy_va, unsigned long dummy_pa,
+static void testmbox_write(unsigned long dummy_va, unsigned long dummy_pa,
 	u32 mask)
 {
 	const u32 pattern = (1 << 0) | (1 << 2) | (1 << 16);
@@ -6893,7 +6893,7 @@ void testmbox_write(unsigned long dummy_va, unsigned long dummy_pa,
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void testmbox_write_gce(void)
+static void testmbox_write_gce(void)
 {
 	unsigned long dummy_va, dummy_pa;
 
@@ -6908,7 +6908,7 @@ void testmbox_write_gce(void)
 	testmbox_write(dummy_va, dummy_pa, ~0);
 }
 
-void testmbox_write_with_mask(void)
+static void testmbox_write_with_mask(void)
 {
 	unsigned long dummy_va, dummy_pa;
 	const u32 mask = (1 << 16);
@@ -6924,7 +6924,7 @@ void testmbox_write_with_mask(void)
 	testmbox_write(dummy_va, dummy_pa, mask);
 }
 
-void testmbox_loop(void)
+static void testmbox_loop(void)
 {
 	struct cmdq_client *clt = cmdq_helper_mbox_client(
 		TESTMBOX_CLT_IDX_LOOP);
@@ -6958,13 +6958,13 @@ void testmbox_loop(void)
 
 	CMDQ_LOG("%s stop timer\n", __func__);
 	cmdq_mbox_stop(clt);
-	del_timer(&cmdq_tltm.test_timer);
+	timer_delete(&cmdq_tltm.test_timer);
 	cmdq_pkt_destroy(pkt);
 
 	CMDQ_LOG("%s end\n", __func__);
 }
 
-void testmbox_dma_access(void)
+static void testmbox_dma_access(void)
 {
 	struct cmdq_client *clt = cmdq_helper_mbox_client(TESTMBOX_CLT_IDX);
 	struct cmdq_base *clt_base = cmdq_helper_mbox_base();
@@ -7052,7 +7052,7 @@ void testmbox_dma_access(void)
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void testmbox_cmplt_cb_destroy(struct cmdq_cb_data data)
+static void testmbox_cmplt_cb_destroy(struct cmdq_cb_data data)
 {
 	struct cmdq_flush_completion *cmplt = data.data;
 
@@ -7065,7 +7065,7 @@ void testmbox_cmplt_cb_destroy(struct cmdq_cb_data data)
 	complete(&cmplt->cmplt);
 }
 
-void testmbox_cmplt_cb(struct cmdq_cb_data data)
+static void testmbox_cmplt_cb(struct cmdq_cb_data data)
 {
 	struct cmdq_flush_completion *cmplt = data.data;
 
@@ -7077,7 +7077,7 @@ void testmbox_cmplt_cb(struct cmdq_cb_data data)
 	complete(&cmplt->cmplt);
 }
 
-void testmbox_async_flush(bool threaded)
+static void testmbox_async_flush(bool threaded)
 {
 #define TEST_REQ_COUNT 24
 	struct cmdq_client *clt = cmdq_helper_mbox_client(TESTMBOX_CLT_IDX);
@@ -7142,12 +7142,12 @@ void testmbox_async_flush(bool threaded)
 	CMDQ_REG_SET32(CMDQ_SYNC_TOKEN_UPD, CMDQ_SYNC_TOKEN_USER_0);
 
 	test_timer_stop = true;
-	del_timer(&cmdq_ttm.test_timer);
+	timer_delete(&cmdq_ttm.test_timer);
 
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void testmbox_large_command(void)
+static void testmbox_large_command(void)
 {
 	struct cmdq_client *clt = cmdq_helper_mbox_client(TESTMBOX_CLT_IDX);
 	struct cmdq_base *clt_base = cmdq_helper_mbox_base();
@@ -7178,7 +7178,7 @@ void testmbox_large_command(void)
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void testmbox_poll_run(u32 poll_value, u32 poll_mask,
+static void testmbox_poll_run(u32 poll_value, u32 poll_mask,
 	bool use_mmsys_dummy)
 {
 	struct cmdq_client *clt = cmdq_helper_mbox_client(TESTMBOX_CLT_IDX);
@@ -7223,7 +7223,7 @@ void testmbox_poll_run(u32 poll_value, u32 poll_mask,
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void testmbox_poll(void)
+static void testmbox_poll(void)
 {
 	testmbox_poll_run(0xdada1818 & 0xFF00FF00, 0xFF00FF00, false);
 	testmbox_poll_run(0xdada1818, 0xFFFFFFFF, false);
@@ -7238,7 +7238,7 @@ void testmbox_poll(void)
 #endif
 }
 
-void testmbox_verify_cpr(void)
+static void testmbox_verify_cpr(void)
 {
 	struct cmdq_client *clt = cmdq_helper_mbox_client(TESTMBOX_CLT_IDX);
 	struct cmdq_base *clt_base = cmdq_helper_mbox_base();
@@ -7298,7 +7298,7 @@ void testmbox_verify_cpr(void)
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void testmbox_dump_err(void)
+static void testmbox_dump_err(void)
 {
 	struct cmdq_client *clt = cmdq_helper_mbox_client(TESTMBOX_CLT_IDX);
 	struct cmdq_pkt *pkt = NULL;
@@ -7333,7 +7333,7 @@ void testmbox_dump_err(void)
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void testmbox_poll_timeout_run(u32 poll_value, u32 poll_mask,
+static void testmbox_poll_timeout_run(u32 poll_value, u32 poll_mask,
 	bool use_mmsys_dummy, bool timeout)
 {
 	struct cmdq_client *clt = cmdq_helper_mbox_client(TESTMBOX_CLT_IDX);
@@ -7416,7 +7416,7 @@ void testmbox_poll_timeout_run(u32 poll_value, u32 poll_mask,
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void testmbox_poll_timeout(void)
+static void testmbox_poll_timeout(void)
 {
 	testmbox_poll_timeout_run(0xdada1818 & 0xFF00FF00, 0xFF00FF00,
 		false, false);
@@ -7436,7 +7436,7 @@ void testmbox_poll_timeout(void)
 #endif
 }
 
-void testmbox_gpr_timer(void)
+static void testmbox_gpr_timer(void)
 {
 #define CMDQ_TPR_TIMEOUT_EN		0xDC
 	struct cmdq_client *clt = cmdq_helper_mbox_client(TESTMBOX_CLT_IDX);
@@ -7513,7 +7513,7 @@ void testmbox_gpr_timer(void)
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void testmbox_sleep(void)
+static void testmbox_sleep(void)
 {
 	struct cmdq_client *clt = cmdq_helper_mbox_client(TESTMBOX_CLT_IDX);
 	struct cmdq_base *clt_base = cmdq_helper_mbox_base();
@@ -7584,7 +7584,7 @@ void testmbox_sleep(void)
 	CMDQ_LOG("%s END\n", __func__);
 }
 
-void testcase_sec_dapc_protect(void)
+static void testcase_sec_dapc_protect(void)
 {
 #ifdef CMDQ_SECURE_PATH_SUPPORT
 	struct cmdqRecStruct *handle = NULL;
@@ -7729,7 +7729,7 @@ static void testcase_general_handling(s32 testID)
 		testcase_end_behavior(false, 0);
 		for (i = 0; i < 500; i++)
 			testcase_end_behavior(false,
-				get_random_int() % 50 + 1);
+				get_random_u32() % 50 + 1);
 		break;
 	case 152:
 		testcase_end_addr_conflict();
@@ -8010,7 +8010,7 @@ static void testcase_general_handling(s32 testID)
 	}
 }
 
-ssize_t cmdq_test_proc(struct file *fp, char __user *u, size_t s, loff_t *l)
+static ssize_t cmdq_test_proc(struct file *fp, char __user *u, size_t s, loff_t *l)
 {
 	s64 testParameter[CMDQ_TESTCASE_PARAMETER_MAX];
 
@@ -8089,7 +8089,7 @@ static ssize_t cmdq_write_test_proc_config(struct file *file,
 		len = (count < (sizeof(desc) - 1)) ?
 			count : (sizeof(desc) - 1);
 		if (copy_from_user(desc, userBuf, len)) {
-			CMDQ_MSG("TEST_CONFIG: data fail, length:%d\n", len);
+			CMDQ_MSG("TEST_CONFIG: data fail, length:%llu\n", len);
 			break;
 		}
 		desc[len] = '\0';
@@ -8104,7 +8104,7 @@ static ssize_t cmdq_write_test_proc_config(struct file *file,
 			/* sscanf returns the number of items in argument
 			 * list successfully filled.
 			 */
-			CMDQ_MSG("TEST_CONFIG: sscanf failed, len:%d\n", len);
+			CMDQ_MSG("TEST_CONFIG: sscanf failed, len:%llu\n", len);
 			break;
 		}
 		CMDQ_MSG("TEST_CONFIG:%lld, %lld, %lld, %lld\n",
@@ -8133,7 +8133,7 @@ static ssize_t cmdq_write_test_proc_config(struct file *file,
 	return count;
 }
 
-void cmdq_test_init_setting(void)
+static __maybe_unused void cmdq_test_init_setting(void)
 {
 	memset(&(gEventMonitor), 0x0, sizeof(gEventMonitor));
 	memset(&(gPollMonitor), 0x0, sizeof(gPollMonitor));
@@ -8144,11 +8144,10 @@ static int cmdq_test_open(struct inode *pInode, struct file *pFile)
 	return 0;
 }
 
-static const struct file_operations cmdq_fops = {
-	.owner = THIS_MODULE,
-	.open = cmdq_test_open,
-	.read = cmdq_test_proc,
-	.write = cmdq_write_test_proc_config,
+static const struct proc_ops cmdq_fops = {
+	.proc_open = cmdq_test_open,
+	.proc_read = cmdq_test_proc,
+	.proc_write = cmdq_write_test_proc_config,
 };
 
 static int __init cmdq_test_init(void)

@@ -13,6 +13,7 @@
 
 # common driver code for CMDQ
 ifeq ($(CONFIG_MTK_CMDQ_V3),y)
+	obj-y += mailbox/
 	obj-y += v3/
 else ifeq ($(CONFIG_MTK_CMDQ_TAB), y)
 	obj-y += v2/

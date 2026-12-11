@@ -4,6 +4,7 @@
  */
 
 #include <linux/kernel.h>
+#include <linux/hex.h>
 #include <linux/memblock.h>
 #include <linux/memory.h>
 #include <linux/workqueue.h>
@@ -52,7 +53,7 @@ struct cmdq_cmd_struct {
 
 /* mutex and spinlock in core, first define first lock */
 static DEFINE_MUTEX(cmdq_clock_mutex);
-static DEFINE_MUTEX(cmdq_res_mutex);
+static __maybe_unused DEFINE_MUTEX(cmdq_res_mutex);
 static DEFINE_MUTEX(cmdq_err_mutex);
 static DEFINE_MUTEX(cmdq_handle_list_mutex);
 static DEFINE_MUTEX(cmdq_thread_mutex);
@@ -1330,7 +1331,7 @@ int cmdq_core_print_status_seq(struct seq_file *m, void *v)
 		unsigned long rem_nsec = do_div(saveTimeSec, 1000000000);
 		struct tm nowTM;
 
-		time_to_tm(cmdq_first_err.savetv.tv_sec,
+		time64_to_tm(cmdq_first_err.savetv.tv_sec,
 			sys_tz.tz_minuteswest * 60, &nowTM);
 		seq_puts(m, "================= [CMDQ] Dump first error ================\n");
 		seq_printf(m, "kernel time:[%5llu.%06lu],",
@@ -1338,7 +1339,7 @@ int cmdq_core_print_status_seq(struct seq_file *m, void *v)
 		seq_printf(m, " UTC time:[%04ld-%02d-%02d %02d:%02d:%02d.%06ld],",
 			   (nowTM.tm_year + 1900), (nowTM.tm_mon + 1),
 			   nowTM.tm_mday, nowTM.tm_hour, nowTM.tm_min,
-			   nowTM.tm_sec, cmdq_first_err.savetv.tv_usec);
+			   nowTM.tm_sec, cmdq_first_err.savetv.tv_nsec / 1000);
 		seq_printf(m, " Pid:%d Name:%s\n", cmdq_first_err.callerPid,
 			cmdq_first_err.callerName);
 		if (cmdq_first_err.cmdqString)
@@ -1553,7 +1554,7 @@ void cmdq_core_turnon_first_dump(const struct cmdqRecStruct *task)
 			__func__, __LINE__,
 			len, TASK_COMM_LEN, task->caller_name);
 	cmdq_first_err.savetime = sched_clock();
-	do_gettimeofday(&cmdq_first_err.savetv);
+	ktime_get_real_ts64(&cmdq_first_err.savetv);
 }
 EXPORT_SYMBOL(cmdq_core_turnon_first_dump);
 
@@ -1955,8 +1956,8 @@ s32 cmdq_core_alloc_sram_buffer(size_t size,
 	if (p_sram_chunk) {
 		p_sram_chunk->start_offset = cpr_offset;
 		p_sram_chunk->count = normalized_count;
-		strncpy(p_sram_chunk->owner, owner_name,
-			sizeof(p_sram_chunk->owner) - 1);
+		strscpy(p_sram_chunk->owner, owner_name,
+			sizeof(p_sram_chunk->owner));
 		list_add_tail(&(p_sram_chunk->list_node),
 			&cmdq_ctx.sram_allocated_list);
 		cmdq_ctx.allocated_sram_count += normalized_count;
@@ -2812,7 +2813,7 @@ void cmdq_core_turnon_first_dump_by_handle(
 		pr_debug("%s:%d len:%d over LEN:%d caller:%s\n", __func__,
 			__LINE__, len, TASK_COMM_LEN, handle->caller_name);
 	cmdq_first_err.savetime = sched_clock();
-	do_gettimeofday(&cmdq_first_err.savetv);
+	ktime_get_real_ts64(&cmdq_first_err.savetv);
 }
 EXPORT_SYMBOL(cmdq_core_turnon_first_dump_by_handle);
 
