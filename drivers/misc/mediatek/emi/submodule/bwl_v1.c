@@ -23,7 +23,7 @@
 #include <dramc.h>
 #endif
 
-DEFINE_SEMAPHORE(bwl_sem);
+DEFINE_SEMAPHORE(bwl_sem, 1);
 
 static void __iomem *CEN_EMI_BASE;
 static void __iomem *CHN_EMI_BASE[MAX_CH];
@@ -67,7 +67,7 @@ static struct scn_name_t scn_name[BWL_SCN_MAX] = {
 #undef SET_BWL_CHN_REG
 };
 
-void set_emi_reg(unsigned int scn)
+static void set_emi_reg(unsigned int scn)
 {
 	int i, j;
 	unsigned int value, offset;
@@ -91,6 +91,7 @@ void set_emi_reg(unsigned int scn)
 }
 
 /* op: 0 for disable, 1 for enable */
+int bwl_ctrl(unsigned int scn, unsigned int op);
 int bwl_ctrl(unsigned int scn, unsigned int op)
 {
 	int i;
@@ -315,6 +316,7 @@ static ssize_t concurrency_scenario_store
 
 static DRIVER_ATTR_RW(concurrency_scenario);
 
+void bwl_init(struct platform_driver *emi_ctrl);
 void bwl_init(struct platform_driver *emi_ctrl)
 {
 	int i;

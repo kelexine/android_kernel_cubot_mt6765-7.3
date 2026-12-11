@@ -68,7 +68,8 @@ static void sspm_reserve_memory_ioremap(struct platform_device *pdev)
 }
 
 #elif defined(CONFIG_OF_RESERVED_MEM)
-static int __init sspm_reserve_mem_of_init(struct reserved_mem *rmem)
+static int __init sspm_reserve_mem_of_init(unsigned long node,
+					   struct reserved_mem *rmem)
 {
 	sspm_mem_base_phys = rmem->base;
 	sspm_mem_size      = rmem->size;
@@ -82,8 +83,11 @@ static int __init sspm_reserve_mem_of_init(struct reserved_mem *rmem)
 
 	return 0;
 }
+static struct reserved_mem_ops sspm_rmem_ops = {
+	.node_init = sspm_reserve_mem_of_init,
+};
 RESERVEDMEM_OF_DECLARE(sspm_reservedmem, SSPM_MEM_RESERVED_KEY,
-	sspm_reserve_mem_of_init);
+	&sspm_rmem_ops);
 #endif
 
 phys_addr_t sspm_reserve_mem_get_phys(unsigned int id)

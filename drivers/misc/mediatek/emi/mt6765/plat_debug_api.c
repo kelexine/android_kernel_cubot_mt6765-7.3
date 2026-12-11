@@ -14,6 +14,8 @@
 #include <emi_io.h>
 #include "mt_emi.h"
 
+#include "plat_debug_api.h"
+
 void plat_debug_api_init(void)
 {
 }

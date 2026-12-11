@@ -66,7 +66,7 @@ static unsigned int mr18_cur;
 static unsigned int mr19_cur;
 #endif
 
-static DEFINE_MUTEX(dram_dfs_mutex);
+/* dram_dfs_mutex unused in MT6765 */
 unsigned int DRAM_TYPE;
 unsigned int CH_NUM;
 unsigned int CBT_MODE;
@@ -95,6 +95,7 @@ static unsigned int cbt_mode_rank[2];
 
 #define dramc_info(format, ...)	pr_info(DRAMC_TAG format, ##__VA_ARGS__)
 
+void *mt_spm_base_get(void);
 __weak void *mt_spm_base_get(void)
 {
 	return 0;
@@ -542,7 +543,7 @@ ret_dramc_tx_tracking:
 	return res;
 }
 
-void dump_tx_log(unsigned int res)
+static void dump_tx_log(unsigned int res)
 {
 	switch (res) {
 	case TX_TIMEOUT_MRR_ENABLE:
@@ -723,7 +724,7 @@ int exit_pasr_dpd_config(void)
 #define MEM_TEST_SIZE 0x2000
 #define PATTERN1 0x5A5A5A5A
 #define PATTERN2 0xA5A5A5A5
-int Binning_DRAM_complex_mem_test(void)
+static int Binning_DRAM_complex_mem_test(void)
 {
 	unsigned char *MEM8_BASE;
 	unsigned short *MEM16_BASE;
@@ -1738,9 +1739,8 @@ static int dram_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int dram_remove(struct platform_device *dev)
+static void dram_remove(struct platform_device *dev)
 {
-	return 0;
 }
 
 #ifdef CONFIG_OF

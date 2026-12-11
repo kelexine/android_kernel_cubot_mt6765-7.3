@@ -61,6 +61,7 @@ void release_bwl_ctrl(void __iomem *LAST_EMI_BASE)
 	mt_reg_sync_writel(decs_status, LAST_EMI_DECS_CTRL);
 }
 
+void resume_decs(void __iomem *CEN_EMI_BASE);
 void resume_decs(void __iomem *CEN_EMI_BASE)
 {
 	mt_reg_sync_writel(0x00030023, EMI_BWCT0_2ND);

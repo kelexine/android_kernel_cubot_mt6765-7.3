@@ -1,5 +1,10 @@
+config MTK_EMI
+	bool "MediaTek EMI platform driver"
+	default y if MTK_EMI_LEGACY
+
 config MTK_EMI_LEGACY
 	bool "MediaTek EMI legacy driver"
+	select MTK_EMI
 	default n
 	help
 	  This config enable/disable the IP-based EMI

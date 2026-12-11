@@ -282,6 +282,7 @@ int emi_mpu_set_single_permission(unsigned int region,
 }
 EXPORT_SYMBOL(emi_mpu_set_single_permission);
 
+int emi_mpu_clear_protection(struct emi_region_info_t *region_info);
 int emi_mpu_clear_protection(struct emi_region_info_t *region_info)
 {
 	struct arm_smccc_res smc_res;
@@ -382,7 +383,7 @@ static ssize_t mpu_config_store
 	backup_command = command;
 	if (!command)
 		return count;
-	strncpy(command, buf, (size_t) EMI_MPU_MAX_CMD_LEN);
+	strscpy(command, buf, (size_t) EMI_MPU_MAX_CMD_LEN);
 
 	for (i = 0; i < EMI_MPU_MAX_TOKEN; i++) {
 		ptr = strsep(&command, " ");
@@ -515,6 +516,7 @@ static void enable_slverr(void)
 }
 #endif
 
+void mpu_init(struct platform_driver *emi_ctrl, struct platform_device *pdev);
 void mpu_init(struct platform_driver *emi_ctrl, struct platform_device *pdev)
 {
 	struct device_node *node = pdev->dev.of_node;
@@ -572,6 +574,7 @@ void mpu_init(struct platform_driver *emi_ctrl, struct platform_device *pdev)
 #endif
 }
 
+int emi_mpu_check_register(void (*cb_func)(void));
 int emi_mpu_check_register(void (*cb_func)(void))
 {
 	if (!cb_func) {

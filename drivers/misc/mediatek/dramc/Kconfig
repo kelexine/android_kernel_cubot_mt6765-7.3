@@ -1,5 +1,10 @@
+config MTK_DRAMC
+	bool "MediaTek DRAMC platform driver"
+	default y if MTK_DRAMC_LEGACY
+
 config MTK_DRAMC_LEGACY
 	tristate "MediaTek DRAMC legacy driver"
+	select MTK_DRAMC
 	default n
 	help
 	  This selects the MediaTek(R) DRAMC driver.

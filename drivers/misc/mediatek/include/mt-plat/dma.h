@@ -6,7 +6,9 @@
 #ifndef __ASM_ARCH_DMA_H
 #define __ASM_ARCH_DMA_H
 
+#ifndef MAX_DMA_ADDRESS
 #define MAX_DMA_ADDRESS     (0xFFFFFFFF)
+#endif
 #define MAX_DMA_CHANNELS    (0)
 
 #endif				/* !__ASM_ARCH_DMA_H */

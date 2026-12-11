@@ -9,8 +9,13 @@ obj-$(CONFIG_COMMON_CLK_MT6735_VDECSYS) += clk-mt6735-vdecsys.o
 obj-$(CONFIG_COMMON_CLK_MT6735_VENCSYS) += clk-mt6735-vencsys.o
 CFLAGS_mt6765_clkmgr.o += -I$(srctree)/drivers/misc/mediatek/include
 obj-$(CONFIG_COMMON_CLK_MT6765) += clk-mt6765.o clk-mt6765-pg.o mt6765_clkmgr.o
-obj-$(CONFIG_COMMON_CLK_MTK_FREQ_HOPPING) += clk-mtk-fhctl.o clk-fhctl-ap.o clk-fhctl-debug.o
-obj-$(CONFIG_COMMON_CLK_MTK_FREQ_HOPPING_SSPM) += clk-fhctl-sspm.o
+obj-$(CONFIG_COMMON_CLK_MTK_FREQ_HOPPING) += clk-mtk-fhctl.o clk-fhctl-debug.o
+ifeq ($(CONFIG_COMMON_CLK_MTK_FREQ_HOPPING_SSPM),y)
+CFLAGS_clk-fhctl-sspm.o += -I$(srctree)/drivers/misc/mediatek/sspm
+obj-$(CONFIG_COMMON_CLK_MTK_FREQ_HOPPING) += clk-fhctl-sspm.o
+else
+obj-$(CONFIG_COMMON_CLK_MTK_FREQ_HOPPING) += clk-fhctl-ap.o
+endif
 obj-$(CONFIG_COMMON_CLK_MT6765_AUDIOSYS) += clk-mt6765-audio.o
 obj-$(CONFIG_COMMON_CLK_MT6765_CAMSYS) += clk-mt6765-cam.o
 obj-$(CONFIG_COMMON_CLK_MT6765_IMGSYS) += clk-mt6765-img.o

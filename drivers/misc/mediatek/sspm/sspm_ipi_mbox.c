@@ -17,6 +17,8 @@
 #include "sspm_mbox.h"
 #include "sspm_ipi.h"
 #include "sspm_ipi_mbox.h"
+
+void __weak sspm_ipi_timeout_cb(int ipi_id) {}
 #ifdef SSPM_STF_ENABLED
 #include <linux/cpu.h>
 #include "sspm_stf.h"

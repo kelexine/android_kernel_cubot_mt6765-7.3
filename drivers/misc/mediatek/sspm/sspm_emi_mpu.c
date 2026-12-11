@@ -14,6 +14,7 @@
 
 
 #ifdef CONFIG_MTK_EMI_LEGACY
+void sspm_set_emi_mpu(unsigned int id, phys_addr_t base, phys_addr_t size);
 void sspm_set_emi_mpu(unsigned int id, phys_addr_t base, phys_addr_t size)
 {
 	struct emi_region_info_t region_info;
@@ -37,6 +38,7 @@ void sspm_set_emi_mpu(unsigned int id, phys_addr_t base, phys_addr_t size)
 #elif CONFIG_MTK_EMI
 struct emimpu_region_t sspm_rg_info;
 
+void sspm_set_emi_mpu(unsigned int id, phys_addr_t base, phys_addr_t size);
 void sspm_set_emi_mpu(unsigned int id, phys_addr_t base, phys_addr_t size)
 {
 	sspm_rg_info.rg_num = id;

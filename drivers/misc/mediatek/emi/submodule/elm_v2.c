@@ -58,6 +58,7 @@ static const struct file_operations dump_buf_fops = {
 	.open = dump_buf_open
 };
 
+void elm_init(struct platform_driver *emi_ctrl, struct platform_device *pdev);
 void elm_init(struct platform_driver *emi_ctrl, struct platform_device *pdev)
 {
 	void __iomem *LAST_EMI_BASE;

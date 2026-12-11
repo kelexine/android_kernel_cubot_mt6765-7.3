@@ -89,7 +89,7 @@ struct _mbox_info {
 #define IPI_LOCK_NEW		0x2
 #define IPI_LOCK_CHANGE		0x4
 
-__weak void sspm_ipi_timeout_cb(int ipi_id) {}
+void sspm_ipi_timeout_cb(int ipi_id);
 
 extern struct _mbox_info *mbox_table;
 extern struct _pin_send *send_pintable;

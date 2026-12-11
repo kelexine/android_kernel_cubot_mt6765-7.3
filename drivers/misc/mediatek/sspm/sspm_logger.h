@@ -11,4 +11,6 @@
 extern unsigned int __init sspm_logger_init(phys_addr_t start,
 	phys_addr_t limit);
 extern int __init sspm_logger_init_done(void);
+ssize_t sspm_log_read(char __user *data, size_t len);
+unsigned int sspm_log_poll(void);
 #endif
