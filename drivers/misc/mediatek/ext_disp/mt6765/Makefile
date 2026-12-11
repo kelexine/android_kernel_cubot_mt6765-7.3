@@ -33,7 +33,7 @@ ccflags-y += -I$(src) \
              -I$(srctree)/drivers/misc/mediatek/ext_disp/  \
              -I$(srctree)/drivers/misc/mediatek/ext_disp/include/  \
              -I$(srctree)/drivers/misc/mediatek/ext_disp/common/test/ \
-             -I$(srctree)/drivers/misc/mediatek/gpu/ged/include \
+             -I$(srctree)/drivers/gpu/mediatek/ged/include \
              -I$(srctree)/drivers/misc/mediatek/video/common \
              -I$(srctree)/drivers/misc/mediatek/video/include/ \
              -I$(srctree)/drivers/misc/mediatek/video/$(MTK_PLATFORM)/dispsys/ \

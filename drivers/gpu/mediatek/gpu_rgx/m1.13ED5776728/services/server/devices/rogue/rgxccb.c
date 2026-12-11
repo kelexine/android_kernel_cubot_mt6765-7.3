@@ -2480,7 +2480,7 @@ void DumpStalledCCBCommand(PRGXFWIF_FWCOMMONCONTEXT sFWCommonContext,
 {
 	volatile RGXFWIF_CCCB_CTL	*psClientCCBCtrl = psCurrentClientCCB->psClientCCBCtrl;
 	void					*pvClientCCBBuff = psCurrentClientCCB->pvClientCCB;
-	volatile void			*pvPtr;
+	volatile void			*pvPtr __maybe_unused;
 	IMG_UINT32					ui32SampledRdOff = psClientCCBCtrl->ui32ReadOffset;
 	IMG_UINT32					ui32SampledDepOff = psClientCCBCtrl->ui32DepOffset;
 	IMG_UINT32					ui32SampledWrOff = psCurrentClientCCB->ui32HostWriteOffset;

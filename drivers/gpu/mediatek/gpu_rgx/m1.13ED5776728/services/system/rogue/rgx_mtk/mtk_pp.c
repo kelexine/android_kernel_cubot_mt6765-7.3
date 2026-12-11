@@ -398,11 +398,11 @@ static int MTKPP_ProcOpen(struct inode *inode, struct file *file)
 	return seq_open(file, &g_MTKPP_seq_ops);
 }
 
-static const struct file_operations g_MTKPP_proc_ops = {
-	.open    = MTKPP_ProcOpen,
-	.read    = seq_read,
-	.llseek  = seq_lseek,
-	.release = seq_release
+static const struct proc_ops g_MTKPP_proc_ops = {
+	.proc_open    = MTKPP_ProcOpen,
+	.proc_read    = seq_read,
+	.proc_lseek   = seq_lseek,
+	.proc_release = seq_release
 };
 
 #if defined(ENABLE_AEE_WHEN_LOCKUP)

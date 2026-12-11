@@ -37,16 +37,9 @@ endif
 ccflags-y += \
 	-D__linux__ $(OPTIM) -g \
 	-fno-strict-aliasing \
-	-W -Wall \
-	-Wno-missing-field-initializers \
-	-Wdeclaration-after-statement \
-	-Wno-format-zero-length \
+	-Wall \
 	-Wmissing-prototypes \
-	-Wstrict-prototypes \
-	-Wno-unused-parameter \
-	-Wno-sign-compare \
-	-Wno-type-limits \
-	-Wno-error
+	-Wstrict-prototypes
 
 pvrsrvkm-y += \
 	generated/rogue/cache_bridge/server_cache_bridge.o \
@@ -249,13 +242,13 @@ ccflags-y += \
 # GPU mt-plat: drivers/gpu/mediatek/mt-plat
 # Legacy mt-plat: drivers/misc/mediatek/include/mt-plat
 ccflags-y += \
-	-I$(srctree)/drivers/staging/android/ion \
-	-I$(srctree)/drivers/staging/android/ion/mtk \
+	-I$(srctree)/drivers/misc/mediatek/ion-compat/include \
+	-I$(srctree)/drivers/misc/mediatek/ion-compat/include/mtk \
 	-I$(srctree)/drivers/gpu/mediatek \
 	-I$(srctree)/drivers/gpu/mediatek/ged/include \
 	-I$(srctree)/drivers/gpu/mediatek/mt-plat \
 	-I$(srctree)/drivers/gpu/mediatek/gpufreq/include \
-	-I$(srctree)/drivers/gpu/mediatek/gpu_bm \
+	-I$(srctree)/drivers/misc/mediatek/include \
 	-I$(srctree)/drivers/misc/mediatek/include/mt-plat \
 
 obj-$(CONFIG_MTK_GPU_SUPPORT) += pvrsrvkm.o

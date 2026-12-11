@@ -199,7 +199,7 @@ static struct seq_operations _g_sSeqOps = {
 
 static int _Open(struct inode *psINode, struct file *psFile)
 {
-	DFS_FILE *psDFSFile = PDE_DATA(psINode);
+	DFS_FILE *psDFSFile = pde_data(psINode);
 	int iRes;
 
 	PVR_LOG_RETURN_IF_FALSE(psDFSFile != NULL, "psDFSFile is NULL", -EIO);
@@ -246,7 +246,7 @@ return_:
 
 static int _Close(struct inode *psINode, struct file *psFile)
 {
-	DFS_FILE *psDFSFile = PDE_DATA(psINode);
+	DFS_FILE *psDFSFile = pde_data(psINode);
 	DFS_ENTRY *psEntry;
 	int iRes;
 
@@ -286,7 +286,7 @@ static int _Close(struct inode *psINode, struct file *psFile)
 static ssize_t _Read(struct file *psFile, char __user *pcBuffer,
                      size_t uiCount, loff_t *puiPos)
 {
-	DFS_FILE *psDFSFile = PDE_DATA(psFile->f_path.dentry->d_inode);
+	DFS_FILE *psDFSFile = pde_data(psFile->f_path.dentry->d_inode);
 	ssize_t iRes = -1;
 
 	_DRIVER_THREAD_ENTER();
@@ -337,7 +337,7 @@ return_:
 
 static loff_t _LSeek(struct file *psFile, loff_t iOffset, int iOrigin)
 {
-	DFS_FILE *psDFSFile = PDE_DATA(psFile->f_path.dentry->d_inode);
+	DFS_FILE *psDFSFile = pde_data(psFile->f_path.dentry->d_inode);
 	loff_t iRes = -1;
 
 	_DRIVER_THREAD_ENTER();
@@ -399,7 +399,7 @@ static ssize_t _Write(struct file *psFile, const char __user *pszBuffer,
                       size_t uiCount, loff_t *puiPos)
 {
 	struct inode *psINode = psFile->f_path.dentry->d_inode;
-	DFS_FILE *psDFSFile = PDE_DATA(psINode);
+	DFS_FILE *psDFSFile = pde_data(psINode);
 	DI_ITERATOR_CB *psIter = &psDFSFile->sEntry.sIterCb;
 	IMG_CHAR *pcLocalBuffer;
 	IMG_UINT64 ui64Count = uiCount + 1, ui64Pos = *puiPos;
@@ -445,23 +445,33 @@ typedef struct file_operations proc_ops;
 #endif
 
 static const proc_ops _g_psFileOpsGen = {
-#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 6, 0)
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0)
+	.proc_open = _Open,
+	.proc_release = _Close,
+	.proc_read = _Read,
+	.proc_lseek = _LSeek,
+	.proc_write = _Write,
+#else
 	.owner = THIS_MODULE,
-#endif
 	.open = _Open,
 	.release = _Close,
 	.read = _Read,
 	.llseek = _LSeek,
 	.write = _Write,
+#endif
 };
 
 static const proc_ops _g_psFileOpsRndAcc = {
-#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 6, 0)
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0)
+	.proc_read = _Read,
+	.proc_lseek = _LSeek,
+	.proc_write = _Write,
+#else
 	.owner = THIS_MODULE,
-#endif
 	.read = _Read,
 	.llseek = _LSeek,
 	.write = _Write,
+#endif
 };
 
 /* ----- DI implementation interface ---------------------------------------- */
@@ -486,7 +496,7 @@ static PVRSRV_ERROR _CreateFile(const IMG_CHAR *pszName,
 	DFS_FILE *psFile;
 	umode_t uiMode = S_IFREG;
 	struct proc_dir_entry *psEntry;
-	const struct file_operations *psFileOps = NULL;
+	const proc_ops *psFileOps = NULL;
 	PVRSRV_ERROR eError;
 
 	PVR_LOG_RETURN_IF_INVALID_PARAM(pvFile != NULL, "pvFile");

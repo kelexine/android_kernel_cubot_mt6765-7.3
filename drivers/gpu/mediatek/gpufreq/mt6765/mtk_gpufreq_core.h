@@ -172,28 +172,26 @@
 #define PROC_FOPS_RW(name)	\
 static int mt_ ## name ## _proc_open(struct inode *inode, struct file *file)\
 {	\
-	return single_open(file, mt_ ## name ## _proc_show, PDE_DATA(inode));\
+	return single_open(file, mt_ ## name ## _proc_show, pde_data(inode));\
 }	\
-	static const struct file_operations mt_ ## name ## _proc_fops = {\
-		.owner = THIS_MODULE,	\
-		.open = mt_ ## name ## _proc_open,	\
-		.read = seq_read,	\
-		.llseek = seq_lseek,	\
-		.release = single_release,	\
-		.write = mt_ ## name ## _proc_write,	\
+	static const struct proc_ops mt_ ## name ## _proc_fops = {\
+		.proc_open = mt_ ## name ## _proc_open,	\
+		.proc_read = seq_read,	\
+		.proc_lseek = seq_lseek,	\
+		.proc_release = single_release,	\
+		.proc_write = mt_ ## name ## _proc_write,	\
 	}
 #define PROC_FOPS_RO(name)	\
 static int mt_ ## name ## _proc_open(struct inode *inode, struct file *file)\
 {	\
-	return single_open(file, mt_ ## name ## _proc_show, PDE_DATA(inode));\
+	return single_open(file, mt_ ## name ## _proc_show, pde_data(inode));\
 }	\
-	static const struct file_operations mt_ ## name ## _proc_fops =	\
+	static const struct proc_ops mt_ ## name ## _proc_fops =	\
 	{	\
-		.owner = THIS_MODULE,	\
-		.open = mt_ ## name ## _proc_open,	\
-		.read = seq_read,	\
-		.llseek = seq_lseek,	\
-		.release = single_release,	\
+		.proc_open = mt_ ## name ## _proc_open,	\
+		.proc_read = seq_read,	\
+		.proc_lseek = seq_lseek,	\
+		.proc_release = single_release,	\
 	}
 #define PROC_ENTRY(name) \
 	{__stringify(name), &mt_ ## name ## _proc_fops}
@@ -204,7 +202,9 @@ static int mt_ ## name ## _proc_open(struct inode *inode, struct file *file)\
  **************************************************/
 #define VOLT_NORMALIZATION(volt)\
 ((volt % 625) ? (volt - (volt % 625) + 625) : volt)
+#ifndef MIN
 #define MIN(x, y) (((x) < (y)) ? (x) : (y))
+#endif
 #define GPUOP(khz, volt, vsram, idx)	\
 	{	\
 		.gpufreq_khz = khz,	\

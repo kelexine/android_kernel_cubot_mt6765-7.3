@@ -186,15 +186,15 @@ GED_ERROR __ged_log_buf_vprint(struct GED_LOG_BUF *psGEDLogBuf,
 
 	/* record the user time */
 	if (attrs & GED_LOG_ATTR_TIME_TPT) {
-		struct timeval time;
+		struct timespec64 ts;
 		unsigned long local_time;
 
-		do_gettimeofday(&time);
-		local_time = (u32)(time.tv_sec - (sys_tz.tz_minuteswest * 60));
+		ktime_get_real_ts64(&ts);
+		local_time = (u32)(ts.tv_sec - (sys_tz.tz_minuteswest * 60));
 
 		curline->tattrs = GED_LOG_ATTR_TIME_TPT;
 		curline->time = local_time;
-		curline->time_usec = time.tv_usec;
+		curline->time_usec = ts.tv_nsec / 1000;
 		curline->pid = current->tgid;
 		curline->tid = current->pid;
 	}
@@ -382,7 +382,7 @@ static int ged_log_buf_seq_show_print(struct seq_file *psSeqFile,
 			struct rtc_time tm;
 
 			local_time = line->time;
-			rtc_time_to_tm(local_time, &tm);
+			rtc_time64_to_tm(local_time, &tm);
 
 			seq_printf(psSeqFile,
 				"%02d-%02d %02d:%02d:%02d.%06lu %5d %5d ",
@@ -1071,7 +1071,7 @@ static int ged_log_buf_dump(struct GED_LOG_BUF *psGEDLogBuf, int i)
 			struct rtc_time tm;
 
 			local_time = line->time;
-			rtc_time_to_tm(local_time, &tm);
+			rtc_time64_to_tm(local_time, &tm);
 
 			pr_debug("%02d-%02d %02d:%02d:%02d.%06lu %5d %5d ",
 					tm.tm_mon + 1, tm.tm_mday,
@@ -1121,29 +1121,12 @@ void ged_log_dump(GED_LOG_BUF_HANDLE hLogBuf)
 	}
 }
 
-static unsigned long __read_mostly tracing_mark_write_addr;
-static inline void __mt_update_tracing_mark_write_addr(void)
-{
-/*
- * kallsyms_lookup_name can only be used by build-in module in
- * kernel-4.19, and it cause build error in gki flavor, so we check
- * CONFIG_MTK_GPU_SUPPORT=y
- */
-#ifdef CONFIG_MTK_GPU_SUPPORT
-	if (unlikely(tracing_mark_write_addr == 0)) {
-		tracing_mark_write_addr =
-			kallsyms_lookup_name("tracing_mark_write");
-	}
-#endif
-}
 void ged_log_trace_begin(char *name)
 {
 	if (ged_log_trace_enable) {
-		__mt_update_tracing_mark_write_addr();
 #ifdef ENABLE_GED_SYSTRACE_UTIL
 		preempt_disable();
-		event_trace_printk(tracing_mark_write_addr,
-			"B|%d|%s\n", current->tgid, name);
+		trace_printk("B|%d|%s\n", current->tgid, name);
 		preempt_enable();
 #endif
 	}
@@ -1152,10 +1135,9 @@ EXPORT_SYMBOL(ged_log_trace_begin);
 void ged_log_trace_end(void)
 {
 	if (ged_log_trace_enable) {
-		__mt_update_tracing_mark_write_addr();
 #ifdef ENABLE_GED_SYSTRACE_UTIL
 		preempt_disable();
-		event_trace_printk(tracing_mark_write_addr, "E\n");
+		trace_printk("E\n");
 		preempt_enable();
 #endif
 	}
@@ -1164,11 +1146,9 @@ EXPORT_SYMBOL(ged_log_trace_end);
 void ged_log_trace_counter(char *name, int count)
 {
 	if (ged_log_trace_enable) {
-		__mt_update_tracing_mark_write_addr();
 #ifdef ENABLE_GED_SYSTRACE_UTIL
 		preempt_disable();
-		event_trace_printk(tracing_mark_write_addr,
-			"C|5566|%s|%d\n", name, count);
+		trace_printk("C|5566|%s|%d\n", name, count);
 		preempt_enable();
 #endif
 	}
@@ -1178,15 +1158,9 @@ void ged_log_perf_trace_counter(char *name, long long count, int pid,
 	unsigned long frameID, u64 BQID)
 {
 	if (ged_log_perf_trace_enable) {
-		__mt_update_tracing_mark_write_addr();
-/*
- * event_trace_printk cause build error in gki flavor, so we also check
- * CONFIG_MTK_GPU_SUPPORT=y
- */
 #if (defined(CONFIG_EVENT_TRACING) && defined(CONFIG_MTK_GPU_SUPPORT))
 		preempt_disable();
-		event_trace_printk(tracing_mark_write_addr,
-			"C|%d|%s|%lld|%llu|%lu\n", pid,
+		trace_printk("C|%d|%s|%lld|%llu|%lu\n", pid,
 			name, count, (unsigned long long)BQID, frameID);
 		preempt_enable();
 #endif

@@ -35,7 +35,7 @@ static struct dentry *gpsOppCostsEntry;
 #endif
 static struct kobject *hal_kobj;
 
-int tokenizer(char *pcSrc, int i32len, int *pi32IndexArray, int i32NumToken)
+static __maybe_unused int tokenizer(char *pcSrc, int i32len, int *pi32IndexArray, int i32NumToken)
 {
 	int i = 0;
 	int j = 0;
@@ -139,7 +139,7 @@ static int ged_dvfs_opp_cost_seq_show(struct seq_file *psSeqFile,
 
 			for (i = 0; i < ui32FqCount; i++) {
 				len = scnprintf(acBuffer, 32,
-					"%10lu", 1000 * mt_gpufreq_get_freq_by_idx(i));
+					"%10u", 1000 * mt_gpufreq_get_freq_by_idx(i));
 				acBuffer[len] = 0;
 				seq_puts(psSeqFile, acBuffer);
 			}
@@ -154,7 +154,7 @@ static int ged_dvfs_opp_cost_seq_show(struct seq_file *psSeqFile,
 					seq_puts(psSeqFile, " ");
 
 
-				len = scnprintf(acBuffer, 32, "%10lu",
+				len = scnprintf(acBuffer, 32, "%10u",
 					1000 * mt_gpufreq_get_freq_by_idx(i));
 				acBuffer[len] = 0;
 				seq_puts(psSeqFile, acBuffer);
@@ -615,8 +615,7 @@ bool mtk_register_ged_event_change(const char *name,
 
 	entry->callback = callback;
 	entry->private_data = private_data;
-	strncpy(entry->name, name, sizeof(entry->name) - 1);
-	entry->name[sizeof(entry->name) - 1] = 0;
+	strscpy(entry->name, name, sizeof(entry->name));
 	INIT_LIST_HEAD(&entry->sList);
 
 	mutex_lock(&g_ged_event_change.lock);

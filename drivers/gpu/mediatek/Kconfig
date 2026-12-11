@@ -39,7 +39,10 @@ config MTK_GED_SUPPORT
 
 choice
 	prompt "GPU_VERSION"
-	optional
+	default GPU_VERSION_NONE
+
+config GPU_VERSION_NONE
+	bool "None (use MTK_GPU_VERSION string)"
 
 config GPU_VERSION_MALI_MIDGARD_R26P0
 	bool "MIDGARD_R26P0"

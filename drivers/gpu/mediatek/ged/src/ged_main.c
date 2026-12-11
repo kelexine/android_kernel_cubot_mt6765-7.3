@@ -48,7 +48,7 @@
  */
 static int ged_open(struct inode *inode, struct file *filp);
 static int ged_release(struct inode *inode, struct file *filp);
-static unsigned int ged_poll(struct file *file,
+static __poll_t ged_poll(struct file *file,
 	struct poll_table_struct *ptable);
 static ssize_t ged_read(struct file *filp,
 	char __user *buf, size_t count, loff_t *f_pos);
@@ -109,16 +109,15 @@ static struct platform_driver g_ged_pdrv = {
 	},
 };
 
-static const struct file_operations ged_fops = {
-	.owner = THIS_MODULE,
-	.open = ged_open,
-	.release = ged_release,
-	.poll = ged_poll,
-	.read = ged_read,
-	.write = ged_write,
-	.unlocked_ioctl = ged_ioctl,
+static const struct proc_ops ged_fops = {
+	.proc_open = ged_open,
+	.proc_release = ged_release,
+	.proc_poll = ged_poll,
+	.proc_read = ged_read,
+	.proc_write = ged_write,
+	.proc_ioctl = ged_ioctl,
 #ifdef CONFIG_COMPAT
-	.compat_ioctl = ged_ioctl_compat,
+	.proc_compat_ioctl = ged_ioctl_compat,
 #endif
 };
 
@@ -147,7 +146,7 @@ static int ged_release(struct inode *inode, struct file *filp)
 	return 0;
 }
 
-static unsigned int
+static __poll_t
 ged_poll(struct file *file, struct poll_table_struct *ptable)
 {
 	return 0;
@@ -216,8 +215,7 @@ static long ged_dispatch(struct file *pFile,
 		> psBridgePackageKM->i32InBufferSize ||\
 		sizeof(struct GED_BRIDGE_OUT_##struct_name)\
 		> psBridgePackageKM->i32OutBufferSize) {\
-		GED_LOGE("GED_BRIDGE_COMMAND_##cmd failed io_size:",\
-		"%d/%d, expected: %zu/%zu",\
+		GED_LOGE("GED_BRIDGE_COMMAND_" #struct_name " failed io_size: %d/%d, expected: %zu/%zu",\
 		psBridgePackageKM->i32InBufferSize,\
 		psBridgePackageKM->i32OutBufferSize,\
 		sizeof(struct GED_BRIDGE_IN_##struct_name),\

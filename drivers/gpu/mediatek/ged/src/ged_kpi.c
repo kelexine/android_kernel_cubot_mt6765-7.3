@@ -45,6 +45,7 @@ EXPORT_SYMBOL(ged_kpi_PushAppSelfFcFp_fbt);
 
 #ifdef MTK_GED_KPI
 
+#undef GED_TAG
 #define GED_TAG "[GED_KPI]"
 #define GED_PR_DEBUG(fmt, args...)\
 	pr_debug(GED_TAG"%s %d : "fmt, __func__, __LINE__, ##args)
@@ -370,7 +371,7 @@ EXPORT_SYMBOL(ged_kpi_gpu_dvfs_fp);
 /* ------------------------------------------------------------------- */
 void (*ged_kpi_trigger_fb_dvfs_fp)(void);
 
-void ged_kpi_trigger_fb_dvfs(void)
+static void ged_kpi_trigger_fb_dvfs(void)
 {
 	if (ged_kpi_trigger_fb_dvfs_fp)
 		ged_kpi_trigger_fb_dvfs_fp();
@@ -379,7 +380,7 @@ EXPORT_SYMBOL(ged_kpi_trigger_fb_dvfs_fp);
 /* ------------------------------------------------------------------- */
 int (*ged_kpi_check_if_fallback_mode_fp)(void);
 
-int ged_kpi_check_if_fallback_mode(void)
+static int ged_kpi_check_if_fallback_mode(void)
 {
 	if (ged_kpi_check_if_fallback_mode_fp)
 		return ged_kpi_check_if_fallback_mode_fp();
@@ -589,7 +590,7 @@ static inline void ged_kpi_clean_kpi_info(void)
 	g_gpu_freq_accum = 0;
 }
 /* ------------------------------------------------------------------- */
-void ged_kpi_main_head_reset(void)
+static void ged_kpi_main_head_reset(void)
 {
 #ifdef GED_KPI_CPU_BOOST
 	ged_kpi_frc_detection_main_head_reset(60);
@@ -2378,7 +2379,7 @@ void (*ged_kpi_set_game_hint_value_fp_cmmgr)(int is_game_mode);
 EXPORT_SYMBOL(ged_kpi_set_game_hint_value_fp_cmmgr);
 
 
-bool ged_kpi_set_game_hint_value(int is_game_mode)
+static bool ged_kpi_set_game_hint_value(int is_game_mode)
 {
 	bool ret = false;
 

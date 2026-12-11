@@ -734,7 +734,7 @@ EXPORT_SYMBOL(mt_gpufreq_get_cur_ceiling_idx);
 /*
  * API : Over Currents(OC) Callback
  */
-void mt_gpufreq_batt_oc_callback(enum BATTERY_OC_LEVEL_TAG battery_oc_level)
+static void mt_gpufreq_batt_oc_callback(enum BATTERY_OC_LEVEL_TAG battery_oc_level)
 {
 	if (g_batt_oc_limited_ignore_state) {
 		gpufreq_pr_debug("@%s: ignore Over Currents(OC) protection\n",
@@ -767,7 +767,7 @@ void mt_gpufreq_batt_oc_callback(enum BATTERY_OC_LEVEL_TAG battery_oc_level)
 /*
  * API : Battery Percentage Callback
  */
-void
+static void
 mt_gpufreq_batt_percent_callback(BATTERY_PERCENT_LEVEL battery_percent_level)
 {
 	if (g_batt_percent_limited_ignore_state) {
@@ -807,7 +807,7 @@ mt_gpufreq_batt_percent_callback(BATTERY_PERCENT_LEVEL battery_percent_level)
 /*
  * API : Low Battery Volume Callback
  */
-void mt_gpufreq_low_batt_callback(enum LOW_BATTERY_LEVEL_TAG low_battery_level)
+static void mt_gpufreq_low_batt_callback(enum LOW_BATTERY_LEVEL_TAG low_battery_level)
 {
 	if (g_low_batt_limited_ignore_state) {
 		gpufreq_pr_debug(
@@ -1379,7 +1379,7 @@ static int __mt_gpufreq_create_procfs(void)
 
 	struct pentry {
 		const char *name;
-		const struct file_operations *fops;
+		const struct proc_ops *fops;
 	};
 
 	const struct pentry entries[] = {

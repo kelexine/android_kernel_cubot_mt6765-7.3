@@ -1867,7 +1867,7 @@ e0:
 					PVR_ASSERT(psLevel->ui32RefCount <= psLevel->ui32NumOfEntries);
 				}
 
-				__fallthrough;
+				fallthrough;
 			case 2:
 				if (psLevel->apsNextLevel[i] != NULL  &&
 						psLevel->apsNextLevel[i]->ui32RefCount == 0)
@@ -1876,7 +1876,7 @@ e0:
 					           aeMMULevel[uiThisLevel]);
 				}
 
-				__fallthrough;
+				fallthrough;
 			case 1:
 				if (psLevel->apsNextLevel[i] != NULL  &&
 						psLevel->apsNextLevel[i]->ui32RefCount == 0)
@@ -1885,7 +1885,7 @@ e0:
 					psLevel->apsNextLevel[i] = NULL;
 				}
 
-				__fallthrough;
+				fallthrough;
 			case 0:
 				uiAllocState = 3;
 				break;
@@ -2703,12 +2703,12 @@ MMU_MapPages(MMU_CONTEXT *psMMUContext,
 	IMG_UINT32 uiPTEIndex = 0;
 	IMG_UINT32 uiPageSize = (1 << uiLog2HeapPageSize);
 	IMG_UINT32 uiLoop = 0;
-	IMG_UINT32 ui32MappedCount = 0;
+	IMG_UINT32 ui32MappedCount __maybe_unused = 0;
 	IMG_DEVMEM_OFFSET_T uiPgOffset = 0;
 	IMG_UINT32 uiFlushEnd = 0, uiFlushStart = 0;
 
 	IMG_UINT64 uiProtFlags = 0, uiProtFlagsReadOnly = 0, uiDefProtFlags=0;
-	IMG_UINT64 uiDummyProtFlags = 0;
+	IMG_UINT64 uiDummyProtFlags __maybe_unused = 0;
 	MMU_PROTFLAGS_T uiMMUProtFlags = 0;
 
 	const MMU_PxE_CONFIG *psConfig;
@@ -3109,7 +3109,7 @@ MMU_UnmapPages(MMU_CONTEXT *psMMUContext,
 	IMG_DEV_VIRTADDR sDevVAddr = sDevVAddrBase;
 	IMG_DEV_PHYADDR sBackingPgDevPhysAddr;
 	IMG_BOOL bUnmap = IMG_TRUE, bDummyBacking = IMG_FALSE, bZeroBacking = IMG_FALSE;
-	IMG_CHAR *pcBackingPageName = NULL;
+	IMG_CHAR *pcBackingPageName __maybe_unused = NULL;
 	PVRSRV_DEVICE_NODE *psDevNode = psMMUContext->psPhysMemCtx->psDevNode;
 
 #if defined(PDUMP)
