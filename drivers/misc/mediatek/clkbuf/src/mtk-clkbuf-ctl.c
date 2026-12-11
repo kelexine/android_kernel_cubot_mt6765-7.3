@@ -43,7 +43,7 @@ static bool _clk_buf_check(void)
 	return clk_buf_core->ops->get_clkbuf_init_sta();
 }
 
-int clk_buf_set_xo_ctrl(enum clk_buf_id id, bool onoff)
+static int clk_buf_set_xo_ctrl(enum clk_buf_id id, bool onoff)
 {
 	if (_clk_buf_check())
 		return clk_buf_core->ops->set_xo_sta(id, onoff);
@@ -52,6 +52,7 @@ int clk_buf_set_xo_ctrl(enum clk_buf_id id, bool onoff)
 }
 
 /* for spm driver use */
+int is_clk_buf_under_flightmode(void);
 int is_clk_buf_under_flightmode(void)
 {
 	if (_clk_buf_check())
@@ -61,7 +62,7 @@ int is_clk_buf_under_flightmode(void)
 }
 
 /* for ccci driver to notify this */
-int clk_buf_set_flight_mode(bool on)
+static int clk_buf_set_flight_mode(bool on)
 {
 	if (_clk_buf_check()) {
 		clk_buf_core->ops->set_flight_mode(on);
@@ -71,7 +72,7 @@ int clk_buf_set_flight_mode(bool on)
 	return CLK_BUF_NOT_SUPPORT;
 }
 
-int clk_buf_set_bblpm(bool on)
+static int clk_buf_set_bblpm(bool on)
 {
 	int ret = 0;
 
@@ -84,13 +85,13 @@ int clk_buf_set_bblpm(bool on)
 	return CLK_BUF_NOT_SUPPORT;
 }
 
-void clk_buf_dump_log(void)
+static void clk_buf_dump_log(void)
 {
 	if (_clk_buf_check())
 		clk_buf_core->ops->get_main_log();
 }
 
-u8 clk_buf_get_xo_ctrl(enum xo_id id)
+static u8 clk_buf_get_xo_ctrl(enum xo_id id)
 {
 	if (_clk_buf_check())
 		return clk_buf_core->ops->get_xo_sta(id);
@@ -98,7 +99,7 @@ u8 clk_buf_get_xo_ctrl(enum xo_id id)
 	return CLK_BUF_NOT_SUPPORT;
 }
 
-int clk_buf_get_bblpm_enter_cond(u32 *bblpm_cond)
+static int clk_buf_get_bblpm_enter_cond(u32 *bblpm_cond)
 {
 	if (_clk_buf_check()) {
 		clk_buf_core->ops->get_bblpm_enter_cond(bblpm_cond);

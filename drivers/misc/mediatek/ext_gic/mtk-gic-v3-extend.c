@@ -498,7 +498,7 @@ static void _mt_set_pol_reg(void __iomem *add, u32 val)
 	writel_relaxed(val, add);
 }
 
-void _mt_irq_set_polarity(unsigned int hwirq, unsigned int polarity)
+static void __maybe_unused _mt_irq_set_polarity(unsigned int hwirq, unsigned int polarity)
 {
 	u32 offset, reg, value;
 	void __iomem *base = INT_POL_CTL0;
@@ -609,7 +609,7 @@ static void gic_sched_pm_init(void)
 static inline void gic_cpu_pm_init(void) { }
 #endif /* CONFIG_CPU_PM */
 
-void irq_sw_mode_init(void)
+static void irq_sw_mode_init(void)
 {
 	struct device_node *node;
 
@@ -623,7 +623,7 @@ void irq_sw_mode_init(void)
 	gic_sched_pm_init();
 }
 
-int __init mt_gic_ext_init(void)
+static int __init mt_gic_ext_init(void)
 {
 	struct device_node *node;
 
@@ -634,15 +634,15 @@ int __init mt_gic_ext_init(void)
 	}
 
 	GIC_DIST_BASE = of_iomap(node, 0);
-	if (IS_ERR(GIC_DIST_BASE))
+	if (!GIC_DIST_BASE)
 		return -EINVAL;
 
 	GIC_REDIST_BASE = of_iomap(node, 1);
-	if (IS_ERR(GIC_REDIST_BASE))
+	if (!GIC_REDIST_BASE)
 		return -EINVAL;
 
 	INT_POL_CTL0 = of_iomap(node, 2);
-	if (IS_ERR(INT_POL_CTL0))
+	if (!INT_POL_CTL0)
 		return -EINVAL;
 
 	/* if INT_POL_CTL1 get NULL,
@@ -660,6 +660,7 @@ int __init mt_gic_ext_init(void)
 
 	return 0;
 }
+arch_initcall(mt_gic_ext_init);
 
 MODULE_LICENSE("GPL v2");
 MODULE_DESCRIPTION("MediaTek gicv3 extend Driver");

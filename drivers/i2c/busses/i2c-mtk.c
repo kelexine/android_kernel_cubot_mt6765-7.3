@@ -10,6 +10,7 @@
 #include <linux/init.h>
 #include <linux/interrupt.h>
 #include <linux/sched.h>
+#include <linux/sched/clock.h>
 #include <linux/delay.h>
 #include <linux/errno.h>
 #include <linux/err.h>
@@ -83,7 +84,7 @@ static inline u16 _i2c_readw(struct mt_i2c *i2c, u16 offset)
 
 void __iomem *cg_base;
 
-s32 map_cg_regs(struct mt_i2c *i2c)
+static s32 map_cg_regs(struct mt_i2c *i2c)
 {
 	struct device_node *cg_node;
 	int ret = -1;
@@ -106,7 +107,7 @@ s32 map_cg_regs(struct mt_i2c *i2c)
 	return ret;
 }
 
-void dump_cg_regs(struct mt_i2c *i2c)
+static void dump_cg_regs(struct mt_i2c *i2c)
 {
 	u32 clk_sta_val, clk_sta_offs, cg_bit;
 	u32 clk_sel_val, arbit_val, clk_sel_offs, arbit_offs;
@@ -140,7 +141,7 @@ void dump_cg_regs(struct mt_i2c *i2c)
 
 void __iomem *dma_base;
 
-s32 map_dma_regs(void)
+static s32 map_dma_regs(void)
 {
 	struct device_node *dma_node;
 
@@ -157,7 +158,7 @@ s32 map_dma_regs(void)
 	return 0;
 }
 
-void dump_dma_regs(void)
+static void dump_dma_regs(void)
 {
 	unsigned int status;
 	int i;
@@ -603,7 +604,7 @@ static int i2c_set_speed(struct mt_i2c *i2c, unsigned int clk_src_in_hz)
 
 
 #ifdef I2C_DEBUG_FS
-void i2c_dump_info1(struct mt_i2c *i2c)
+static void __maybe_unused i2c_dump_info1(struct mt_i2c *i2c)
 {
 	if (i2c->ext_data.isEnable && i2c->ext_data.timing)
 		dev_info(i2c->dev, "I2C structure:\nspeed %d\n",
@@ -773,7 +774,7 @@ void i2c_dump_info(struct mt_i2c *i2c)
 }
 #endif
 
-void i2c_gpio_dump_info(struct mt_i2c *i2c)
+static void i2c_gpio_dump_info(struct mt_i2c *i2c)
 {
 #ifndef CONFIG_MT_I2C_FPGA_ENABLE
 	if (i2c->gpiobase) {
@@ -1766,7 +1767,7 @@ static int mt_i2c_parse_dt(struct device_node *np, struct mt_i2c *i2c)
 }
 
 
-int mt_i2c_parse_comp_data(void)
+static int mt_i2c_parse_comp_data(void)
 {
 	int ret = -1;
 	struct device_node *comp_node;
@@ -1944,7 +1945,7 @@ static int mt_i2c_probe(struct platform_device *pdev)
 	dev_info(&pdev->dev, "i2c%d clock source %p,clock src frequency %d\n",
 		i2c->id, i2c->clk_main, clk_src_in_hz);
 
-	strlcpy(i2c->adap.name, I2C_DRV_NAME, sizeof(i2c->adap.name));
+	strscpy(i2c->adap.name, I2C_DRV_NAME, sizeof(i2c->adap.name));
 	mutex_init(&i2c->i2c_mutex);
 	ret = i2c_set_speed(i2c, clk_src_in_hz);
 	if (ret) {
@@ -1986,14 +1987,13 @@ static int mt_i2c_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mt_i2c_remove(struct platform_device *pdev)
+static void mt_i2c_remove(struct platform_device *pdev)
 {
 	struct mt_i2c *i2c = platform_get_drvdata(pdev);
 
 	i2c_del_adapter(&i2c->adap);
 	free_i2c_dma_bufs(i2c);
 	platform_set_drvdata(pdev, NULL);
-	return 0;
 }
 
 #ifdef CONFIG_PM_SLEEP

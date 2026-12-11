@@ -519,8 +519,8 @@ static int _pmic_clk_buf_dts_get_property(struct device_node *node,
 		goto no_cfg_bit_mem;
 	}
 
-	strncpy(pmic_dts_node->name, pmic_prop,
-			sizeof(pmic_dts_node->name) - 1);
+	strscpy(pmic_dts_node->name, pmic_prop,
+		sizeof(pmic_dts_node->name));
 
 	if (_is_pmic_clk_buf_debug_enable())
 		pr_info("[%s]: node name: %s\n",

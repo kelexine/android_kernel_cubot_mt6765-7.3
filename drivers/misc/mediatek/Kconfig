@@ -40,11 +40,28 @@ config MTK_ANDROID_DEFAULT_SETTING
 source "drivers/misc/mediatek/boot/Kconfig"
 source "drivers/misc/mediatek/cache/Kconfig"
 source "drivers/misc/mediatek/cirq/Kconfig"
+source "drivers/misc/mediatek/ext_gic/Kconfig"
 
 config MTK_ATF_LOGGER
 	bool "MediaTek ATF Logger"
 	depends on ARCH_MEDIATEK
 	help
 	  Log output from ARM Trusted Firmware on MediaTek platforms.
+
+config MTK_CLK_BUFFER
+	tristate "MediaTek Clock Buffer Support"
+	select REGMAP
+	help
+	  MediaTek Clock Buffer (XO_BUF) control for PMIC 26MHz outputs.
+
+config MTK_CLKBUF_BBLPM
+	bool "MediaTek Clock Buffer BBLPM Mode Support"
+	depends on MTK_CLK_BUFFER
+	select REGMAP
+
+config MTK_CLKBUF_NFC
+	bool "MediaTek Clock Buffer NFC Support"
+	depends on MTK_CLK_BUFFER
+	select REGMAP
 
 endmenu

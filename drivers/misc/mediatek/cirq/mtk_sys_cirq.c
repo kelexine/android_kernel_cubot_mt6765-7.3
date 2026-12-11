@@ -111,7 +111,7 @@ static int mt_cirq_get_mask_vec(int i)
 /*
  * mt_cirq_ack_all: Ack all the interrupt on SYS_CIRQ
  */
-void mt_cirq_ack_all(void)
+static void mt_cirq_ack_all(void)
 {
 	u32 ack_vec, pend_vec, mask_vec;
 	int i;
@@ -134,7 +134,7 @@ void mt_cirq_ack_all(void)
 	 */
 	mb();
 }
-void mt_cirq_mask_all(void)
+static void mt_cirq_mask_all(void)
 {
 	unsigned int i;
 
@@ -148,7 +148,7 @@ void mt_cirq_mask_all(void)
 /*
  * mt_cirq_unmask_all: Unmask all interrupts on SYS_CIRQ.
  */
-void mt_cirq_unmask_all(void)
+static void mt_cirq_unmask_all(void)
 {
 	unsigned int i;
 
@@ -499,7 +499,7 @@ EXPORT_SYMBOL(mt_cirq_flush);
 /*
  * mt_cirq_clone_pol: Copy the polarity setting from GIC to SYS_CIRQ
  */
-void mt_cirq_clone_pol(void)
+static void mt_cirq_clone_pol(void)
 {
 	unsigned int cirq_num, irq_num;
 	unsigned int st;
@@ -524,7 +524,7 @@ void mt_cirq_clone_pol(void)
 /*
  * mt_cirq_clone_sens: Copy the sensitivity setting from GIC to SYS_CIRQ
  */
-void mt_cirq_clone_sens(void)
+static void mt_cirq_clone_sens(void)
 {
 	unsigned int cirq_num, irq_num;
 	unsigned int st;
@@ -551,7 +551,7 @@ void mt_cirq_clone_sens(void)
 /*
  * mt_cirq_clone_mask: Copy the mask setting from GIC to SYS_CIRQ
  */
-void mt_cirq_clone_mask(void)
+static void mt_cirq_clone_mask(void)
 {
 	unsigned int cirq_num, irq_num;
 	unsigned int st;
@@ -1123,7 +1123,7 @@ static irqreturn_t cirq_irq_handler(int irq, void *dev_id)
  * mt_cirq_init: SYS_CIRQ init function
  * always return 0
  */
-int __init mt_cirq_init(void)
+static int __init mt_cirq_init(void)
 {
 	int ret;
 #ifdef CONFIG_OF

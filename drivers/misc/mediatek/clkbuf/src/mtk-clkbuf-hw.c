@@ -11,6 +11,7 @@
  */
 #include <linux/kobject.h>
 #include <linux/slab.h>
+#include <linux/vmalloc.h>
 #include <linux/string.h>
 #include <linux/regmap.h>
 #include <linux/platform_device.h>
@@ -310,7 +311,7 @@ static void _clk_buf_en_set(enum clk_buf_id id, bool onoff)
 }
 
 /* for spm driver use */
-bool _clk_buf_get_flight_mode(void)
+static bool _clk_buf_get_flight_mode(void)
 {
 	return is_flightmode_on;
 }
@@ -497,7 +498,7 @@ static int _clk_buf_bblpm_init(void)
 #endif
 
 /* for ccci driver to notify this */
-void _clk_buf_set_flight_mode(bool on)
+static void _clk_buf_set_flight_mode(bool on)
 {
 	is_flightmode_on = on;
 

@@ -913,6 +913,13 @@ config I2C_MT65XX
 	help
 	  This selects the MediaTek(R) Integrated Inter Circuit bus driver
 	  for MT65xx and MT81xx.
+
+config I2C_MTK
+	bool "MediaTek Legacy I2C bus driver (MT6765)"
+	depends on ARCH_MEDIATEK
+	help
+	  MediaTek downstream I2C adapter with DMA, CCU, and HW-trigger
+	  support for MT6765.
 	  If you want to use MediaTek(R) I2C interface, say Y or M here.
 	  If unsure, say N.
 

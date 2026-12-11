@@ -12,3 +12,6 @@ subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/mt-plat
 obj-$(CONFIG_MTK_BOOT) += boot/
 obj-$(CONFIG_MEDIATEK_CACHE_API) += cache/
 obj-$(CONFIG_MTK_ATF_LOGGER) += atf/
+obj-$(CONFIG_MTK_CLK_BUFFER) += clkbuf/
+obj-$(CONFIG_MTK_GIC_EXT) += ext_gic/
+obj-$(CONFIG_MTK_SYS_CIRQ) += cirq/

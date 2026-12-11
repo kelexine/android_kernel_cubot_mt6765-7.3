@@ -3,6 +3,8 @@
  * Copyright (C) 2019 MediaTek Inc.
  */
 
+#include <linux/irqchip/mtk-gic-extend.h>
+
 unsigned int irq_sw_mode_support(void)
 {
 	return 1;
