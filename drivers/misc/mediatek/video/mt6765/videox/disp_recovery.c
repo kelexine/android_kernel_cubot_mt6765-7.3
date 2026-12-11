@@ -97,7 +97,7 @@ static unsigned int extd_esd_check_mode;
 static unsigned int extd_esd_check_enable;
 #endif
 
-unsigned int get_esd_check_mode(void)
+static unsigned int get_esd_check_mode(void)
 {
 	return esd_check_mode;
 }
@@ -107,7 +107,7 @@ void set_esd_check_mode(unsigned int mode)
 	esd_check_mode = mode;
 }
 
-unsigned int _can_switch_check_mode(void)
+static unsigned int _can_switch_check_mode(void)
 {
 	int ret = 0;
 	struct LCM_PARAMS *params;
@@ -138,7 +138,7 @@ static unsigned int _need_do_esd_check(void)
  * For Cmd Mode Read LCM Check
  * Config cmdq_handle_config_esd
  */
-int _esd_check_config_handle_cmd(struct cmdqRecStruct *qhandle)
+static int _esd_check_config_handle_cmd(struct cmdqRecStruct *qhandle)
 {
 	int ret = 0; /* 0:success */
 	disp_path_handle phandle = primary_get_dpmgr_handle();
@@ -184,7 +184,7 @@ int _esd_check_config_handle_cmd(struct cmdqRecStruct *qhandle)
  * Config cmdq_handle_config_esd
  * return value: 0:success, 1:fail
  */
-int _esd_check_config_handle_vdo(struct cmdqRecStruct *qhandle)
+static int _esd_check_config_handle_vdo(struct cmdqRecStruct *qhandle)
 {
 	int ret = 0;
 	disp_path_handle phandle = primary_get_dpmgr_handle();
@@ -254,7 +254,7 @@ void primary_display_switch_esd_mode(int mode)
 	}
 }
 
-int do_esd_check_eint(void)
+static int do_esd_check_eint(void)
 {
 	int ret = 0;
 
@@ -273,7 +273,7 @@ int do_esd_check_eint(void)
 	return ret;
 }
 
-int do_esd_check_dsi_te(void)
+static __maybe_unused int do_esd_check_dsi_te(void)
 {
 	int ret = 0;
 
@@ -286,7 +286,7 @@ int do_esd_check_dsi_te(void)
 	return ret;
 }
 
-int do_esd_check_read(void)
+static int do_esd_check_read(void)
 {
 	int ret = 0;
 	struct cmdqRecStruct *qhandle;
@@ -516,7 +516,7 @@ DISPTORY:
  * return 1: esd check fail
  * return 0: esd check pass
  */
-int primary_display_esd_check(void)
+static int primary_display_esd_check(void)
 {
 	int ret = 0;
 	unsigned int mode;
@@ -796,7 +796,7 @@ done:
 	return ret;
 }
 
-void primary_display_requset_eint(void)
+static void primary_display_requset_eint(void)
 {
 	struct LCM_PARAMS *params;
 	struct device_node *node;

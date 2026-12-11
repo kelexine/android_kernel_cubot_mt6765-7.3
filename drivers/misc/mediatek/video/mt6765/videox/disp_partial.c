@@ -116,7 +116,7 @@ int disp_partial_compute_ovl_roi(struct disp_frame_cfg_t *cfg,
 	return 0;
 }
 
-int disp_partial_get_project_option(void)
+static int disp_partial_get_project_option(void)
 {
 	struct device_node *mtkfb_node = NULL;
 	static int inited;

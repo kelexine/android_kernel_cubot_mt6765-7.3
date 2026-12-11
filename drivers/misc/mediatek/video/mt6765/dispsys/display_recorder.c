@@ -12,7 +12,8 @@
 #include <linux/mutex.h>
 #include <linux/string.h>
 #include <linux/printk.h>
-#include <stdarg.h>
+#include <linux/stdarg.h>
+#include <linux/sched/clock.h>
 #include <linux/slab.h>
 #include "ddp_mmp.h"
 #include "debug.h"
@@ -182,14 +183,7 @@ static const char *_get_event_string(enum DPREC_EVENT event)
 
 static unsigned long long get_current_time_us(void)
 {
-	unsigned long long time = sched_clock();
-	struct timeval t;
-
-	/* return do_div(time,1000); */
-	return time;
-
-	do_gettimeofday(&t);
-	return (t.tv_sec & 0xFFF) * 1000000 + t.tv_usec;
+	return sched_clock();
 }
 
 
@@ -521,7 +515,7 @@ static void mmp_kernel_trace_begin(char *name)
 void mmp_kernel_trace_counter(char *name, int count)
 {
 	preempt_disable();
-	event_trace_printk(disp_get_tracing_mark(), "C|%d|%s|%d\n",
+	trace_printk("C|%d|%s|%d\n",
 		in_interrupt() ? -1 : current->tgid, name, count);
 	preempt_enable();
 }
@@ -1263,7 +1257,7 @@ err:
 	pr_info("[DISP]%s: log buffer allocation fail\n", __func__);
 }
 
-void get_disp_err_buffer(unsigned long *addr, unsigned long *size,
+static __maybe_unused void get_disp_err_buffer(unsigned long *addr, unsigned long *size,
 	unsigned long *start)
 {
 	*addr = 0;
@@ -1271,7 +1265,7 @@ void get_disp_err_buffer(unsigned long *addr, unsigned long *size,
 	*start = 0;
 }
 
-void get_disp_fence_buffer(unsigned long *addr, unsigned long *size,
+static __maybe_unused void get_disp_fence_buffer(unsigned long *addr, unsigned long *size,
 	unsigned long *start)
 {
 	*addr = 0;
@@ -1279,7 +1273,7 @@ void get_disp_fence_buffer(unsigned long *addr, unsigned long *size,
 	*start = 0;
 }
 
-void get_disp_dbg_buffer(unsigned long *addr, unsigned long *size,
+static __maybe_unused void get_disp_dbg_buffer(unsigned long *addr, unsigned long *size,
 	unsigned long *start)
 {
 	if (is_buffer_init) {
@@ -1293,7 +1287,7 @@ void get_disp_dbg_buffer(unsigned long *addr, unsigned long *size,
 	}
 }
 
-void get_disp_dump_buffer(unsigned long *addr, unsigned long *size,
+static __maybe_unused void get_disp_dump_buffer(unsigned long *addr, unsigned long *size,
 	unsigned long *start)
 {
 	*addr = 0;
@@ -1607,7 +1601,7 @@ void init_log_buffer(void)
 #endif
 
 
-void disp_irq_trace(unsigned int irq_bit)
+static void disp_irq_trace(unsigned int irq_bit)
 {
 #ifndef CONFIG_TRACING
 	return;

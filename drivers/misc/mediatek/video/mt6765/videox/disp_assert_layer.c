@@ -40,7 +40,7 @@
 
 #define MAKE_TWO_RGB565_COLOR(high, low)  (((low) << 16) | (high))
 
-DEFINE_SEMAPHORE(dal_sem);
+DEFINE_SEMAPHORE(dal_sem, 1);
 
 inline enum DAL_STATUS DAL_LOCK(void)
 {
@@ -167,7 +167,7 @@ enum DAL_STATUS DAL_SetColor(unsigned int fgColor, unsigned int bgColor)
 }
 EXPORT_SYMBOL(DAL_SetColor);
 
-enum DAL_STATUS DAL_Dynamic_Change_FB_Layer(unsigned int isAEEEnabled)
+static enum DAL_STATUS DAL_Dynamic_Change_FB_Layer(unsigned int isAEEEnabled)
 {
 	return DAL_STATUS_OK;
 }

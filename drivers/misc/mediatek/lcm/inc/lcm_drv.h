@@ -14,11 +14,7 @@
 #ifndef ARY_SIZE
 #define ARY_SIZE(x) (sizeof((x)) / sizeof((x[0])))
 #endif
-int __attribute__((weak)) register_device_proc(char *name, char *version, char *manufacture) {
-	printk("%s not defined, use weak func\n", __func__);
-
-	return 0;
-}
+int register_device_proc(char *name, char *version, char *manufacture);
 
 /* ------------------------------------------------------------------------- */
 

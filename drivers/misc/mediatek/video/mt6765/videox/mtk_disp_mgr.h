@@ -28,5 +28,7 @@ void dump_input_cfg_info(struct disp_input_config *input_cfg,
 	unsigned int session_id, int is_err);
 int disp_input_free_dirty_roi(struct disp_frame_cfg_t *cfg);
 int disp_validate_ioctl_params(struct disp_frame_cfg_t *cfg);
+long disp_mgr_frame_config_kern(struct disp_frame_cfg_t *frame_cfg);
+long disp_mgr_query_valid_layer_kern(struct disp_layer_info *disp_info);
 void trigger_repaint(int type);
 #endif

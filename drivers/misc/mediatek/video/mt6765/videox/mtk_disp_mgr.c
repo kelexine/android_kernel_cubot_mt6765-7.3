@@ -123,7 +123,7 @@ static int mtk_disp_mgr_flush(struct file *a_pstFile, fl_owner_t a_id)
 	return 0;
 }
 
-int _session_inited(struct disp_session_config config)
+static __maybe_unused int _session_inited(struct disp_session_config config)
 {
 	return 0;
 }
@@ -269,7 +269,7 @@ int disp_destroy_session(struct disp_session_config *config)
 }
 
 
-int _ioctl_create_session(unsigned long arg)
+static int _ioctl_create_session(unsigned long arg)
 {
 	int ret = 0;
 	void __user *argp = (void __user *)arg;
@@ -294,7 +294,7 @@ int _ioctl_create_session(unsigned long arg)
 	return ret;
 }
 
-int _ioctl_destroy_session(unsigned long arg)
+static int _ioctl_destroy_session(unsigned long arg)
 {
 	int ret = 0;
 	void __user *argp = (void __user *)arg;
@@ -328,7 +328,7 @@ char *disp_session_mode_spy(unsigned int session_id)
 	}
 }
 
-int _ioctl_prepare_present_fence(unsigned long arg)
+static int _ioctl_prepare_present_fence(unsigned long arg)
 {
 	int ret = 0;
 	void __user *argp = (void __user *)arg;
@@ -421,12 +421,12 @@ static void _prepare_output_buffer(struct disp_buffer_info *info,
 	}
 }
 
-int _ioctl_prepare_buffer(unsigned long arg, enum PREPARE_FENCE_TYPE type)
+static int _ioctl_prepare_buffer(unsigned long arg, enum PREPARE_FENCE_TYPE type)
 {
 	int ret = 0;
 	void __user *argp = (void __user *)arg;
 	struct disp_buffer_info info;
-	struct mtkfb_fence_buf_info *buf, *buf2;
+	struct mtkfb_fence_buf_info *buf, *buf2 = NULL;
 
 	if (copy_from_user(&info, (void __user *)arg, sizeof(info))) {
 		pr_info("[FB Driver]: copy_from_user failed! line:%d\n",
@@ -479,7 +479,7 @@ int _ioctl_prepare_buffer(unsigned long arg, enum PREPARE_FENCE_TYPE type)
 	return ret;
 }
 
-const char *_disp_format_spy(enum DISP_FORMAT format)
+static const char *_disp_format_spy(enum DISP_FORMAT format)
 {
 	switch (format) {
 	case DISP_FORMAT_RGB565:
@@ -917,7 +917,7 @@ static int do_frame_config(struct frame_queue_t *frame_node)
 	return 0;
 }
 
-static long _frame_queue_config(unsigned long arg)
+static long _frame_queue_config_kern(const struct disp_frame_cfg_t *src_cfg)
 {
 	void *ret_val = NULL;
 	struct frame_queue_head_t *head;
@@ -935,13 +935,7 @@ static long _frame_queue_config(unsigned long arg)
 
 	/* this is initialized correctly when get node from framequeue list */
 	frame_cfg = &frame_node->frame_cfg;
-
-	if (copy_from_user(frame_cfg, (void __user *)arg, sizeof(*frame_cfg))) {
-		ret_val = ERR_PTR(-EFAULT);
-		disp_aee_print(" copy_from_user failed! line:%d\n",
-			__LINE__);
-		goto Error;
-	}
+	*frame_cfg = *src_cfg;
 
 	if (disp_validate_ioctl_params(frame_cfg)) {
 		ret_val = ERR_PTR(-EINVAL);
@@ -951,6 +945,7 @@ static long _frame_queue_config(unsigned long arg)
 	head = get_frame_queue_head(frame_cfg->session_id);
 	if (!head) {
 		disp_aee_print("error to get frame queue!!\n");
+		frame_queue_node_destroy(frame_node);
 		return -EINVAL;
 	}
 
@@ -994,34 +989,16 @@ Error:
 	return PTR_ERR(ret_val);
 }
 
-long _frame_config(unsigned long arg)
+static long _frame_config_kern(struct disp_frame_cfg_t *frame_cfg)
 {
-	struct disp_frame_cfg_t *frame_cfg =
-		kzalloc(sizeof(struct disp_frame_cfg_t), GFP_KERNEL);
-
-	if (frame_cfg == NULL) {
-		pr_info("error: kzalloc %zu memory fail!\n",
-			sizeof(*frame_cfg));
-		return -EFAULT;
-	}
-
-	if (copy_from_user(frame_cfg, (void __user *)arg, sizeof(*frame_cfg))) {
-		kfree(frame_cfg);
-		return -EFAULT;
-	}
-
-	if (disp_validate_ioctl_params(frame_cfg)) {
-		kfree(frame_cfg);
+	if (disp_validate_ioctl_params(frame_cfg))
 		return -EINVAL;
-	}
 
 	DISPDBG("%s\n", __func__);
 	frame_cfg->setter = SESSION_USER_HWC;
 
-	if (input_config_preprocess(frame_cfg) != 0) {
-		kfree(frame_cfg);
+	if (input_config_preprocess(frame_cfg) != 0)
 		return -EINVAL;
-	}
 	if (frame_cfg->output_en)
 		output_config_preprocess(frame_cfg);
 
@@ -1039,17 +1016,36 @@ long _frame_config(unsigned long arg)
 		ovl2mem_frame_cfg(frame_cfg);
 
 	disp_input_free_dirty_roi(frame_cfg);
-	kfree(frame_cfg);
-
 	return 0;
+}
+
+long disp_mgr_frame_config_kern(struct disp_frame_cfg_t *frame_cfg)
+{
+	if (disp_helper_get_option(DISP_OPT_FRAME_QUEUE))
+		return _frame_queue_config_kern(frame_cfg);
+	return _frame_config_kern(frame_cfg);
 }
 
 static long _ioctl_frame_config(unsigned long arg)
 {
-	if (disp_helper_get_option(DISP_OPT_FRAME_QUEUE))
-		return _frame_queue_config(arg);
-	else
-		return _frame_config(arg);
+	struct disp_frame_cfg_t *frame_cfg;
+	long ret;
+
+	frame_cfg = kzalloc(sizeof(*frame_cfg), GFP_KERNEL);
+	if (!frame_cfg) {
+		pr_info("error: kzalloc %zu memory fail!\n",
+			sizeof(*frame_cfg));
+		return -ENOMEM;
+	}
+
+	if (copy_from_user(frame_cfg, (void __user *)arg, sizeof(*frame_cfg))) {
+		kfree(frame_cfg);
+		return -EFAULT;
+	}
+
+	ret = disp_mgr_frame_config_kern(frame_cfg);
+	kfree(frame_cfg);
+	return ret;
 }
 
 static int _ioctl_wait_all_jobs_done(unsigned long arg)
@@ -1097,7 +1093,7 @@ int disp_mgr_get_session_info(struct disp_session_info *info)
 }
 
 
-int _ioctl_get_info(unsigned long arg)
+static int _ioctl_get_info(unsigned long arg)
 {
 	int ret = 0;
 	void __user *argp = (void __user *)arg;
@@ -1120,7 +1116,7 @@ int _ioctl_get_info(unsigned long arg)
 	return ret;
 }
 
-int _ioctl_get_is_driver_suspend(unsigned long arg)
+static __maybe_unused int _ioctl_get_is_driver_suspend(unsigned long arg)
 {
 	int ret = 0;
 	void __user *argp = (void __user *)arg;
@@ -1138,7 +1134,7 @@ int _ioctl_get_is_driver_suspend(unsigned long arg)
 	return ret;
 }
 
-int _ioctl_get_display_caps(unsigned long arg)
+static int _ioctl_get_display_caps(unsigned long arg)
 {
 	int ret = 0;
 	struct disp_caps_info caps_info;
@@ -1210,7 +1206,7 @@ int _ioctl_get_display_caps(unsigned long arg)
 	return ret;
 }
 
-int _ioctl_wait_vsync(unsigned long arg)
+static int _ioctl_wait_vsync(unsigned long arg)
 {
 	int ret = 0;
 	void __user *argp = (void __user *)arg;
@@ -1245,7 +1241,7 @@ int _ioctl_wait_vsync(unsigned long arg)
 	return ret;
 }
 
-int _ioctl_get_vsync(unsigned long arg)
+static int _ioctl_get_vsync(unsigned long arg)
 {
 	int ret = 0;
 	void __user *argp = (void __user *)arg;
@@ -1262,7 +1258,7 @@ int _ioctl_get_vsync(unsigned long arg)
 	return ret;
 }
 
-int _ioctl_set_vsync(unsigned long arg)
+static int _ioctl_set_vsync(unsigned long arg)
 {
 	int ret = 0;
 	unsigned int fps = (unsigned int)arg;
@@ -1279,30 +1275,40 @@ int _ioctl_set_vsync(unsigned long arg)
 	return ret;
 }
 
+long disp_mgr_query_valid_layer_kern(struct disp_layer_info *disp_info_user)
+{
+	/* check data from userspace is legal */
+	if (disp_info_user->layer_num[0] < 0 ||
+		disp_info_user->layer_num[0] > 0x300 ||
+		disp_info_user->layer_num[1] < 0 ||
+		disp_info_user->layer_num[1] > 0x300) {
+		DISPERR(
+			"[FB]: disp_info_user.layer_num[0]= %d, disp_info_user.layer_num[1]= %d!\n",
+			disp_info_user->layer_num[0],
+			disp_info_user->layer_num[1]);
+		return -EINVAL;
+	}
+
+	mutex_lock(&disp_layer_lock);
+	layering_rule_start(disp_info_user, 0);
+	mutex_unlock(&disp_layer_lock);
+	return 0;
+}
+
 static long _ioctl_query_valid_layer(unsigned long arg)
 {
 	struct disp_layer_info disp_info_user;
 	void __user *argp = (void __user *)arg;
+	long ret;
 
 	if (copy_from_user(&disp_info_user, argp, sizeof(disp_info_user))) {
 		DISPERR("[FB]: copy_to_user failed! line:%d\n", __LINE__);
 		return -EFAULT;
 	}
-	/* check data from userspace is legal */
-	if (disp_info_user.layer_num[0] < 0 ||
-		disp_info_user.layer_num[0] > 0x300 ||
-		disp_info_user.layer_num[1] < 0 ||
-		disp_info_user.layer_num[1] > 0x300) {
-		DISPERR(
-			"[FB]: disp_info_user.layer_num[0]= %d, disp_info_user.layer_num[1]= %d!\n",
-			disp_info_user.layer_num[0],
-			disp_info_user.layer_num[1]);
-		return -EINVAL;
-	}
 
-	mutex_lock(&disp_layer_lock);
-	layering_rule_start(&disp_info_user, 0);
-	mutex_unlock(&disp_layer_lock);
+	ret = disp_mgr_query_valid_layer_kern(&disp_info_user);
+	if (ret)
+		return ret;
 
 	if (copy_to_user(argp, &disp_info_user, sizeof(disp_info_user))) {
 		DISPERR("[FB]: copy_to_user failed! line:%d\n", __LINE__);
@@ -1312,7 +1318,7 @@ static long _ioctl_query_valid_layer(unsigned long arg)
 	return 0;
 }
 
-int _ioctl_set_scenario(unsigned long arg)
+static int _ioctl_set_scenario(unsigned long arg)
 {
 	int ret = -1;
 	struct disp_scenario_config_t scenario_cfg;
@@ -1416,7 +1422,7 @@ void trigger_repaint(int type)
 	}
 }
 
-int _ioctl_set_session_mode(unsigned long arg)
+static int _ioctl_set_session_mode(unsigned long arg)
 {
 	int ret = -1;
 	void __user *argp = (void __user *)arg;
@@ -1470,7 +1476,7 @@ int _ioctl_get_multi_configs(unsigned long arg)
 }
 /*--------------------------DynFPS end-------------------*/
 #endif
-const char *_session_ioctl_spy(unsigned int cmd)
+static __maybe_unused const char *_session_ioctl_spy(unsigned int cmd)
 {
 	switch (cmd) {
 	case DISP_IOCTL_CREATE_SESSION:
@@ -1635,6 +1641,7 @@ long mtk_disp_mgr_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 #ifdef CONFIG_MTK_HIGH_FRAME_RATE
 		return _ioctl_get_multi_configs(arg);
 #endif
+		break;
 	}
 	case DISP_IOCTL_AAL_EVENTCTL:
 	case DISP_IOCTL_AAL_GET_HIST:
@@ -1691,7 +1698,7 @@ long mtk_disp_mgr_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 }
 
 #ifdef CONFIG_COMPAT
-const char *_session_compat_ioctl_spy(unsigned int cmd)
+static __maybe_unused const char *_session_compat_ioctl_spy(unsigned int cmd)
 {
 	switch (cmd) {
 	case COMPAT_DISP_IOCTL_CREATE_SESSION:
@@ -1947,7 +1954,7 @@ static int mtk_disp_mgr_probe(struct platform_device *pdev)
 		return ret;
 	}
 
-	mtk_disp_mgr_class = class_create(THIS_MODULE, DISP_SESSION_DEVICE);
+	mtk_disp_mgr_class = class_create(DISP_SESSION_DEVICE);
 	class_dev =
 	    (struct class_device *)device_create(mtk_disp_mgr_class, NULL,
 	    mtk_disp_mgr_devno, NULL,
@@ -1962,9 +1969,8 @@ static int mtk_disp_mgr_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtk_disp_mgr_remove(struct platform_device *pdev)
+static void mtk_disp_mgr_remove(struct platform_device *pdev)
 {
-	return 0;
 }
 
 static void mtk_disp_mgr_shutdown(struct platform_device *pdev)
@@ -1972,23 +1978,10 @@ static void mtk_disp_mgr_shutdown(struct platform_device *pdev)
 
 }
 
-static int mtk_disp_mgr_suspend(struct platform_device *pdev, pm_message_t mesg)
-{
-	return 0;
-}
-
-static int mtk_disp_mgr_resume(struct platform_device *pdev)
-{
-	return 0;
-}
-
-
 static struct platform_driver mtk_disp_mgr_driver = {
 	.probe = mtk_disp_mgr_probe,
 	.remove = mtk_disp_mgr_remove,
 	.shutdown = mtk_disp_mgr_shutdown,
-	.suspend = mtk_disp_mgr_suspend,
-	.resume = mtk_disp_mgr_resume,
 	.driver = {
 		   .name = DISP_SESSION_DEVICE,
 		   },

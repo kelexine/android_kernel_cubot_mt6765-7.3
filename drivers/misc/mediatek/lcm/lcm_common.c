@@ -11,6 +11,11 @@
 #include "lcm_define.h"
 #include "lcm_drv.h"
 #include "lcm_common.h"
+
+int __weak register_device_proc(char *name, char *version, char *manufacture)
+{
+	return 0;
+}
 #include "lcm_gpio.h"
 #include "lcm_i2c.h"
 #include "lcm_pmic.h"

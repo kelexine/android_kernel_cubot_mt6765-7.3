@@ -19,9 +19,6 @@ ifeq ($(CONFIG_MTK_PLATFORM), "mt6761")
 else
 	MTK_PLATFORM := $(subst ",,$(CONFIG_MTK_PLATFORM))
 endif
-$(info shaohua)
-$(info $(CONFIG_MACH_MT6761))
-$(info $(CONFIG_MTK_SMI_EXT))
 ccflags-y += -I$(src) \
              -I$(srctree)/drivers/misc/mediatek/include/mt-plat \
              -I$(srctree)/drivers/misc/mediatek/video/include/ \
@@ -47,11 +44,8 @@ subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/m4u/$(MTK_PLATFORM) \
 endif
 
 ifeq ($(CONFIG_MTK_ION), y)
-subdir-ccflags-y += -I$(srctree)/drivers/staging/android/mtk_ion \
-                    -I$(srctree)/drivers/staging/android/mtk_ion/mtk
-else
-subdir-ccflags-y += -I$(srctree)/drivers/staging/android/aosp_ion \
-                    -I$(srctree)/drivers/staging/android/aosp_ion/mtk
+subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/ion-compat/include \
+                    -I$(srctree)/drivers/misc/mediatek/ion-compat/include/mtk
 endif
 
 subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/cmdq/v3/
@@ -127,11 +121,10 @@ ifeq ($(CONFIG_CUSTOM_KERNEL_HDMI), "MT8193")
 ccflags-y +=	-DHDMI_MT8193_SUPPORT
 endif
 
-ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),"DISP")
+PQ_COLOR_MODE := $(strip $(subst ",,$(CONFIG_MTK_PQ_COLOR_MODE)))
+ifeq ($(PQ_COLOR_MODE),DISP)
     ccflags-y += -DDISP_COLOR_ON
-else ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),"OFF")
+else ifeq ($(PQ_COLOR_MODE),OFF)
     ccflags-y += -DDISP_COLOR_ON
 endif
-
-ccflags-y += -Wno-error
 # EOF

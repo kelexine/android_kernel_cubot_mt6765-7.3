@@ -81,7 +81,6 @@ static size_t mtkfb_log_on = true;
 static int sem_flipping_cnt = 1;
 static int sem_early_suspend_cnt = 1;
 static int vsync_cnt;
-static const struct timeval FRAME_INTERVAL = { 0, 30000 };	/* 33ms */
 static bool no_update;
 static struct disp_session_input_config session_input;
 
@@ -167,9 +166,9 @@ unsigned int ext_lcd_fps = 6000;
 char ext_mtkfb_lcm_name[256] = { 0 };
 #endif
 
-DEFINE_SEMAPHORE(sem_flipping);
-DEFINE_SEMAPHORE(sem_early_suspend);
-DEFINE_SEMAPHORE(sem_overlay_buffer);
+DEFINE_SEMAPHORE(sem_flipping, 1);
+DEFINE_SEMAPHORE(sem_early_suspend, 1);
+DEFINE_SEMAPHORE(sem_overlay_buffer, 1);
 
 /* ------------------------------------------------------------------------- */
 /* local function declarations */
@@ -637,9 +636,8 @@ static void set_fb_fix(struct mtkfb_device *fbdev)
 	struct fb_info *fbi = fbdev->fb_info;
 	struct fb_fix_screeninfo *fix = &fbi->fix;
 	struct fb_var_screeninfo *var = &fbi->var;
-	struct fb_ops *fbops = fbi->fbops;
 
-	strncpy(fix->id, MTKFB_DRIVER, sizeof(fix->id));
+	strscpy(fix->id, MTKFB_DRIVER, sizeof(fix->id));
 	fix->type = FB_TYPE_PACKED_PIXELS;
 
 	switch (var->bits_per_pixel) {
@@ -668,10 +666,6 @@ static void set_fb_fix(struct mtkfb_device *fbdev)
 
 	fix->xpanstep = 0;
 	fix->ypanstep = 1;
-
-	fbops->fb_fillrect = cfb_fillrect;
-	fbops->fb_copyarea = cfb_copyarea;
-	fbops->fb_imageblit = cfb_imageblit;
 }
 
 
@@ -921,7 +915,7 @@ static int mtkfb_get_overlay_layer_info(
 	return 0;
 }
 
-void mtkfb_dump_layer_info(void)
+static __maybe_unused void mtkfb_dump_layer_info(void)
 {
 }
 
@@ -1592,16 +1586,7 @@ static int mtkfb_compat_ioctl(struct fb_info *info, unsigned int cmd,
 	}
 	case COMPAT_MTKFB_CAPTURE_FRAMEBUFFER:
 	{
-		compat_ulong_t __user *data32;
-		unsigned long *pbuf;
-		compat_ulong_t l;
-
-		data32 = compat_ptr(arg);
-		pbuf = compat_alloc_user_space(sizeof(unsigned long));
-		ret = get_user(l, data32);
-		ret |= put_user(l, pbuf);
-		ret = mtkfb_ioctl(info, MTKFB_CAPTURE_FRAMEBUFFER,
-			(unsigned long)pbuf);
+		ret = -EINVAL;
 		break;
 	}
 	case COMPAT_MTKFB_TRIG_OVERLAY_OUT:
@@ -1830,7 +1815,7 @@ static int mtkfb_fbinfo_init(struct fb_info *info)
 
 	ASSERT(fbdev->fb_va_base);
 	info->fbops = &mtkfb_ops;
-	info->flags = FBINFO_FLAG_DEFAULT;
+	info->flags = 0;
 	info->screen_base = (char *)fbdev->fb_va_base;
 	info->screen_size = fbdev->fb_size_in_byte;
 	info->pseudo_palette = fbdev->pseudo_palette;
@@ -1920,32 +1905,29 @@ static int init_framebuffer(struct fb_info *info)
  */
 static void mtkfb_free_resources(struct mtkfb_device *fbdev, int state)
 {
-	int r = 0;
-
 	switch (state) {
 	case MTKFB_ACTIVE:
-		r = unregister_framebuffer(fbdev->fb_info);
-		ASSERT(r == 0);
-		/* lint -fallthrough */
+		unregister_framebuffer(fbdev->fb_info);
+		fallthrough;
 	case 5:
 		mtkfb_unregister_sysfs(fbdev);
-		/* lint -fallthrough */
+		fallthrough;
 	case 4:
 		mtkfb_fbinfo_cleanup(fbdev);
-		/* lint -fallthrough */
+		fallthrough;
 	case 3:
 		/* DISP_CHECK_RET(DISP_Deinit()); */
-		/* lint -fallthrough */
+		fallthrough;
 	case 2:
 #ifndef CONFIG_FPGA_EARLY_PORTING
 		dma_free_coherent(0, fbdev->fb_size_in_byte, fbdev->fb_va_base,
 			fbdev->fb_pa_base);
 #endif
-		/* lint -fallthrough */
+		fallthrough;
 	case 1:
 		dev_set_drvdata(fbdev->dev, NULL);
 		framebuffer_release(fbdev->fb_info);
-		/* lint -fallthrough */
+		fallthrough;
 	case 0:
 		/* nothing to free */
 		break;
@@ -1954,7 +1936,7 @@ static void mtkfb_free_resources(struct mtkfb_device *fbdev, int state)
 	}
 }
 
-void disp_get_fb_address(unsigned long *fbVirAddr, unsigned long *fbPhysAddr)
+static void disp_get_fb_address(unsigned long *fbVirAddr, unsigned long *fbPhysAddr)
 {
 	struct mtkfb_device *fbdev = (struct mtkfb_device *)mtkfb_fbi->par;
 	int fb_size;
@@ -1978,7 +1960,7 @@ static void _mtkfb_draw_block(unsigned long addr, unsigned int x,
 	}
 }
 
-char *mtkfb_find_lcm_driver(void)
+static char *mtkfb_find_lcm_driver(void)
 {
 	_parse_tag_videolfb();
 	DISPMSG("%s, %s\n", __func__, mtkfb_lcm_name);
@@ -2104,7 +2086,7 @@ static int __parse_tag_videolfb_extra(struct device_node *node)
 		return -1;
 	}
 	memset((void *)mtkfb_lcm_name, 0, sizeof(mtkfb_lcm_name));
-	strncpy((char *)mtkfb_lcm_name, prop, sizeof(mtkfb_lcm_name));
+	strscpy((char *)mtkfb_lcm_name, prop, sizeof(mtkfb_lcm_name));
 	mtkfb_lcm_name[size] = '\0';
 	DISPMSG("__parse_tag_videolfb_extra done\n");
 	return 0;
@@ -2119,9 +2101,8 @@ static int __parse_tag_videolfb(struct device_node *node)
 		"atag,videolfb", (int *)&size);
 	if (videolfb_tag) {
 		memset((void *)mtkfb_lcm_name, 0, sizeof(mtkfb_lcm_name));
-		strncpy((char *)mtkfb_lcm_name, videolfb_tag->lcmname,
+		strscpy((char *)mtkfb_lcm_name, videolfb_tag->lcmname,
 			sizeof(mtkfb_lcm_name));
-		mtkfb_lcm_name[strlen(videolfb_tag->lcmname)] = '\0';
 
 		lcd_fps = videolfb_tag->fps;
 		if (lcd_fps == 0)
@@ -2532,7 +2513,7 @@ cleanup:
 }
 
 /* Called when the device is being detached from the driver */
-static int mtkfb_remove(struct platform_device *pdev)
+static void mtkfb_remove(struct platform_device *pdev)
 {
 	struct mtkfb_device *fbdev = dev_get_drvdata(&pdev->dev);
 	enum mtkfb_state saved_state = fbdev->state;
@@ -2544,9 +2525,7 @@ static int mtkfb_remove(struct platform_device *pdev)
 	mtkfb_free_resources(fbdev, saved_state);
 
 	MSG_FUNC_LEAVE();
-	return 0;
 }
-
 
 /* PM suspend */
 static int mtkfb_suspend(struct platform_device *pdev, pm_message_t mesg)
@@ -2673,7 +2652,7 @@ static void mtkfb_late_resume(void)
 /*---------------------------------------------------------------------------*/
 #ifdef CONFIG_PM
 /*---------------------------------------------------------------------------*/
-int mtkfb_pm_suspend(struct device *device)
+static int mtkfb_pm_suspend(struct device *device)
 {
 	/* pr_debug("calling %s()\n", __func__); */
 
@@ -2687,7 +2666,7 @@ int mtkfb_pm_suspend(struct device *device)
 	return mtkfb_suspend(pdev, PMSG_SUSPEND);
 }
 
-int mtkfb_pm_resume(struct device *device)
+static int mtkfb_pm_resume(struct device *device)
 {
 	/* pr_debug("calling %s()\n", __func__); */
 
@@ -2701,13 +2680,13 @@ int mtkfb_pm_resume(struct device *device)
 	return mtkfb_resume(pdev);
 }
 
-int mtkfb_pm_freeze(struct device *device)
+static int mtkfb_pm_freeze(struct device *device)
 {
 	primary_display_esd_check_enable(0);
 	return 0;
 }
 
-int mtkfb_pm_restore_noirq(struct device *device)
+static int mtkfb_pm_restore_noirq(struct device *device)
 {
 	/* disphal_pm_restore_noirq(device); */
 	DISPDBG("%s: %d\n", __func__, __LINE__);
@@ -2755,8 +2734,6 @@ static const struct dev_pm_ops mtkfb_pm_ops = {
 static struct platform_driver mtkfb_driver = {
 	.probe = mtkfb_probe,
 	.remove = mtkfb_remove,
-	.suspend = mtkfb_suspend,
-	.resume = mtkfb_resume,
 	.shutdown = mtkfb_shutdown,
 
 	.driver = {

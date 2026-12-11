@@ -1327,7 +1327,7 @@ struct DDP_MODULE_DRIVER ddp_driver_ccorr = {
 #endif
 };
 
-int ccorr_coef_interface(enum DISP_MODULE_ENUM module,
+static int ccorr_coef_interface(enum DISP_MODULE_ENUM module,
 	unsigned int ccorr_coef_ref[3][3], void *handle)
 {
 	const enum disp_ccorr_id_t id = DISP_CCORR0;
@@ -1380,10 +1380,9 @@ static int ddp_simple_strtoul(char *ptr, unsigned long *res)
 	}
 
 	if (end > 0) {
-		strncpy(buffer, ptr, end);
+		memcpy(buffer, ptr, end);
 		buffer[end] = '\0';
 		ret = kstrtoul(buffer, 0, res);
-
 	}
 	return end;
 

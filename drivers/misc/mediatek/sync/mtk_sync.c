@@ -18,7 +18,7 @@
 /* ---------------------------------------------------------------- */
 static inline struct sync_timeline *dma_fence_parent(struct dma_fence *fence)
 {
-	return container_of(fence->lock, struct sync_timeline, lock);
+	return container_of(fence->extern_lock, struct sync_timeline, lock);
 }
 
 static LIST_HEAD(sync_timeline_list_head);
@@ -161,12 +161,12 @@ static void timeline_fence_release(struct dma_fence *fence)
 	if (!list_empty(&pt->link)) {
 		unsigned long flags;
 
-		spin_lock_irqsave(fence->lock, flags);
+		dma_fence_lock_irqsave(fence, flags);
 		if (!list_empty(&pt->link)) {
 			list_del(&pt->link);
 			rb_erase(&pt->node, &parent->pt_tree);
 		}
-		spin_unlock_irqrestore(fence->lock, flags);
+		dma_fence_unlock_irqrestore(fence, flags);
 	}
 
 	sync_timeline_put(parent);
@@ -177,33 +177,12 @@ static bool timeline_fence_signaled(struct dma_fence *fence)
 {
 	struct sync_timeline *parent = dma_fence_parent(fence);
 
-	return !__dma_fence_is_later(fence->seqno, parent->value);
+	return !__dma_fence_is_later(fence, fence->seqno, parent->value);
 }
 
 static bool timeline_fence_enable_signaling(struct dma_fence *fence)
 {
 	return true;
-}
-
-static void timeline_fence_value_str(struct dma_fence *fence,
-				    char *str, int size)
-{
-	int n;
-
-	n = snprintf(str, size, "%d", fence->seqno);
-	if (n < 0 || n >= size)
-		pr_info("%s:overflow\n", __func__);
-}
-
-static void timeline_fence_timeline_value_str(struct dma_fence *fence,
-					     char *str, int size)
-{
-	struct sync_timeline *parent = dma_fence_parent(fence);
-	int n;
-
-	n = snprintf(str, size, "%d", parent->value);
-	if (n < 0 || n >= size)
-		pr_info("%s:overflow\n", __func__);
 }
 
 static const struct dma_fence_ops timeline_fence_ops = {
@@ -213,8 +192,6 @@ static const struct dma_fence_ops timeline_fence_ops = {
 	.signaled = timeline_fence_signaled,
 	.wait = dma_fence_default_wait,
 	.release = timeline_fence_release,
-	.fence_value_str = timeline_fence_value_str,
-	.timeline_value_str = timeline_fence_timeline_value_str,
 };
 
 /* ---------------------------------------------------------------- */
@@ -273,7 +250,7 @@ static struct sync_timeline *sync_timeline_create(const char *name)
 
 	kref_init(&obj->kref);
 	obj->context = dma_fence_context_alloc(1);
-	strlcpy(obj->name, name, sizeof(obj->name));
+	strscpy(obj->name, name, sizeof(obj->name));
 
 	obj->pt_tree = RB_ROOT;
 	INIT_LIST_HEAD(&obj->pt_list);

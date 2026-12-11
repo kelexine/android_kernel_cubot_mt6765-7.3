@@ -64,7 +64,7 @@ static int g_pwm_mux_clock_source = -1;
  * disp pwm source clock select mux api
  *
  */
-enum DDP_CLK_ID disp_pwm_get_clkid(unsigned int clk_req)
+static enum DDP_CLK_ID disp_pwm_get_clkid(unsigned int clk_req)
 {
 	enum DDP_CLK_ID clkid = -1;
 

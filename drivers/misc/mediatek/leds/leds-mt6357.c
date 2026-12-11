@@ -189,7 +189,7 @@ static int mt6357_led_set_clock(struct led_classdev *cdev, int en)
 	struct mt6357_led *led = container_of(l_info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	unsigned int value;
+	unsigned int value = 0;
 	int ret = 0;
 
 	dev_info(led->parent->dev, "%s: PMIC LED(%d) Set clock %s.\n",
@@ -278,7 +278,7 @@ static int mt6357_led_get_ISINK(struct led_classdev *cdev, int *CTL0, int *CTL1)
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
 	int ret = 0;
-	unsigned int value;
+	unsigned int value = 0;
 
 	switch (led->id) {
 	case MT6357_ISINK1:
@@ -383,7 +383,7 @@ static int mt6357_led_get_current_step(struct mt_led_info *info, int *value)
 	struct mt6357_led *led = container_of(info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	int ret;
+	int ret = 0;
 
 	switch (led->id) {
 	case MT6357_ISINK1:
@@ -413,8 +413,8 @@ static int mt6357_led_set_current_step(struct mt_led_info *info, int step)
 	struct mt6357_led *led = container_of(info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	unsigned int value;
-	int ret;
+	unsigned int value = 0;
+	int ret = 0;
 
 	if (step > 8 || step < 0) {
 		dev_notice(led->parent->dev, "%s: Input %d is out of range.\n", __func__, step);
@@ -458,7 +458,7 @@ static int mt6357_led_get_pwm_dim_duty(struct mt_led_info *info, int *value)
 	struct mt6357_led *led = container_of(info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	int ret;
+	int ret = 0;
 
 	switch (led->id) {
 	case MT6357_ISINK1:
@@ -487,8 +487,8 @@ static int mt6357_led_set_pwm_dim_duty(struct mt_led_info *info, int duty)
 	struct mt6357_led *led = container_of(info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	int ret;
-	unsigned int value;
+	int ret = 0;
+	unsigned int value = 0;
 
 	if (duty > 255 || duty < 0) {
 		dev_notice(led->parent->dev, "%s: Input %d is out of range.\n", __func__, duty);
@@ -530,7 +530,7 @@ static int mt6357_led_get_pwm_dim_freq(struct mt_led_info *info, int *value)
 	struct mt6357_led *led = container_of(info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	int ret;
+	int ret = 0;
 
 	switch (led->id) {
 	case MT6357_ISINK1:
@@ -558,8 +558,8 @@ static int mt6357_led_set_pwm_dim_freq(struct mt_led_info *info, int freq)
 	struct mt6357_led *led = container_of(info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	unsigned int value;
-	int ret;
+	unsigned int value = 0;
+	int ret = 0;
 
 	if (freq > 0xFFFF || freq < 0) {
 		dev_notice(led->parent->dev, "%s: Input %d is out of range.\n", __func__, freq);
@@ -597,7 +597,7 @@ static int mt6357_led_get_breath_tr1(struct mt_led_info *info, int *value)
 	struct mt6357_led *led = container_of(info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	int ret;
+	int ret = 0;
 
 	switch (led->id) {
 	case MT6357_ISINK1:
@@ -625,7 +625,7 @@ static int mt6357_led_get_breath_tr2(struct mt_led_info *info, int *value)
 	struct mt6357_led *led = container_of(info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	int ret;
+	int ret = 0;
 
 	switch (led->id) {
 	case MT6357_ISINK1:
@@ -653,7 +653,7 @@ static int mt6357_led_get_breath_tf1(struct mt_led_info *info, int *value)
 	struct mt6357_led *led = container_of(info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	int ret;
+	int ret = 0;
 
 	switch (led->id) {
 	case MT6357_ISINK1:
@@ -681,7 +681,7 @@ static int mt6357_led_get_breath_tf2(struct mt_led_info *info, int *value)
 	struct mt6357_led *led = container_of(info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	int ret;
+	int ret = 0;
 
 	switch (led->id) {
 	case MT6357_ISINK1:
@@ -709,7 +709,7 @@ static int mt6357_led_get_breath_ton(struct mt_led_info *info, int *value)
 	struct mt6357_led *led = container_of(info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	int ret;
+	int ret = 0;
 
 	switch (led->id) {
 	case MT6357_ISINK1:
@@ -737,7 +737,7 @@ static int mt6357_led_get_breath_toff(struct mt_led_info *info, int *value)
 	struct mt6357_led *led = container_of(info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	int ret;
+	int ret = 0;
 
 	switch (led->id) {
 	case MT6357_ISINK1:
@@ -765,8 +765,8 @@ static int mt6357_led_set_breath_tr1(struct mt_led_info *info, int time)
 	struct mt6357_led *led = container_of(info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	int ret;
-	unsigned int value;
+	int ret = 0;
+	unsigned int value = 0;
 
 	if (time > 15 || time < 0) {
 		dev_notice(led->parent->dev, "%s: Input %d is out of range.\n", __func__, time);
@@ -801,8 +801,8 @@ static int mt6357_led_set_breath_tr2(struct mt_led_info *info, int time)
 	struct mt6357_led *led = container_of(info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	int ret;
-	unsigned int value;
+	int ret = 0;
+	unsigned int value = 0;
 
 	if (time > 15 || time < 0) {
 		dev_notice(led->parent->dev, "%s: Input %d is out of range.\n", __func__, time);
@@ -837,8 +837,8 @@ static int mt6357_led_set_breath_tf1(struct mt_led_info *info, int time)
 	struct mt6357_led *led = container_of(info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	int ret;
-	unsigned int value;
+	int ret = 0;
+	unsigned int value = 0;
 
 	if (time > 15 || time < 0) {
 		dev_notice(led->parent->dev, "%s: Input %d is out of range.\n", __func__, time);
@@ -875,8 +875,8 @@ static int mt6357_led_set_breath_tf2(struct mt_led_info *info, int time)
 	struct mt6357_led *led = container_of(info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	int ret;
-	unsigned int value;
+	int ret = 0;
+	unsigned int value = 0;
 
 	if (time > 15 || time < 0) {
 		dev_notice(led->parent->dev, "%s: Input %d is out of range.\n", __func__, time);
@@ -911,8 +911,8 @@ static int mt6357_led_set_breath_ton(struct mt_led_info *info, int time)
 	struct mt6357_led *led = container_of(info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	int ret;
-	unsigned int value;
+	int ret = 0;
+	unsigned int value = 0;
 
 	if (time > ISINK_BREATH1_TON_SEL_MASK || time < 0) {
 		dev_notice(led->parent->dev, "%s: Input %d is out of range.\n", __func__, time);
@@ -947,8 +947,8 @@ static int mt6357_led_set_breath_toff(struct mt_led_info *info, int time)
 	struct mt6357_led *led = container_of(info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	int ret;
-	unsigned int value;
+	int ret = 0;
+	unsigned int value = 0;
 
 	if (time > ISINK_BREATH1_TOFF_SEL_MASK || time < 0) {
 		dev_notice(led->parent->dev, "%s: Input %d is out of range.\n", __func__, time);
@@ -1013,8 +1013,8 @@ static int mt6357_led_hw_brightness(struct led_classdev *cdev,
 	struct mt6357_led *led = container_of(l_info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
 	struct regmap *regmap = leds->regmap;
-	int ret;
-	unsigned int value;
+	int ret = 0;
+	unsigned int value = 0;
 
 	//PMIC Duty
 	switch (led->id) {
@@ -1058,8 +1058,8 @@ mt6357_get_led_hw_brightness(struct led_classdev *cdev)
 	struct mt_led_info *l_info = (struct mt_led_info *)cdev;
 	struct mt6357_led *led = container_of(l_info, struct mt6357_led, l_info);
 	unsigned int status_CTL0, status_CTL1;
-	int value;
-	int ret;
+	int value = 0;
+	int ret = 0;
 
 	mt6357_led_get_ISINK(cdev, &status_CTL0, &status_CTL1);
 
@@ -1111,7 +1111,7 @@ static void mt6357_led_set_brightness(struct led_classdev *cdev,
 	struct mt_led_info *l_info = (struct mt_led_info *)cdev;
 	struct mt6357_led *led = container_of(l_info, struct mt6357_led, l_info);
 	struct mt6357_leds *leds = led->parent;
-	int ret;
+	int ret = 0;
 
 	mutex_lock(&leds->lock);
 
@@ -1262,7 +1262,7 @@ static int mt6357_led_probe(struct platform_device *pdev)
 	struct mt6357_leds *leds;
 	struct mt6357_led *led;
 	struct mt6397_chip *pmic_chip = dev_get_drvdata(pdev->dev.parent);
-	int ret;
+	int ret = 0;
 	u32 reg;
 	u32 step;
 
@@ -1367,7 +1367,7 @@ put_child_node:
 	return ret;
 }
 
-static int mt6357_led_remove(struct platform_device *pdev)
+static void mt6357_led_remove(struct platform_device *pdev)
 {
 	struct mt6357_leds *leds = platform_get_drvdata(pdev);
 	int i;
@@ -1382,8 +1382,6 @@ static int mt6357_led_remove(struct platform_device *pdev)
 	}
 
 	mutex_destroy(&leds->lock);
-
-	return 0;
 }
 
 static const struct of_device_id mt6357_led_dt_match[] = {
@@ -1404,7 +1402,7 @@ static struct platform_driver mt6357_led_driver = {
 
 static int __init mt6357_leds_init(void)
 {
-	int ret;
+	int ret = 0;
 
 	pr_info("Leds init");
 	ret = platform_driver_register(&mt6357_led_driver);

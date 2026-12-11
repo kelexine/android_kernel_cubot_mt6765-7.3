@@ -182,7 +182,7 @@ struct DSI_CMDQ_REGS *DSI_CMDQ_REG[DSI_INTERFACE_NUM];
 struct DSI_VM_CMDQ_REGS *DSI_VM_CMD_REG[DSI_INTERFACE_NUM];
 
 static int def_data_rate;
-static int def_dsi_hbp;
+static __maybe_unused int def_dsi_hbp;
 static int dsi_currect_mode;
 static int dsi_force_config;
 static int dsi0_te_enable = 1;
@@ -441,7 +441,7 @@ enum DSI_STATUS DSI_DumpRegisters(enum DISP_MODULE_ENUM module, int level)
 	return DSI_STATUS_OK;
 }
 
-void _dump_dsi_params(struct LCM_DSI_PARAMS *dsi_config)
+static void _dump_dsi_params(struct LCM_DSI_PARAMS *dsi_config)
 {
 	if (dsi_config) {
 		switch (dsi_config->mode) {
@@ -532,7 +532,7 @@ static void _DSI_INTERNAL_IRQ_Handler(enum DISP_MODULE_ENUM module,
 			if (dsi_underrun_trigger == 1) {
 				DDPAEE("%s:buffer underrun,sys_time=%u\n",
 					ddp_get_module_name(module),
-					(u32)arch_counter_get_cntvct());
+					(u32)__arch_counter_get_cntvct());
 				primary_display_diagnose();
 				dsi_underrun_trigger = 0;
 			}
@@ -595,7 +595,7 @@ static enum DSI_STATUS DSI_SetMode(enum DISP_MODULE_ENUM module,
 	return DSI_STATUS_OK;
 }
 
-void DSI_clk_HS_mode(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq,
+static void DSI_clk_HS_mode(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq,
 	bool enter)
 {
 	int i = 0, module_num;
@@ -630,7 +630,7 @@ void DSI_clk_HS_mode(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq,
  * 4. wait DSI sleepin irq (timeout interval ?)
  * 5. clear lane_num
  */
-void DSI_enter_ULPS(enum DISP_MODULE_ENUM module)
+static void DSI_enter_ULPS(enum DISP_MODULE_ENUM module)
 {
 	int i = 0, module_num;
 	int ret = 0;
@@ -687,7 +687,7 @@ void DSI_enter_ULPS(enum DISP_MODULE_ENUM module)
  * 4. sleep out start
  * 4. wait DSI sleepout irq (timeout interval ?)
  */
-void DSI_exit_ULPS(enum DISP_MODULE_ENUM module)
+static void DSI_exit_ULPS(enum DISP_MODULE_ENUM module)
 {
 	int i = 0, module_num;
 	int ret = 0;
@@ -958,7 +958,7 @@ enum DSI_STATUS DSI_BIST_Pattern_Test(enum DISP_MODULE_ENUM module,
 	return DSI_STATUS_OK;
 }
 
-int ddp_dsi_porch_setting(enum DISP_MODULE_ENUM module, void *handle,
+static int ddp_dsi_porch_setting(enum DISP_MODULE_ENUM module, void *handle,
 	enum DSI_PORCH_TYPE type, unsigned int value)
 {
 	int i, module_num, ret = 0;
@@ -1046,7 +1046,7 @@ static void DSI_Get_Porch_Addr(enum DISP_MODULE_ENUM module,
 	}
 }
 
-void DSI_DPHY_Calc_VDO_Timing(enum DISP_MODULE_ENUM module,
+static void DSI_DPHY_Calc_VDO_Timing(enum DISP_MODULE_ENUM module,
 		struct LCM_DSI_PARAMS *dsi_params)
 {
 	int i;
@@ -1116,7 +1116,7 @@ void DSI_DPHY_Calc_VDO_Timing(enum DISP_MODULE_ENUM module,
 	}
 }
 
-void DSI_CPHY_Calc_VDO_Timing(enum DISP_MODULE_ENUM module,
+static void DSI_CPHY_Calc_VDO_Timing(enum DISP_MODULE_ENUM module,
 		struct LCM_DSI_PARAMS *dsi_params)
 {
 	int i;
@@ -1237,7 +1237,7 @@ void DSI_CPHY_Calc_VDO_Timing(enum DISP_MODULE_ENUM module,
 	}
 }
 
-void DSI_Calc_VDO_Timing(enum DISP_MODULE_ENUM module,
+static void DSI_Calc_VDO_Timing(enum DISP_MODULE_ENUM module,
 		struct LCM_DSI_PARAMS *dsi_params)
 {
 	int i = 0;
@@ -1252,7 +1252,7 @@ void DSI_Calc_VDO_Timing(enum DISP_MODULE_ENUM module,
 
 }
 
-void DSI_Config_VDO_Timing(enum DISP_MODULE_ENUM module,
+static void DSI_Config_VDO_Timing(enum DISP_MODULE_ENUM module,
         struct cmdqRecStruct *cmdq, struct LCM_DSI_PARAMS *dsi_params)
 {
     int i = 0;
@@ -1334,7 +1334,7 @@ void DSI_LFR_UPDATE(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq)
 	}
 }
 
-int DSI_LFR_Status_Check(void)
+static __maybe_unused int DSI_LFR_Status_Check(void)
 {
 	unsigned int status = 0;
 	struct DSI_LFR_STA_REG lfr_skip_sta;
@@ -1347,7 +1347,7 @@ int DSI_LFR_Status_Check(void)
 	return status;
 }
 
-int _dsi_ps_type_to_bpp(enum LCM_PS_TYPE ps)
+static int _dsi_ps_type_to_bpp(enum LCM_PS_TYPE ps)
 {
 	switch (ps) {
 	case LCM_PACKED_PS_16BIT_RGB565:
@@ -1362,7 +1362,7 @@ int _dsi_ps_type_to_bpp(enum LCM_PS_TYPE ps)
 	return 0;
 }
 
-enum DSI_STATUS DSI_PS_Control(enum DISP_MODULE_ENUM module,
+static enum DSI_STATUS DSI_PS_Control(enum DISP_MODULE_ENUM module,
 	struct cmdqRecStruct *cmdq, struct LCM_DSI_PARAMS *dsi_params, int w,
 	int h)
 {
@@ -1436,7 +1436,7 @@ enum DSI_STATUS DSI_PS_Control(enum DISP_MODULE_ENUM module,
 	return DSI_STATUS_OK;
 }
 
-enum DSI_STATUS DSI_TXRX_Control(enum DISP_MODULE_ENUM module,
+static enum DSI_STATUS DSI_TXRX_Control(enum DISP_MODULE_ENUM module,
 	struct cmdqRecStruct *cmdq, struct LCM_DSI_PARAMS *dsi_params)
 {
 	int i = 0, module_num;
@@ -1530,7 +1530,7 @@ unsigned long MIPI_BASE_ADDR(enum DISP_MODULE_ENUM dsi_module)
 	return 0;
 }
 
-int MIPITX_IsEnabled(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq)
+static int MIPITX_IsEnabled(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq)
 {
 	int ret = 0;
 	unsigned long base0, base1;
@@ -1558,7 +1558,7 @@ unsigned int dsi_phy_get_clk(enum DISP_MODULE_ENUM module)
 	return 0;
 }
 
-void DSI_PHY_clk_change(enum DISP_MODULE_ENUM module,
+static void DSI_PHY_clk_change(enum DISP_MODULE_ENUM module,
 	struct cmdqRecStruct *cmdq, struct LCM_DSI_PARAMS *dsi_params)
 {
 
@@ -1585,7 +1585,7 @@ static int _dsi_get_pcw(int data_rate, int pcw_ratio)
 	return tmp;
 }
 
-void DSI_CPHY_clk_setting(enum DISP_MODULE_ENUM module,
+static void DSI_CPHY_clk_setting(enum DISP_MODULE_ENUM module,
 								struct cmdqRecStruct *cmdq,
 								struct LCM_DSI_PARAMS *dsi_params)
 {
@@ -2053,7 +2053,7 @@ static void _DSI_PHY_clk_setting(enum DISP_MODULE_ENUM module,
 
 /* DSI_MIPI_clk_change
  */
-void DSI_MIPI_clk_change(enum DISP_MODULE_ENUM module, void *cmdq, int clk)
+static void DSI_MIPI_clk_change(enum DISP_MODULE_ENUM module, void *cmdq, int clk)
 {
 	//unsigned int chg_status = 0;
 	unsigned int pcw_ratio = 0;
@@ -2397,7 +2397,7 @@ int mipi_clk_change_by_data_rate(int en, int mipi_data_rate)
  * mipi init / deinit flow
  */
 
-void DSI_CPHY_clk_switch(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq, int on)
+static void DSI_CPHY_clk_switch(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq, int on)
 {
 	int i = 0;
 
@@ -2437,7 +2437,7 @@ void DSI_CPHY_clk_switch(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmd
 
 }
 
-void DSI_DPHY_clk_switch(enum DISP_MODULE_ENUM module,
+static void DSI_DPHY_clk_switch(enum DISP_MODULE_ENUM module,
 			struct cmdqRecStruct *cmdq, int on)
 {
 	int i = 0;
@@ -2548,7 +2548,7 @@ void DSI_DPHY_clk_switch(enum DISP_MODULE_ENUM module,
  *
  * mipi init / deinit flow
  */
-void DSI_PHY_clk_switch(enum DISP_MODULE_ENUM module,
+static void DSI_PHY_clk_switch(enum DISP_MODULE_ENUM module,
 	struct cmdqRecStruct *cmdq, int on)
 {
 	int i = 0;
@@ -2562,7 +2562,7 @@ void DSI_PHY_clk_switch(enum DISP_MODULE_ENUM module,
 }
 
 
-void DSI_CPHY_TIMCONFIG(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq,
+static void DSI_CPHY_TIMCONFIG(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq,
 		       struct LCM_DSI_PARAMS *dsi_params)
 {
 	struct DSI_PHY_TIMCON0_REG timcon0;
@@ -2778,7 +2778,7 @@ void DSI_CPHY_TIMCONFIG(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq
 	}
 }
 
-void DSI_DPHY_TIMCONFIG(enum DISP_MODULE_ENUM module,
+static void DSI_DPHY_TIMCONFIG(enum DISP_MODULE_ENUM module,
 			struct cmdqRecStruct *cmdq,
 			struct LCM_DSI_PARAMS *dsi_params)
 {
@@ -2995,7 +2995,7 @@ int DSI_enable_checksum(enum DISP_MODULE_ENUM module,
 	return 0;
 }
 
-enum DSI_STATUS DSI_Start(enum DISP_MODULE_ENUM module,
+static enum DSI_STATUS DSI_Start(enum DISP_MODULE_ENUM module,
 	struct cmdqRecStruct *cmdq)
 {
 	if (module == DISP_MODULE_DSI1) {
@@ -3013,7 +3013,7 @@ enum DSI_STATUS DSI_Start(enum DISP_MODULE_ENUM module,
 	return DSI_STATUS_OK;
 }
 
-void DSI_Set_VM_CMD(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq)
+static void DSI_Set_VM_CMD(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq)
 {
 	int i = 0, module_num;
 
@@ -3044,7 +3044,7 @@ void DSI_Set_VM_CMD(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq)
 	}
 }
 
-enum DSI_STATUS DSI_EnableVM_CMD(enum DISP_MODULE_ENUM module,
+static enum DSI_STATUS DSI_EnableVM_CMD(enum DISP_MODULE_ENUM module,
 	struct cmdqRecStruct *cmdq)
 {
 	int i = 0, module_num;
@@ -3367,7 +3367,7 @@ UINT32 DSI_dcs_read_lcm_reg_v2(enum DISP_MODULE_ENUM module,
 
 
 /* return value:  0 -- error; others -- the data length we got */
-UINT32 DSI_dcs_read_lcm_reg_v3(enum DISP_MODULE_ENUM module,
+static UINT32 DSI_dcs_read_lcm_reg_v3(enum DISP_MODULE_ENUM module,
 	struct cmdqRecStruct *cmdq, char *out, struct dsi_cmd_desc *cmds,
 	unsigned int len)
 {
@@ -3928,7 +3928,7 @@ void DSI_set_cmdq_V2(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq,
 	}
 }
 
-void DSI_set_cmdq_V3(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq,
+static void DSI_set_cmdq_V3(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq,
 	struct LCM_setting_table_V3 *para_tbl, unsigned int size,
 	unsigned char force_update)
 {
@@ -4091,7 +4091,7 @@ void DSI_set_cmdq_V3(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq,
 	} while (++index < size);
 }
 
-void DSI_set_cmdq_V4(enum DISP_MODULE_ENUM module,
+static void DSI_set_cmdq_V4(enum DISP_MODULE_ENUM module,
 	struct cmdqRecStruct *cmdq,
 	struct dsi_cmd_desc *cmds)
 {
@@ -4962,7 +4962,7 @@ UINT32 DSI_dcs_read_lcm_reg_v4(enum DISP_MODULE_ENUM module,
 	return recv_data_cnt;
 }
 
-void DSI_set_cmdq(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq,
+static void DSI_set_cmdq(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq,
 	unsigned int *pdata, unsigned int queue_size,
 	unsigned char force_update)
 {
@@ -5007,7 +5007,7 @@ void DSI_set_cmdq(enum DISP_MODULE_ENUM module, struct cmdqRecStruct *cmdq,
 	}
 }
 
-int DSI_Send_ROI(enum DISP_MODULE_ENUM module, void *handle, unsigned int x,
+static int DSI_Send_ROI(enum DISP_MODULE_ENUM module, void *handle, unsigned int x,
 	unsigned int y, unsigned int width, unsigned int height)
 {
 	unsigned int x0 = x;
@@ -5094,162 +5094,163 @@ static void lcm_mdelay(UINT32 ms)
 		usleep_range(ms * 1000 - 100, ms * 1000);
 }
 
-void DSI_set_cmdq_V11_wrapper_DSI0(void *cmdq, unsigned int *pdata,
+static void DSI_set_cmdq_V11_wrapper_DSI0(void *cmdq, unsigned int *pdata,
 	unsigned int queue_size, unsigned char force_update)
 {
 	DSI_set_cmdq(DISP_MODULE_DSI0, cmdq, pdata, queue_size, force_update);
 }
 
-void DSI_set_cmdq_V11_wrapper_DSI1(void *cmdq, unsigned int *pdata,
+static void DSI_set_cmdq_V11_wrapper_DSI1(void *cmdq, unsigned int *pdata,
 	unsigned int queue_size, unsigned char force_update)
 {
 	DSI_set_cmdq(DISP_MODULE_DSI1, cmdq, pdata, queue_size, force_update);
 }
 
-void DSI_set_cmdq_V2_DSI0(void *cmdq, unsigned int cmd, unsigned char count,
+static void DSI_set_cmdq_V2_DSI0(void *cmdq, unsigned int cmd, unsigned char count,
 	unsigned char *para_list, unsigned char force_update)
 {
 	DSI_set_cmdq_V2(DISP_MODULE_DSI0, cmdq, cmd, count, para_list,
 		force_update);
 }
 
-void DSI_set_cmdq_V2_DSI1(void *cmdq, unsigned int cmd, unsigned char count,
+static void DSI_set_cmdq_V2_DSI1(void *cmdq, unsigned int cmd, unsigned char count,
 	unsigned char *para_list, unsigned char force_update)
 {
 	DSI_set_cmdq_V2(DISP_MODULE_DSI1, cmdq, cmd, count, para_list,
 		force_update);
 }
 
-void DSI_set_cmdq_V2_DSIDual(void *cmdq, unsigned int cmd, unsigned char count,
+static void DSI_set_cmdq_V2_DSIDual(void *cmdq, unsigned int cmd, unsigned char count,
 	unsigned char *para_list, unsigned char force_update)
 {
 	DSI_set_cmdq_V2(DISP_MODULE_DSIDUAL, cmdq, cmd, count, para_list,
 		force_update);
 }
 
-void DSI_set_cmdq_V4_DSI0(void *cmdq, struct dsi_cmd_desc *cmds)
+static void DSI_set_cmdq_V4_DSI0(void *cmdq, struct dsi_cmd_desc *cmds)
 {
 	DSI_set_cmdq_V4(DISP_MODULE_DSI0, cmdq, cmds);
 }
 
-void DSI_set_cmdq_V4_DSI1(void *cmdq, struct dsi_cmd_desc *cmds)
+static void DSI_set_cmdq_V4_DSI1(void *cmdq, struct dsi_cmd_desc *cmds)
 {
 	DSI_set_cmdq_V4(DISP_MODULE_DSI1, cmdq, cmds);
 }
 
-void DSI_set_cmdq_V4_DSIDual(void *cmdq, struct dsi_cmd_desc *cmds)
+static void DSI_set_cmdq_V4_DSIDual(void *cmdq, struct dsi_cmd_desc *cmds)
 {
 	DSI_set_cmdq_V4(DISP_MODULE_DSIDUAL, cmdq, cmds);
 }
 
-void DSI_set_cmdq_V2_Wrapper_DSI0(unsigned int cmd, unsigned char count,
+static void DSI_set_cmdq_V2_Wrapper_DSI0(unsigned int cmd, unsigned char count,
 	unsigned char *para_list, unsigned char force_update)
 {
 	DSI_set_cmdq_V2(DISP_MODULE_DSI0, NULL, cmd, count, para_list,
 		force_update);
 }
 
-void DSI_set_cmdq_V2_Wrapper_DSI1(unsigned int cmd, unsigned char count,
+static void DSI_set_cmdq_V2_Wrapper_DSI1(unsigned int cmd, unsigned char count,
 	unsigned char *para_list, unsigned char force_update)
 {
 	DSI_set_cmdq_V2(DISP_MODULE_DSI1, NULL, cmd, count, para_list,
 		force_update);
 }
 
-void DSI_set_cmdq_V2_Wrapper_DSIDual(unsigned int cmd, unsigned char count,
+static void DSI_set_cmdq_V2_Wrapper_DSIDual(unsigned int cmd, unsigned char count,
 	unsigned char *para_list, unsigned char force_update)
 {
 	DSI_set_cmdq_V2(DISP_MODULE_DSIDUAL, NULL, cmd, count, para_list,
 		force_update);
 }
 
-void DSI_set_cmdq_V3_Wrapper_DSI0(struct LCM_setting_table_V3 *para_tbl,
+static void DSI_set_cmdq_V3_Wrapper_DSI0(struct LCM_setting_table_V3 *para_tbl,
 	unsigned int size, unsigned char force_update)
 {
 	DSI_set_cmdq_V3(DISP_MODULE_DSI0, NULL, para_tbl, size,
 		force_update);
 }
 
-void DSI_set_cmdq_V3_Wrapper_DSI1(struct LCM_setting_table_V3 *para_tbl,
+static void DSI_set_cmdq_V3_Wrapper_DSI1(struct LCM_setting_table_V3 *para_tbl,
 	unsigned int size, unsigned char force_update)
 {
 	DSI_set_cmdq_V3(DISP_MODULE_DSI1, NULL, para_tbl, size,
 		force_update);
 }
 
-void DSI_set_cmdq_V3_Wrapper_DSIDual(struct LCM_setting_table_V3 *para_tbl,
+static __maybe_unused void DSI_set_cmdq_V3_Wrapper_DSIDual(struct LCM_setting_table_V3 *para_tbl,
 	unsigned int size, unsigned char force_update)
 {
 	DSI_set_cmdq_V3(DISP_MODULE_DSIDUAL, NULL, para_tbl, size,
 		force_update);
 }
 
-void DSI_set_cmdq_wrapper_DSI0(unsigned int *pdata,
+static void DSI_set_cmdq_wrapper_DSI0(unsigned int *pdata,
 	unsigned int queue_size, unsigned char force_update)
 {
 	DSI_set_cmdq(DISP_MODULE_DSI0, NULL, pdata, queue_size,
 		force_update);
 }
 
-void DSI_set_cmdq_wrapper_DSI1(unsigned int *pdata,
+static void DSI_set_cmdq_wrapper_DSI1(unsigned int *pdata,
 	unsigned int queue_size, unsigned char force_update)
 {
 	DSI_set_cmdq(DISP_MODULE_DSI1, NULL, pdata, queue_size,
 		force_update);
 }
 
-void DSI_set_cmdq_wrapper_DSIDual(unsigned int *pdata,
+static void DSI_set_cmdq_wrapper_DSIDual(unsigned int *pdata,
 	unsigned int queue_size, unsigned char force_update)
 {
 	DSI_set_cmdq(DISP_MODULE_DSIDUAL, NULL, pdata, queue_size,
 		force_update);
 }
 
-unsigned int DSI_dcs_read_lcm_reg_v2_wrapper_DSI0(UINT8 cmd, UINT8 *buffer,
+static unsigned int DSI_dcs_read_lcm_reg_v2_wrapper_DSI0(UINT8 cmd, UINT8 *buffer,
 	UINT8 buffer_size)
 {
 	return DSI_dcs_read_lcm_reg_v2(DISP_MODULE_DSI0, NULL, cmd,
 		buffer, buffer_size);
 }
 
-unsigned int DSI_dcs_read_lcm_reg_v2_wrapper_DSI1(UINT8 cmd, UINT8 *buffer,
+static unsigned int DSI_dcs_read_lcm_reg_v2_wrapper_DSI1(UINT8 cmd, UINT8 *buffer,
 	UINT8 buffer_size)
 {
 	return DSI_dcs_read_lcm_reg_v2(DISP_MODULE_DSI1, NULL, cmd,
 		buffer, buffer_size);
 }
 
-unsigned int DSI_dcs_read_lcm_reg_v2_wrapper_DSIDUAL(UINT8 cmd, UINT8 *buffer,
+static unsigned int DSI_dcs_read_lcm_reg_v2_wrapper_DSIDUAL(UINT8 cmd, UINT8 *buffer,
 	UINT8 buffer_size)
 {
 	return DSI_dcs_read_lcm_reg_v2(DISP_MODULE_DSIDUAL, NULL, cmd,
 		buffer, buffer_size);
 }
 
-unsigned int DSI_dcs_read_lcm_reg_v4_wrapper_DSI0(UINT8 cmd, UINT8 *buffer, UINT8 buffer_size)
+static __maybe_unused unsigned int DSI_dcs_read_lcm_reg_v4_wrapper_DSI0(UINT8 cmd, UINT8 *buffer, UINT8 buffer_size)
 {
-	struct dsi_cmd_desc *cmds;
-	cmds->dtype = cmd;
-	cmds->vc = 255;
+	struct dsi_cmd_desc cmds = {0};
+
+	cmds.dtype = cmd;
+	cmds.vc = 255;
 	return DSI_dcs_read_lcm_reg_v3(DISP_MODULE_DSI0, NULL,
-			buffer, cmds, buffer_size);
+			buffer, &cmds, buffer_size);
 }
 
-unsigned int DSI_dcs_read_lcm_reg_v3_wrapper_DSI0(char *out,
+static unsigned int DSI_dcs_read_lcm_reg_v3_wrapper_DSI0(char *out,
 		struct dsi_cmd_desc *cmds, unsigned int len)
 {
 	return DSI_dcs_read_lcm_reg_v3(DISP_MODULE_DSI0, NULL,
 			out, cmds, len);
 }
 
-unsigned int DSI_dcs_read_lcm_reg_v3_wrapper_DSI1(char *out,
+static unsigned int DSI_dcs_read_lcm_reg_v3_wrapper_DSI1(char *out,
 		struct dsi_cmd_desc *cmds, unsigned int len)
 {
 	return DSI_dcs_read_lcm_reg_v3(DISP_MODULE_DSI1, NULL,
 			out, cmds, len);
 }
 
-unsigned int DSI_dcs_read_lcm_reg_v3_wrapper_DSIDUAL(char *out,
+static unsigned int DSI_dcs_read_lcm_reg_v3_wrapper_DSIDUAL(char *out,
 		struct dsi_cmd_desc *cmds, unsigned int len)
 {
 	return DSI_dcs_read_lcm_reg_v3(DISP_MODULE_DSIDUAL, NULL,
@@ -5257,14 +5258,14 @@ unsigned int DSI_dcs_read_lcm_reg_v3_wrapper_DSIDUAL(char *out,
 }
 
 /* remove later */
-long lcd_enp_bias_setting(unsigned int value)
+static long lcd_enp_bias_setting(unsigned int value)
 {
 	long ret = 0;
 
 	return ret;
 }
 
-int ddp_dsi_set_lcm_utils(enum DISP_MODULE_ENUM module,
+static int ddp_dsi_set_lcm_utils(enum DISP_MODULE_ENUM module,
 	struct LCM_DRIVER *lcm_drv)
 {
 	struct LCM_UTIL_FUNCS *utils = NULL;
@@ -5435,7 +5436,7 @@ static void _set_power_on_status(enum DISP_MODULE_ENUM module,
 	}
 }
 
-int ddp_dsi_init(enum DISP_MODULE_ENUM module, void *cmdq)
+static int ddp_dsi_init(enum DISP_MODULE_ENUM module, void *cmdq)
 {
 	int i = 0, j = 0;
 	unsigned long addr = 0;
@@ -5534,7 +5535,7 @@ int ddp_dsi_init(enum DISP_MODULE_ENUM module, void *cmdq)
 	return DSI_STATUS_OK;
 }
 
-int ddp_dsi_deinit(enum DISP_MODULE_ENUM module, void *cmdq_handle)
+static int ddp_dsi_deinit(enum DISP_MODULE_ENUM module, void *cmdq_handle)
 {
 	return DSI_STATUS_OK;
 }
@@ -5713,7 +5714,7 @@ static void DSI_PHY_CLK_LP_PerLine_config(enum DISP_MODULE_ENUM module,
 	}
 }
 
-void ddp_dsi_update_partial(enum DISP_MODULE_ENUM module, void *cmdq,
+static void ddp_dsi_update_partial(enum DISP_MODULE_ENUM module, void *cmdq,
 	void *params)
 {
 	struct disp_rect *roi = (struct disp_rect *)params;
@@ -5830,7 +5831,7 @@ static void _dsi_basic_irq_enable(enum DISP_MODULE_ENUM module, void *cmdq)
  * 2.power init(dsi analogy)
  * 3.dsi irq setting
  */
-int ddp_dsi_config(enum DISP_MODULE_ENUM module,
+static int ddp_dsi_config(enum DISP_MODULE_ENUM module,
 	struct disp_ddp_path_config *config, void *cmdq)
 {
 	int i = 0, module_num;
@@ -5927,7 +5928,7 @@ int dsi_enable_irq(enum DISP_MODULE_ENUM module, void *handle,
  * 2.power init(dsi analogy)
  * 3.dsi irq setting
  */
-int _ddp_dsi_start_dual(enum DISP_MODULE_ENUM module, void *cmdq)
+static int _ddp_dsi_start_dual(enum DISP_MODULE_ENUM module, void *cmdq)
 {
 	int g_lcm_x = disp_helper_get_option(DISP_OPT_FAKE_LCM_X);
 	int g_lcm_y = disp_helper_get_option(DISP_OPT_FAKE_LCM_Y);
@@ -6092,7 +6093,7 @@ static int dsi_stop_vdo_mode(enum DISP_MODULE_ENUM module,
  *
  * timeout = 1s(fps = 1)
  */
-int ddp_dsi_stop(enum DISP_MODULE_ENUM module, void *cmdq_handle)
+static int ddp_dsi_stop(enum DISP_MODULE_ENUM module, void *cmdq_handle)
 {
 	int i = 0;
 	int ret = 0;
@@ -6150,7 +6151,7 @@ int ddp_dsi_stop(enum DISP_MODULE_ENUM module, void *cmdq_handle)
 	return 0;
 }
 
-int ddp_dsi_switch_mode(enum DISP_MODULE_ENUM module, void *cmdq_handle,
+static int ddp_dsi_switch_mode(enum DISP_MODULE_ENUM module, void *cmdq_handle,
 	void *params)
 {
 	int i = 0, module_num;
@@ -6367,7 +6368,7 @@ int ddp_dsi_switch_mode(enum DISP_MODULE_ENUM module, void *cmdq_handle,
 	return 0;
 }
 
-int ddp_dsi_ioctl(enum DISP_MODULE_ENUM module, void *cmdq_handle,
+static int ddp_dsi_ioctl(enum DISP_MODULE_ENUM module, void *cmdq_handle,
 		  enum DDP_IOCTL_NAME ioctl_cmd, void *params)
 {
 	int ret = 0;
@@ -6541,7 +6542,7 @@ int ddp_dsi_trigger(enum DISP_MODULE_ENUM module, void *cmdq)
 	return 0;
 }
 
-int ddp_dsi_reset(enum DISP_MODULE_ENUM module, void *cmdq_handle)
+static int ddp_dsi_reset(enum DISP_MODULE_ENUM module, void *cmdq_handle)
 {
 	DSI_Reset(module, cmdq_handle);
 
@@ -6617,7 +6618,7 @@ int ddp_dsi_power_on(enum DISP_MODULE_ENUM module, void *cmdq_handle)
  *
  * important: dsi deinit->mipi deinit
  */
-int ddp_dsi_power_off(enum DISP_MODULE_ENUM module, void *cmdq_handle)
+static int ddp_dsi_power_off(enum DISP_MODULE_ENUM module, void *cmdq_handle)
 {
 	uint i = 0;
 
@@ -6652,7 +6653,7 @@ int ddp_dsi_power_off(enum DISP_MODULE_ENUM module, void *cmdq_handle)
 	return DSI_STATUS_OK;
 }
 
-int ddp_dsi_is_busy(enum DISP_MODULE_ENUM module)
+static int ddp_dsi_is_busy(enum DISP_MODULE_ENUM module)
 {
 	int i = 0, module_num;
 	int busy = 0;
@@ -6681,7 +6682,7 @@ int ddp_dsi_is_busy(enum DISP_MODULE_ENUM module)
 	return busy;
 }
 
-int ddp_dsi_is_idle(enum DISP_MODULE_ENUM module)
+static int ddp_dsi_is_idle(enum DISP_MODULE_ENUM module)
 {
 	return !ddp_dsi_is_busy(module);
 }
@@ -6767,7 +6768,7 @@ void dsi_analysis(enum DISP_MODULE_ENUM module)
 	}
 }
 
-int ddp_dsi_dump(enum DISP_MODULE_ENUM module, int level)
+static int ddp_dsi_dump(enum DISP_MODULE_ENUM module, int level)
 {
 	if (!_is_power_on_status(module)) {
 		DISPWARN("sleep dump is invalid\n");
@@ -6780,7 +6781,7 @@ int ddp_dsi_dump(enum DISP_MODULE_ENUM module, int level)
 	return 0;
 }
 
-int DSI_esd_check_num(struct LCM_DSI_PARAMS *dsi_params)
+static int DSI_esd_check_num(struct LCM_DSI_PARAMS *dsi_params)
 {
 	int i, cnt;
 

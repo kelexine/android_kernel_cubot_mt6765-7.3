@@ -54,7 +54,7 @@ static dev_t mtkfb_vsync_devno;
 static struct cdev *mtkfb_vsync_cdev;
 static struct class *mtkfb_vsync_class;
 
-DEFINE_SEMAPHORE(mtkfb_vsync_sem);
+DEFINE_SEMAPHORE(mtkfb_vsync_sem, 1);
 
 void mtkfb_vsync_log_enable(int enable)
 {
@@ -89,37 +89,18 @@ static int mtkfb_vsync_flush(struct file *a_pstFile, fl_owner_t a_id)
 	return 0;
 }
 
+static long mtkfb_vsync_unlocked_ioctl(struct file *file, unsigned int cmd,
+	unsigned long arg);
+
 #ifdef CONFIG_COMPAT
 static long compat_mtkfb_vsync_unlocked_ioctl(struct file *file,
 		unsigned int cmd, unsigned long arg)
 {
-
-	compat_uint_t __user *data32;
-	unsigned long __user *data;
-	compat_uint_t u;
-	int err = 0;
-	long ret = 0;
-
 	if (!file->f_op || !file->f_op->unlocked_ioctl)
 		return -ENOTTY;
 
-	data32 = compat_ptr(arg);
-	data = compat_alloc_user_space(sizeof(unsigned long));
-
-	err |= get_user(u, data32);
-	err |= put_user(u, data);
-
-	if (err) {
-		pr_debug("compat_mtkfb_vsync_ioctl fail!\n");
-		return err;
-	}
-
-	ret = file->f_op->unlocked_ioctl(file, cmd,
-					(unsigned long)data);
-	return ret;
-
+	return mtkfb_vsync_unlocked_ioctl(file, cmd, arg);
 }
-
 #endif
 
 static long mtkfb_vsync_unlocked_ioctl(struct file *file, unsigned int cmd,
@@ -212,7 +193,7 @@ static int mtkfb_vsync_probe(struct platform_device *pdev)
 		return -EFAULT;
 	}
 
-	mtkfb_vsync_class = class_create(THIS_MODULE, MTKFB_VSYNC_DEVNAME);
+	mtkfb_vsync_class = class_create(MTKFB_VSYNC_DEVNAME);
 	class_dev =
 	    (struct class_device *)device_create(mtkfb_vsync_class,
 	    NULL, mtkfb_vsync_devno, NULL, MTKFB_VSYNC_DEVNAME);
@@ -221,10 +202,9 @@ static int mtkfb_vsync_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtkfb_vsync_remove(struct platform_device *pdev)
+static void mtkfb_vsync_remove(struct platform_device *pdev)
 {
 	pr_debug("device remove\n");
-	return 0;
 }
 
 static void mtkfb_vsync_shutdown(struct platform_device *pdev)
@@ -232,22 +212,10 @@ static void mtkfb_vsync_shutdown(struct platform_device *pdev)
 	pr_info("mtkfb_vsync device shutdown\n");
 }
 
-static int mtkfb_vsync_suspend(struct platform_device *pdev, pm_message_t mesg)
-{
-	return 0;
-}
-
-static int mtkfb_vsync_resume(struct platform_device *pdev)
-{
-	return 0;
-}
-
 static struct platform_driver mtkfb_vsync_driver = {
 	.probe = mtkfb_vsync_probe,
 	.remove = mtkfb_vsync_remove,
 	.shutdown = mtkfb_vsync_shutdown,
-	.suspend = mtkfb_vsync_suspend,
-	.resume = mtkfb_vsync_resume,
 	.driver = {
 		   .name = MTKFB_VSYNC_DEVNAME,
 		   },

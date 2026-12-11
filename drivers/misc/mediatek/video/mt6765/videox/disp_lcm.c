@@ -25,12 +25,12 @@
 
 
 
-int _lcm_count(void)
+static int _lcm_count(void)
 {
 	return lcm_count;
 }
 
-int _is_lcm_inited(struct disp_lcm_handle *plcm)
+static int _is_lcm_inited(struct disp_lcm_handle *plcm)
 {
 	if (plcm) {
 		if (plcm->params && plcm->drv)
@@ -41,7 +41,7 @@ int _is_lcm_inited(struct disp_lcm_handle *plcm)
 	return 0;
 }
 
-struct LCM_PARAMS *_get_lcm_params_by_handle(struct disp_lcm_handle *plcm)
+static __maybe_unused struct LCM_PARAMS *_get_lcm_params_by_handle(struct disp_lcm_handle *plcm)
 {
 	if (plcm)
 		return plcm->params;
@@ -51,7 +51,7 @@ struct LCM_PARAMS *_get_lcm_params_by_handle(struct disp_lcm_handle *plcm)
 
 }
 
-struct LCM_DRIVER *_get_lcm_driver_by_handle(struct disp_lcm_handle *plcm)
+static __maybe_unused struct LCM_DRIVER *_get_lcm_driver_by_handle(struct disp_lcm_handle *plcm)
 {
 	if (plcm)
 		return plcm->drv;
@@ -61,7 +61,7 @@ struct LCM_DRIVER *_get_lcm_driver_by_handle(struct disp_lcm_handle *plcm)
 
 }
 
-void _dump_lcm_info(struct disp_lcm_handle *plcm)
+static void _dump_lcm_info(struct disp_lcm_handle *plcm)
 {
 	struct LCM_DRIVER *l = NULL;
 	struct LCM_PARAMS *p = NULL;

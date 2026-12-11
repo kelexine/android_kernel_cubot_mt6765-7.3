@@ -117,7 +117,7 @@ static int ddp_mutex_add_module(int mutex_id, enum DISP_MODULE_ENUM module,
 	return value;
 }
 
-int ddp_mutex_remove_module(int mutex_id, enum DISP_MODULE_ENUM module,
+static __maybe_unused int ddp_mutex_remove_module(int mutex_id, enum DISP_MODULE_ENUM module,
 	void *handle)
 {
 	int ret = 0;

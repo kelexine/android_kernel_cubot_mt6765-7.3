@@ -186,8 +186,8 @@ static long mtk_extd_mgr_ioctl(struct file *file, unsigned int cmd,
 			&& extd_driver[DEV_MHL]->set_audio_enable) {
 			arg = arg & 0x0FF;
 			extd_driver[DEV_MHL]->set_audio_enable(arg);
-			break;
 		}
+		break;
 	}
 	case MTK_HDMI_VIDEO_ENABLE:
 	{
@@ -357,7 +357,7 @@ static int mtk_extd_mgr_probe(struct platform_device *pdev)
 	extd_cdev->ops = &external_display_fops;
 	ret = cdev_add(extd_cdev, extd_devno, 1);
 
-	extd_class = class_create(THIS_MODULE, EXTD_DEVNAME);
+	extd_class = class_create(EXTD_DEVNAME);
 	/* mknod /dev/hdmitx */
 	class_dev =
 	    (struct class_device *)device_create(extd_class, NULL, extd_devno,
@@ -373,22 +373,20 @@ static int mtk_extd_mgr_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtk_extd_mgr_remove(struct platform_device *pdev)
+static void mtk_extd_mgr_remove(struct platform_device *pdev)
 {
 	EXTDFUNC();
-
-	return 0;
 }
 
 #ifdef CONFIG_PM
-int extd_pm_suspend(struct device *device)
+static int extd_pm_suspend(struct device *device)
 {
 	EXTDFUNC();
 
 	return 0;
 }
 
-int extd_pm_resume(struct device *device)
+static int extd_pm_resume(struct device *device)
 {
 	EXTDFUNC();
 

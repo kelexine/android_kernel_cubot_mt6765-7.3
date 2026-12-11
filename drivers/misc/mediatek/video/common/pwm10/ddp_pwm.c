@@ -134,7 +134,7 @@ static bool g_pwm_first_config[PWM_TOTAL_MODULE_NUM];
 #endif		/* CONFIG_FPGA_EARLY_PORTING */
 static int g_pwm_log_num = PWM_LOG_BUFFER_SIZE;
 
-int disp_pwm_get_cust_led(unsigned int *clocksource, unsigned int *clockdiv)
+static int disp_pwm_get_cust_led(unsigned int *clocksource, unsigned int *clockdiv)
 {
 	struct device_node *led_node = NULL;
 	int ret = 0;
@@ -439,11 +439,11 @@ static int disp_pwm_level_remap(enum disp_pwm_id_t id, int level_1024)
 static void disp_pwm_log(int level_1024, int log_type)
 {
 	int i;
-	struct timeval pwm_time;
+	struct timespec64 pwm_time;
 	char buffer[LOGBUFFERSIZE] = "";
 	int print_log;
 
-	do_gettimeofday(&pwm_time);
+	ktime_get_real_ts64(&pwm_time);
 
 	spin_lock(&g_pwm_log_lock);
 
@@ -451,7 +451,7 @@ static void disp_pwm_log(int level_1024, int log_type)
 	g_pwm_log_buffer[g_pwm_log_index].tsec =
 		(unsigned long)pwm_time.tv_sec % 1000;
 	g_pwm_log_buffer[g_pwm_log_index].tusec =
-		(unsigned long)pwm_time.tv_usec / 1000;
+		(unsigned long)pwm_time.tv_nsec / 1000000;
 	g_pwm_log_index += 1;
 	print_log = 0;
 
@@ -903,10 +903,9 @@ static int pwm_simple_strtoul(char *ptr, unsigned long *res)
 	}
 
 	if (end > 0) {
-		strncpy(buffer, ptr, end);
+		memcpy(buffer, ptr, end);
 		buffer[end] = '\0';
 		ret = kstrtoul(buffer, 0, res);
-
 	}
 	return end;
 }

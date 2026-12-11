@@ -11,9 +11,7 @@
  * LED DRV functions
  ***************************************************************************/
 
-#ifdef CONTROL_BL_TEMPERATURE
 int setMaxbrightness(int max_level, int enable);
-#endif
 
 extern int mt65xx_leds_brightness_set(enum mt65xx_led_type type,
 		enum led_brightness level);
@@ -22,4 +20,9 @@ extern int backlight_brightness_set(int level);
 #else
 #define backlight_brightness_set(level) do { } while (0)
 #endif
+void disp_aal_notify_backlight_changed(int bl_1024);
+bool disp_aal_is_support(void);
+int disp_bls_set_backlight(int level_1024);
+int mtkfb_set_backlight_level(unsigned int level);
+void disp_pq_notify_backlight_changed(int bl_1024);
 extern int disp_bls_set_max_backlight(unsigned int level);

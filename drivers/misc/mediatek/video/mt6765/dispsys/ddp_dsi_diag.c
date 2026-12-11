@@ -354,6 +354,13 @@ static const struct file_operations dsi_diag_fops = {
 	.release = single_release,
 };
 
+static const struct proc_ops dsi_diag_proc_ops = {
+	.proc_open = dsi_diag_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
+};
+
 void ddp_dsi_diag_init(struct dentry *parent_debugfs,
 		       struct proc_dir_entry *parent_procfs)
 {
@@ -376,7 +383,7 @@ void ddp_dsi_diag_init(struct dentry *parent_debugfs,
 		dsi_diag_procfs_entry = proc_create("dsi_diag",
 						    S_IFREG | 0444,
 						    parent_procfs,
-						    &dsi_diag_fops);
+						    &dsi_diag_proc_ops);
 		if (!dsi_diag_procfs_entry)
 			pr_err("[DSI_DIAG] failed to create /proc/disp/dsi_diag\n");
 		else

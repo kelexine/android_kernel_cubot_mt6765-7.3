@@ -130,7 +130,7 @@ unsigned int get_backup_vfp(void)
 	return vfp_backup;
 }
 
-void _ddic_test_read(void)
+static void _ddic_test_read(void)
 {
 	struct ddp_lcm_read_cmd_table read_table;
 		memset(&read_table, 0,
@@ -158,7 +158,7 @@ void _ddic_test_read(void)
 		read_table.data[2].byte3);
 
 }
-void _ddic_test_write(void)
+static void _ddic_test_write(void)
 {
 	struct ddp_lcm_write_cmd_table write_table[5] = {
 		{0xB6, 1, {0x01} },
@@ -172,7 +172,7 @@ void _ddic_test_write(void)
 
 }
 
-void _ddic_test_read_write(void)
+static void _ddic_test_read_write(void)
 {
 	struct ddp_lcm_write_cmd_table write_table1[3] = {
 		{0x51, 1, {0xFE} },
@@ -598,7 +598,7 @@ static void process_dbg_opt(const char *opt)
 		static const char temp[] = "set_dsi_cmd:0x%x";
 
 		memset(fmt, 0, sizeof(fmt));
-		strncpy((char *)fmt, (char *)temp, sizeof(temp));
+		strscpy(fmt, temp, sizeof(fmt));
 
 		for (i = 0; i < ARRAY_SIZE(para); i++)
 			strncat(fmt, ",0x%hhx", sizeof(fmt) - strlen(fmt) - 1);
@@ -774,6 +774,20 @@ static const struct file_operations debug_fops_dump = {
 	.read = debug_dump_read,
 };
 
+static const struct proc_ops debug_proc_ops = {
+	.proc_read = debug_read,
+	.proc_write = debug_write,
+	.proc_open = debug_open,
+};
+
+static const struct proc_ops low_power_cust_proc_ops = {
+	.proc_read = lp_cust_read,
+};
+
+static const struct proc_ops debug_proc_ops_dump = {
+	.proc_read = debug_dump_read,
+};
+
 void ddp_debug_init(void)
 {
 #if IS_ENABLED(CONFIG_DEBUG_FS)
@@ -805,7 +819,7 @@ void ddp_debug_init(void)
 	dispsys_procfs = proc_create("dispsys",
 				S_IFREG | 0444,
 				NULL,
-				&debug_fops);
+				&debug_proc_ops);
 	if (!dispsys_procfs) {
 		pr_info("[%s %d]failed to create dispsys in /proc/\n",
 			__func__, __LINE__);
@@ -822,7 +836,7 @@ void ddp_debug_init(void)
 	disp_dump_procfs = proc_create("dump",
 				S_IFREG | 0444,
 				disp_dir_procfs,
-				&debug_fops_dump);
+				&debug_proc_ops_dump);
 	if (!disp_dump_procfs) {
 		pr_info("[%s %d]failed to create dump in /proc/disp/\n",
 			__func__, __LINE__);
@@ -832,7 +846,7 @@ void ddp_debug_init(void)
 	disp_lpmode_procfs = proc_create("lowpowermode",
 				S_IFREG | 0444,
 				disp_dir_procfs,
-				&low_power_cust_fops);
+				&low_power_cust_proc_ops);
 	if (!disp_lpmode_procfs) {
 		pr_info("[%s %d]failed to create lowpowermode in /proc/disp/\n",
 			__func__, __LINE__);

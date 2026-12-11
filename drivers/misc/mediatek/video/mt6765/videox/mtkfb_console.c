@@ -532,8 +532,9 @@ void screen_logger_add_message(char *obj, enum message_mode mode,
 			tmp1 = kmalloc(sizeof(char) * (len + 1), GFP_KERNEL);
 			if (!tmp1)
 				return;
-			strncpy(tmp1, p->message, strlen(p->message));
-			strncat(tmp1, message, strlen(message));
+			memcpy(tmp1, p->message, strlen(p->message));
+			memcpy(tmp1 + strlen(p->message), message,
+			       strlen(message) + 1);
 			tmp2 = p->message;
 			p->message = tmp1;
 			kfree(tmp2);

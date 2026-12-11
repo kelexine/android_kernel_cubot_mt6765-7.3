@@ -55,9 +55,10 @@ endif
 
 obj-y += ddp_color.o
 
-ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),"MDP")
+PQ_COLOR_MODE := $(strip $(subst ",,$(CONFIG_MTK_PQ_COLOR_MODE)))
+ifeq ($(PQ_COLOR_MODE),MDP)
     ccflags-y += -DDISP_COLOR_OFF
-else ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),"OFF")
+else ifeq ($(PQ_COLOR_MODE),OFF)
     ccflags-y += -DDISP_COLOR_OFF
 endif
 
@@ -99,11 +100,11 @@ ifeq (y, $(filter y, $(CONFIG_MACH_MT6797) $(CONFIG_MACH_MT6799) \
     ccflags-y += -DSUPPORT_ULTRA_RESOLUTION
 endif
 
-ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),"MDP")
+ifeq ($(PQ_COLOR_MODE),MDP)
     ccflags-y += -DMDP_COLOR_ON
-else ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),"DISP_MDP")
+else ifeq ($(PQ_COLOR_MODE),DISP_MDP)
     ccflags-y += -DDISP_MDP_COLOR_ON
-else ifeq ($(strip $(CONFIG_MTK_PQ_COLOR_MODE)),"DISP")
+else ifeq ($(PQ_COLOR_MODE),DISP)
     ccflags-y += -DDISP_COLOR_ON
 endif
 

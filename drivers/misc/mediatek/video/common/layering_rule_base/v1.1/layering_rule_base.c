@@ -1929,7 +1929,6 @@ static int load_hrt_test_data(struct disp_layer_info *disp_info)
 	char line_buf[512];
 	char *tok;
 	struct file *filp;
-	mm_segment_t oldfs;
 	int ret, pos, i;
 	long disp_id, test_case;
 	bool is_end = false, is_test_pass = false;
@@ -1937,24 +1936,19 @@ static int load_hrt_test_data(struct disp_layer_info *disp_info)
 
 	pos = 0;
 	test_case = -1;
-	oldfs = get_fs();
-	set_fs(KERNEL_DS);
 	filp = filp_open(filename, O_RDONLY, 0777);
 	if (IS_ERR(filp)) {
 		DISPWARN("File open error:%s\n", filename);
 		return -1;
 	}
 
-	if (!filp->f_op) {
-		DISPWARN("File Operation Method Error!!\n");
-		return -1;
-	}
-
 	while (1) {
-		ret = filp->f_op->llseek(filp, filp->f_pos, pos);
+		loff_t fpos = pos;
+
 		memset(line_buf, 0x0, sizeof(line_buf));
-		ret = filp->f_op->read(filp, line_buf, sizeof(line_buf),
-			&filp->f_pos);
+		ret = kernel_read(filp, line_buf, sizeof(line_buf) - 1, &fpos);
+		if (ret <= 0)
+			break;
 		tok = strchr(line_buf, '\n');
 		if (tok != NULL)
 			*tok = '\0';
@@ -1962,7 +1956,6 @@ static int load_hrt_test_data(struct disp_layer_info *disp_info)
 			is_end = true;
 
 		pos += strlen(line_buf) + 1;
-		filp->f_pos = pos;
 
 		if (strncmp(line_buf, "#", 1) == 0) {
 			continue;
@@ -2192,8 +2185,6 @@ static int load_hrt_test_data(struct disp_layer_info *disp_info)
 
 end:
 	filp_close(filp, NULL);
-	set_fs(oldfs);
-	DISPINFO("end set_fs\n");
 	return 0;
 }
 #endif

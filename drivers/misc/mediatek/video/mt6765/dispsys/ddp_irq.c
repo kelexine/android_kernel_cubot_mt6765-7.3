@@ -7,6 +7,7 @@
 #define LOG_TAG "IRQ"
 
 #include <linux/interrupt.h>
+#include <linux/sched/clock.h>
 #include <linux/wait.h>
 #include <linux/spinlock.h>
 #include <linux/kthread.h>
@@ -162,7 +163,7 @@ int disp_unregister_module_irq_callback(enum DISP_MODULE_ENUM module,
 	return 0;
 }
 
-void disp_invoke_irq_callbacks(enum DISP_MODULE_ENUM module, unsigned int param)
+static void disp_invoke_irq_callbacks(enum DISP_MODULE_ENUM module, unsigned int param)
 {
 	int i;
 
@@ -504,7 +505,7 @@ static void disp_irq_rdma_underflow_aee_trigger(void)
 #endif
 				DDPAEE("RDMA0 underflow!cnt=%d,sys_tim=%u\n",
 					cnt_rdma_underflow[0],
-					(u32)arch_counter_get_cntvct());
+					(u32)__arch_counter_get_cntvct());
 				considerable_cnt = 0;
 			}
 			last_timer = sched_clock();

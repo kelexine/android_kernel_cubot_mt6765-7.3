@@ -103,7 +103,7 @@ static bool ddp_valid_engine[DISP_MODULE_NUM] = {
 	0, /* DISP_MODULE_UNKNOWN */
 };
 
-int get_ddp_valid_engine(int module_num)
+static __maybe_unused int get_ddp_valid_engine(int module_num)
 {
 	return ddp_valid_engine[module_num];
 }
@@ -1909,7 +1909,7 @@ int dpmgr_wait_event_timeout(disp_path_handle dp_handle,
 	return ret;
 }
 
-int _dpmgr_wait_event(disp_path_handle dp_handle, enum DISP_PATH_EVENT event,
+static int _dpmgr_wait_event(disp_path_handle dp_handle, enum DISP_PATH_EVENT event,
 	unsigned long long *event_ts)
 {
 	int ret = -1;

@@ -6,7 +6,7 @@
 #ifndef __DDP_DPI_REG_H__
 #define __DDP_DPI_REG_H__
 
-#include <stddef.h>
+#include <linux/stddef.h>
 
 #ifdef __cplusplus
 extern "C" {

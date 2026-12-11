@@ -47,10 +47,10 @@ int extd_msleep(unsigned int ms)
 
 int extd_get_time_us(void)
 {
-	struct timeval t;
+	struct timespec64 t;
 
-	do_gettimeofday(&t);
-	return (t.tv_sec & 0xFFF) * 1000000 + t.tv_usec;
+	ktime_get_real_ts64(&t);
+	return (t.tv_sec & 0xFFF) * 1000000 + t.tv_nsec / 1000;
 }
 
 char *_extd_ioctl_spy(unsigned int cmd)

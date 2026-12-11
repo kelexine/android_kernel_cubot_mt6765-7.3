@@ -4,6 +4,7 @@
  */
 
 #include <linux/delay.h>
+#include <linux/sched/clock.h>
 #include <linux/sched.h>
 #include <linux/semaphore.h>
 #include <linux/module.h>
@@ -138,7 +139,7 @@ static struct disp_idlemgr_context *_get_idlemgr_context(void)
 	return &g_idlemgr_context;
 }
 
-int primary_display_idlemgr_init(void)
+static int primary_display_idlemgr_init(void)
 {
 	wake_up_process(idlemgr_pgc->primary_display_idlemgr_task);
 	return 0;
@@ -302,7 +303,7 @@ int _blocking_flush(void)
 	return ret;
 }
 
-int primary_display_dsi_vfp_change(int state)
+static int primary_display_dsi_vfp_change(int state)
 {
 	int ret = 0;
 	struct cmdqRecStruct *handle = NULL;
@@ -369,7 +370,7 @@ int primary_display_dsi_vfp_change(int state)
 	return ret;
 }
 
-void _idle_set_golden_setting(void)
+static void _idle_set_golden_setting(void)
 {
 	struct cmdqRecStruct *handle;
 	struct disp_ddp_path_config *pconfig =
@@ -393,7 +394,7 @@ void _idle_set_golden_setting(void)
 }
 
 /* Share wrot sram for vdo mode increase enter sodi ratio */
-void _acquire_wrot_resource_nolock(enum CMDQ_EVENT_ENUM resourceEvent)
+static void _acquire_wrot_resource_nolock(enum CMDQ_EVENT_ENUM resourceEvent)
 {
 	struct cmdqRecStruct *handle;
 	int32_t acquireResult;
@@ -457,7 +458,7 @@ static int32_t _acquire_wrot_resource(enum CMDQ_EVENT_ENUM resourceEvent)
 	return 0;
 }
 
-void _release_wrot_resource_nolock(enum CMDQ_EVENT_ENUM resourceEvent)
+static void _release_wrot_resource_nolock(enum CMDQ_EVENT_ENUM resourceEvent)
 {
 	struct cmdqRecStruct *handle;
 	struct disp_ddp_path_config *pconfig =
@@ -535,7 +536,7 @@ static int32_t _release_wrot_resource(enum CMDQ_EVENT_ENUM resourceEvent)
 	return 0;
 }
 
-int _switch_mmsys_clk(int mmsys_clk_old, int mmsys_clk_new)
+static int _switch_mmsys_clk(int mmsys_clk_old, int mmsys_clk_new)
 {
 	int ret = 0;
 	struct cmdqRecStruct *handle;
@@ -592,7 +593,7 @@ cmdq_d:
 	return get_mmsys_clk();
 }
 
-int primary_display_switch_mmsys_clk(int mmsys_clk_old, int mmsys_clk_new)
+static __maybe_unused int primary_display_switch_mmsys_clk(int mmsys_clk_old, int mmsys_clk_new)
 {
 	/* need lock */
 	DISPINFO("[disp_lowpower]%s\n", __func__);
@@ -603,7 +604,7 @@ int primary_display_switch_mmsys_clk(int mmsys_clk_old, int mmsys_clk_new)
 	return 0;
 }
 
-void _primary_display_disable_mmsys_clk(void)
+static void _primary_display_disable_mmsys_clk(void)
 {
 	struct disp_ddp_path_config *data_config;
 
@@ -667,7 +668,7 @@ void _primary_display_disable_mmsys_clk(void)
 		set_enterulps(1);
 }
 
-void _primary_display_enable_mmsys_clk(void)
+static void _primary_display_enable_mmsys_clk(void)
 {
 	struct disp_ddp_path_config *data_config;
 	struct ddp_io_golden_setting_arg gset_arg;
@@ -771,7 +772,7 @@ void _primary_display_enable_mmsys_clk(void)
 }
 
 /* Share wrot sram end */
-void _vdo_mode_enter_idle(void)
+static void _vdo_mode_enter_idle(void)
 {
 	struct LCM_PARAMS *params;
 #ifdef MTK_FB_MMDVFS_SUPPORT
@@ -865,7 +866,7 @@ void _vdo_mode_enter_idle(void)
 #endif
 }
 
-void _vdo_mode_leave_idle(void)
+static void _vdo_mode_leave_idle(void)
 {
 #ifdef MTK_FB_MMDVFS_SUPPORT
 	unsigned long long bandwidth;
@@ -936,7 +937,7 @@ void _vdo_mode_leave_idle(void)
 #endif
 }
 
-void _cmd_mode_enter_idle(void)
+static void _cmd_mode_enter_idle(void)
 {
 #ifdef CONFIG_MTK_HIGH_FRAME_RATE
 	unsigned int cfg_id;
@@ -975,7 +976,7 @@ void _cmd_mode_enter_idle(void)
 #endif
 }
 
-void _cmd_mode_leave_idle(void)
+static void _cmd_mode_leave_idle(void)
 {
 #ifdef CONFIG_MTK_HIGH_FRAME_RATE
 	unsigned int cfg_id;
@@ -1033,7 +1034,7 @@ void primary_display_idlemgr_enter_idle_nolock(void)
 		_cmd_mode_enter_idle();
 }
 
-void primary_display_idlemgr_leave_idle_nolock(void)
+static void primary_display_idlemgr_leave_idle_nolock(void)
 {
 	if (primary_display_is_video_mode())
 		_vdo_mode_leave_idle();
@@ -1319,7 +1320,7 @@ void hrt_bw_sync_idx(unsigned int cur_idx)
 	wake_up(&hrt_cond_wait_queue);
 }
 
-bool pri_disp_leave_privilege(bool need_lock)
+static __maybe_unused bool pri_disp_leave_privilege(bool need_lock)
 {
 	if (need_lock)
 		primary_display_manual_lock();
@@ -1422,7 +1423,7 @@ static int hrt_bw_cond_change_cb(struct notifier_block *nb,
 	return 0;
 }
 
-void hrt_bw_debug(unsigned int v)
+static __maybe_unused void hrt_bw_debug(unsigned int v)
 {
 	hrt_bw_cond_change_cb(NULL, v, NULL);
 }

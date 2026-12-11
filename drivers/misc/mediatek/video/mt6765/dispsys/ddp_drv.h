@@ -225,4 +225,22 @@ int disp_get_ovl_bandwidth(unsigned long long in_fps,
 int disp_get_rdma_bandwidth(unsigned long long out_fps,
 			unsigned long long *bandwidth);
 
+bool is_layer_across_each_pipe(struct layer_config *layer_info);
+
+int dump_entry_list(bool sort_by_y);
+
+int check_disp_info(struct disp_layer_info *disp_info);
+
+int set_disp_info(struct disp_layer_info *disp_info_user, int debug_mode);
+
+int copy_layer_info_to_user(struct disp_layer_info *disp_info_user, int debug_mode);
+
+int ovl_init(enum DISP_MODULE_ENUM module, void *handle);
+
+void mmp_kernel_trace_counter(char *name, int count);
+
+unsigned long MIPI_BASE_ADDR(enum DISP_MODULE_ENUM dsi_module);
+
+unsigned int dsi_phy_get_clk(enum DISP_MODULE_ENUM module);
+
 #endif

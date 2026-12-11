@@ -90,7 +90,7 @@ int dither_dbg_en;
 
 static unsigned int g_dither_relay_value[DITHER_TOTAL_MODULE_NUM];
 
-void disp_dither_init(enum DISP_MODULE_ENUM module, int width, int height,
+static void disp_dither_init(enum DISP_MODULE_ENUM module, int width, int height,
 			     unsigned int dither_bpp, void *cmdq)
 {
 	const int offset = dither_get_offset(module);
@@ -298,7 +298,7 @@ struct DDP_MODULE_DRIVER ddp_driver_dither = {
 };
 
 
-void disp_dither_select(enum DISP_MODULE_ENUM module, unsigned int dither_bpp,
+static void disp_dither_select(enum DISP_MODULE_ENUM module, unsigned int dither_bpp,
 	void *cmdq)
 {
 	const int offset = dither_get_offset(module);
@@ -343,7 +343,7 @@ void disp_dither_select(enum DISP_MODULE_ENUM module, unsigned int dither_bpp,
 }
 
 
-void disp_dither_dump(void)
+static __maybe_unused void disp_dither_dump(void)
 {
 }
 

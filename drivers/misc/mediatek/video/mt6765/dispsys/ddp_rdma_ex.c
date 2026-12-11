@@ -111,7 +111,7 @@ static inline unsigned long rdma_to_cmdq_event_nonsec_end(
 	return 0;
 }
 
-int rdma_enable_irq(enum DISP_MODULE_ENUM module, void *handle,
+static int rdma_enable_irq(enum DISP_MODULE_ENUM module, void *handle,
 	enum DDP_IRQ_LEVEL irq_level)
 {
 	unsigned int idx = rdma_index(module);
@@ -514,7 +514,7 @@ void rdma_set_ultra_l(unsigned int idx, unsigned int bpp, void *handle,
 #else
 /* new from mt6763 */
 /* set ultra registers */
-void rdma_set_ultra_l(unsigned int idx, unsigned int bpp, void *handle,
+static void rdma_set_ultra_l(unsigned int idx, unsigned int bpp, void *handle,
 	struct golden_setting_context *p_golden_setting)
 {
 
@@ -1318,7 +1318,7 @@ static inline int rdma_switch_to_sec(enum DISP_MODULE_ENUM module,
 	return 0;
 }
 
-int rdma_switch_to_nonsec(enum DISP_MODULE_ENUM module,
+static int rdma_switch_to_nonsec(enum DISP_MODULE_ENUM module,
 	struct disp_ddp_path_config *pConfig, void *handle)
 {
 	unsigned int rdma_idx = rdma_index(module);
@@ -1498,7 +1498,7 @@ static int _rdma_partial_update(enum DISP_MODULE_ENUM module, void *arg,
 	return 0;
 }
 
-int rdma_ioctl(enum DISP_MODULE_ENUM module, void *cmdq_handle,
+static int rdma_ioctl(enum DISP_MODULE_ENUM module, void *cmdq_handle,
 	enum DDP_IOCTL_NAME ioctl_cmd, void *params)
 {
 	int ret = 0;

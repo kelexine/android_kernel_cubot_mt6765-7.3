@@ -573,4 +573,61 @@ extern unsigned int dump_output;
 extern unsigned int dump_output_comp;
 extern void *composed_buf;
 extern struct completion dump_buf_comp;
+void mtkfb_log_enable(int enable);
+
+int mtkfb_set_backlight_pwm(int div);
+
+int mtkfb_get_backlight_pwm(int div, unsigned int *freq);
+
+void mtkfb_waitVsync(void);
+
+phys_addr_t mtkfb_get_fb_base(void);
+bool mtkfb_is_suspend(void);
+int mtkfb_ipoh_restore(struct notifier_block *nb, unsigned long val, void *ign);
+
+int disp_mgr_has_mem_session(void);
+
+void mtkfb_vsync_log_enable(int enable);
+
+void set_lcm(struct LCM_setting_table_V3 *para_tbl, unsigned int size, bool hs);
+
+int read_lcm(unsigned char cmd, unsigned char *buf, unsigned char buf_size, bool sendhs);
+
+int _should_wait_path_idle(void);
+
+int _should_start_path(void);
+
+int _should_trigger_path(void);
+
+int _should_set_cmdq_dirty(void);
+
+int _should_flush_cmdq_config_handle(void);
+
+int _should_reset_cmdq_config_handle(void);
+
+int _should_insert_wait_frame_done_token(void);
+
+int _should_trigger_interface(void);
+
+int _should_config_ovl_input(void);
+
+int mtkfb_set_backlight_mode(unsigned int mode);
+
+int _mtkfb_internal_test(unsigned long va, unsigned int w, unsigned int h);
+
+int mtkfb_ipo_init(void);
+
+void mtkfb_clear_lcm(void);
+
+int __init mtkfb_init(void);
+
+;
+
+int is_dim_layer(unsigned long mva);
+int primary_display_te_test(void);
+int primary_display_roi_test(int x, int y);
+int primary_display_resolution_test(void);
+UINT32 DISP_GetVRamSizeBoot(char *cmdline);
+int display_vsync_switch_to_dsi(unsigned int flg);
+void ddp_irq_callback(enum DISP_MODULE_ENUM module, unsigned int reg_value);
 #endif

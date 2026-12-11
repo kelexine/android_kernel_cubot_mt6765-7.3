@@ -10,6 +10,7 @@
 #include <linux/slab.h>
 #include <linux/wait.h>
 #include <linux/sched.h>
+#include <linux/sched/clock.h>
 #include <linux/delay.h>
 
 #include <linux/wait.h>
@@ -43,7 +44,7 @@ static bool mtkfb_fence_on;
 			pr_debug("DISP/fence " fmt, ##arg);	\
 	} while (0)
 
-void mtkfb_fence_log_enable(bool enable)
+static __maybe_unused void mtkfb_fence_log_enable(bool enable)
 {
 	mtkfb_fence_on = enable;
 	pr_debug("DISP/fence mtkfb_fence log %s\n",
@@ -342,7 +343,6 @@ static struct ion_handle *mtkfb_ion_import_handle(struct ion_client *client,
 	int fd)
 {
 	struct ion_handle *handle = NULL;
-	struct ion_mm_data mm_data;
 
 	/* If no need Ion support, do nothing! */
 	if (fd == MTK_FB_NO_ION_FD) {
@@ -389,7 +389,6 @@ static size_t mtkfb_ion_phys_mmu_addr(struct ion_client *client,
 	struct ion_handle *handle, unsigned int *mva)
 {
 	size_t size;
-	ion_phys_addr_t phy_addr = 0;
 	struct ion_mm_data mm_data;
 
 	if (!ion_client) {
@@ -401,7 +400,8 @@ static size_t mtkfb_ion_phys_mmu_addr(struct ion_client *client,
 
 	if (handle->buffer && handle->buffer->heap) {
 		memset((void *)&mm_data, 0, sizeof(mm_data));
-		if (handle->buffer->heap->type == ION_HEAP_TYPE_MULTIMEDIA) {
+		if ((unsigned int)handle->buffer->heap->type ==
+		    ION_HEAP_TYPE_MULTIMEDIA) {
 			mm_data.mm_cmd = ION_MM_GET_IOVA;
 			mm_data.config_buffer_param.kernel_handle = handle;
 			mm_data.config_buffer_param.module_id = 0;
@@ -429,7 +429,7 @@ static size_t mtkfb_ion_phys_mmu_addr(struct ion_client *client,
 			*mva = (unsigned int)phy_addr;
 		}
 	} else {
-		pr_info("[DISP][ION] ERR: ion handle is not valid\n", __func__);
+		pr_info("[DISP][ION] ERR: %s ion handle is not valid\n", __func__);
 		return 0;
 	}
 

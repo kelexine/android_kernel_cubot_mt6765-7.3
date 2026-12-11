@@ -3,6 +3,7 @@
  * Copyright (c) 2019 MediaTek Inc.
  */
 
+#include <linux/vmalloc.h>
 #include "ddp_m4u.h"
 #include "ddp_dump.h"
 #include "ddp_hal.h"
@@ -42,7 +43,7 @@ int module_to_m4u_port(enum DISP_MODULE_ENUM module)
 	return M4U_PORT_UNKNOWN;
 }
 
-int module_to_m4u_larb(enum DISP_MODULE_ENUM module)
+static __maybe_unused int module_to_m4u_larb(enum DISP_MODULE_ENUM module)
 {
 	unsigned int i;
 
@@ -82,7 +83,7 @@ void disp_m4u_init(void)
 #elif defined(CONFIG_MTK_M4U)
 			m4u_register_fault_callback(
 				module_to_m4u_port_mapping[i].port,
-				(m4u_fault_callback_t *)disp_m4u_callback, 0);
+				disp_m4u_callback, 0);
 #endif
 		}
 	} else {
@@ -130,11 +131,19 @@ int config_display_m4u_port(void)
 	return ret;
 }
 
+#ifdef CONFIG_MTK_M4U
+enum m4u_callback_ret disp_m4u_callback(int port, unsigned int mva, void *data)
+{
+	enum DISP_MODULE_ENUM module;
+
+	DDPERR("fault call port=%d, mva=0x%x, data=0x%p\n", port, mva, data);
+#else
 int disp_m4u_callback(int port, unsigned long mva, void *data)
 {
 	enum DISP_MODULE_ENUM module;
 
 	DDPERR("fault call port=%d, mva=0x%lx, data=0x%p\n", port, mva, data);
+#endif
 	module = m4u_port_to_module(port);
 	ddp_dump_analysis(module);
 	ddp_dump_reg(module);
@@ -344,7 +353,7 @@ int disp_hal_allocate_framebuffer(phys_addr_t pa_start, phys_addr_t pa_end,
 {
 	int ret = 0;
 
-	*va = (unsigned long)ioremap_nocache(pa_start, pa_end - pa_start + 1);
+	*va = (unsigned long)ioremap(pa_start, pa_end - pa_start + 1);
 	pr_info("disphal_allocate_fb, pa_start=0x%pa, pa_end=0x%pa, va=0x%lx\n",
 		&pa_start, &pa_end, *va);
 

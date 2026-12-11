@@ -514,7 +514,7 @@ err_dts:
 	return ret;
 }
 
-static int mt65xx_leds_remove(struct platform_device *pdev)
+static void mt65xx_leds_remove(struct platform_device *pdev)
 {
 	int i;
 
@@ -526,8 +526,6 @@ static int mt65xx_leds_remove(struct platform_device *pdev)
 		kfree(g_leds_data[i]);
 		g_leds_data[i] = NULL;
 	}
-
-	return 0;
 }
 
 static void mt65xx_leds_shutdown(struct platform_device *pdev)

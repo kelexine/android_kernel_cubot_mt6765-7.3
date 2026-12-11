@@ -455,7 +455,7 @@ static struct led_trigger mt_led_trigger[] = {
 	},
 };
 
-int mt_led_check_ops(struct mt_led_ops *ops)
+static int mt_led_check_ops(struct mt_led_ops *ops)
 {
 	if (!ops->get_current_step)
 		return -EINVAL;

@@ -1329,7 +1329,7 @@ static void _color_reg_set_field(void *__cmdq, unsigned int field_mask,
 	DISP_REG_SET_FIELD(cmdq, field_mask, addr, value);
 }
 
-void DpEngine_COLORonInit(enum DISP_MODULE_ENUM module, void *__cmdq)
+static void DpEngine_COLORonInit(enum DISP_MODULE_ENUM module, void *__cmdq)
 {
 	/* pr_debug("================= init COLOR ====================="); */
 	int offset = C0_OFFSET;
@@ -1363,7 +1363,7 @@ void DpEngine_COLORonInit(enum DISP_MODULE_ENUM module, void *__cmdq)
 #endif
 }
 
-void DpEngine_COLORonConfig(enum DISP_MODULE_ENUM module, void *__cmdq)
+static void DpEngine_COLORonConfig(enum DISP_MODULE_ENUM module, void *__cmdq)
 {
 	int index = 0;
 	unsigned int u4Temp = 0;

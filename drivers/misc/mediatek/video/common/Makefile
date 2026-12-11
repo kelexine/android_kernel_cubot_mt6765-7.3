@@ -102,7 +102,9 @@ ifneq ($(CONFIG_MTK_FB), y)
 obj-y += mtkfb_dummy.o
 endif
 
-subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/mmp/
+subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/mmp/ \
+                    -I$(srctree)/drivers/misc/mediatek/leds \
+                    -I$(srctree)/drivers/misc/mediatek/leds/$(MTK_PLATFORM)
 
 ifeq ($(CONFIG_MTK_PLATFORM), "mt6761")
 	subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/m4u/mt6761
@@ -113,11 +115,8 @@ endif
 ccflags-$(CONFIG_MTK_LCM) += -I$(srctree)/drivers/misc/mediatek/lcm/inc
 
 ifeq ($(CONFIG_MTK_ION),y)
-ccflags-y += -I$(srctree)/drivers/staging/android/mtk_ion \
-             -I$(srctree)/drivers/staging/android/mtk_ion/mtk
-else
-ccflags-y += -I$(srctree)/drivers/staging/android/aosp_ion \
-             -I$(srctree)/drivers/staging/android/aosp_ion/mtk
+ccflags-y += -I$(srctree)/drivers/misc/mediatek/ion-compat/include \
+             -I$(srctree)/drivers/misc/mediatek/ion-compat/include/mtk
 endif
 
 

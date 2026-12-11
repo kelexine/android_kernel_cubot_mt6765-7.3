@@ -53,7 +53,7 @@ static struct ovl_info_s {
  * RDMA_Path |      0     |       X
  *
  */
-int dpp_disp_is_decouple(void)
+static __maybe_unused int dpp_disp_is_decouple(void)
 {
 	if (ddp_is_moudule_in_mutex(0, DISP_MODULE_OVL0) ||
 	    ddp_is_moudule_in_mutex(0, DISP_MODULE_OVL0_2L))

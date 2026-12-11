@@ -560,31 +560,18 @@ static int disp_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int disp_remove(struct platform_device *pdev)
+static void disp_remove(struct platform_device *pdev)
 {
 #if (defined(CONFIG_TEE) || \
 	defined(CONFIG_TRUSTONIC_TEE_SUPPORT)) && \
 	defined(CONFIG_MTK_SEC_VIDEO_PATH_SUPPORT)
 	misc_deregister(&disp_misc_dev);
 #endif
-	return 0;
 }
 
 static void disp_shutdown(struct platform_device *pdev)
 {
 	/* Nothing yet */
-}
-
-/* PM suspend */
-static int disp_suspend(struct platform_device *pdev, pm_message_t mesg)
-{
-	return 0;
-}
-
-/* PM resume */
-static int disp_resume(struct platform_device *pdev)
-{
-	return 0;
 }
 
 static const struct of_device_id dispsys_of_ids[] = {
@@ -601,8 +588,6 @@ static struct platform_driver dispsys_of_driver = {
 	.probe = disp_probe,
 	.remove = disp_remove,
 	.shutdown = disp_shutdown,
-	.suspend = disp_suspend,
-	.resume = disp_resume,
 };
 
 static int __init disp_init(void)

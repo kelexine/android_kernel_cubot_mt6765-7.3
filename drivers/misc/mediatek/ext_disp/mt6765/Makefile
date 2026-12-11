@@ -43,8 +43,9 @@ ccflags-y += -I$(src) \
              -I$(srctree)/drivers/misc/mediatek/cmdq/v3/ \
              -I$(srctree)/drivers/misc/mediatek/hdmi/inc/ \
              -I$(srctree)/drivers/misc/mediatek/smi \
-             -I$(srctree)/drivers/staging/android/ion \
-             -I$(srctree)/drivers/staging/android/ion/mtk \
+             -I$(srctree)/drivers/misc/mediatek/ext_disp/include \
+             -I$(srctree)/drivers/misc/mediatek/ion-compat/include \
+             -I$(srctree)/drivers/misc/mediatek/ion-compat/include/mtk \
              -I$(srctree)/drivers/misc/mediatek/lcm/inc
 
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/cmdq/v3/$(CMDQ_PLATFORM)/

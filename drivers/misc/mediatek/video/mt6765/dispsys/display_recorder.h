@@ -233,7 +233,7 @@ unsigned long disp_get_tracing_mark(void);
 
 #define __DISP_SYSTRACE_BEGIN(pid, fmt, args...) do {\
 	preempt_disable();\
-	event_trace_printk(disp_get_tracing_mark(), "B|%d|"fmt, pid, ##args);\
+	trace_printk("B|%d|"fmt, pid, ##args);\
 	preempt_enable();\
 } while (0)
 
@@ -242,13 +242,13 @@ unsigned long disp_get_tracing_mark(void);
 
 #define DISP_SYSTRACE_END() do {\
 	preempt_disable();\
-	event_trace_printk(disp_get_tracing_mark(), "E\n");\
+	trace_printk("E\n");\
 	preempt_enable();\
 } while (0)
 
 #define _DISP_TRACE_CNT(tgid, cnt, fmt, args...) do {\
 	preempt_disable();\
-	event_trace_printk(disp_get_tracing_mark(), "C|%d|"fmt"|%d\n",\
+	trace_printk("C|%d|"fmt"|%d\n",\
 			   in_interrupt() ? 0 : tgid, ##args, cnt);\
 	preempt_enable();\
 } while (0)

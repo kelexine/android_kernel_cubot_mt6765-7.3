@@ -71,11 +71,8 @@ ccflags-y += -I$(src) \
              -I$(srctree)/include/linux/soc/mediatek
 
 ifeq ($(CONFIG_MTK_ION), y)
-subdir-ccflags-y += -I$(srctree)/drivers/staging/android/mtk_ion \
-                    -I$(srctree)/drivers/staging/android/mtk_ion/mtk
-else
-subdir-ccflags-y += -I$(srctree)/drivers/staging/android/aosp_ion \
-                    -I$(srctree)/drivers/staging/android/aosp_ion/mtk
+subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/ion-compat/include \
+                    -I$(srctree)/drivers/misc/mediatek/ion-compat/include/mtk
 endif
 
 ifeq ($(CONFIG_MTK_PLATFORM), "mt6761")

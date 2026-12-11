@@ -4,6 +4,7 @@
  */
 
 #include <linux/delay.h>
+#include <linux/sched/clock.h>
 #include <linux/sched.h>
 #include <uapi/linux/sched/types.h>
 #include <linux/semaphore.h>
@@ -222,7 +223,7 @@ unsigned int rlta_enable = 1;
 struct wakeup_source *pri_wk_lock;
 
 /* Notice: should hold path lock before call this function */
-void lock_primary_wake_lock(bool lock)
+static void lock_primary_wake_lock(bool lock)
 {
 	static bool is_locked;
 
@@ -362,7 +363,7 @@ int primary_display_is_decouple_mode(void)
 	return 0;
 }
 
-int _is_mirror_mode(enum DISP_MODE mode)
+static int _is_mirror_mode(enum DISP_MODE mode)
 {
 	if (mode == DISP_SESSION_DIRECT_LINK_MIRROR_MODE ||
 	    mode == DISP_SESSION_DECOUPLE_MIRROR_MODE)
@@ -457,7 +458,7 @@ static enum DISP_POWER_STATE primary_set_state(enum DISP_POWER_STATE new_state)
 }
 
 /* AOD power mode API */
-enum mtkfb_power_mode primary_display_set_power_mode_nolock(
+static enum mtkfb_power_mode primary_display_set_power_mode_nolock(
 	enum mtkfb_power_mode new_mode)
 {
 	enum mtkfb_power_mode prev_mode;
@@ -480,7 +481,7 @@ enum mtkfb_power_mode primary_display_set_power_mode(
 	return prev_mode;
 }
 
-enum mtkfb_power_mode primary_display_get_power_mode_nolock(void)
+static enum mtkfb_power_mode primary_display_get_power_mode_nolock(void)
 {
 	return pgc->pm;
 }
@@ -506,7 +507,7 @@ bool primary_is_aod_supported(void)
 }
 
 /* LCM power state API */
-enum lcm_power_state primary_display_set_lcm_power_state_nolock(
+static enum lcm_power_state primary_display_set_lcm_power_state_nolock(
 	enum lcm_power_state new_state)
 {
 	enum lcm_power_state prev_state;
@@ -529,7 +530,7 @@ enum lcm_power_state primary_display_set_power_state(
 	return prev_state;
 }
 
-enum lcm_power_state primary_display_get_lcm_power_state_nolock(void)
+static enum lcm_power_state primary_display_get_lcm_power_state_nolock(void)
 {
 	return pgc->lcm_ps;
 }
@@ -1193,7 +1194,7 @@ int _should_wait_path_idle(void)
 	}
 }
 
-int _should_update_lcm(void)
+static int _should_update_lcm(void)
 {
 	/* trigger operation:  VDO+CMDQ  CMD+CMDQ VDO+CPU  CMD+CPU
 	 * 2.lcm update:          N         Y       N        Y
@@ -1348,10 +1349,10 @@ int _should_config_ovl_input(void)
 
 static long get_current_time_us(void)
 {
-	struct timeval t;
+	struct timespec64 t;
 
-	do_gettimeofday(&t);
-	return (t.tv_sec & 0xFFF) * 1000000 + t.tv_usec;
+	ktime_get_real_ts64(&t);
+	return (t.tv_sec & 0xFFF) * 1000000 + t.tv_nsec / 1000;
 }
 
 static enum hrtimer_restart _DISP_CmdModeTimer_handler(struct hrtimer *timer)
@@ -1368,7 +1369,7 @@ static enum hrtimer_restart _DISP_CmdModeTimer_handler(struct hrtimer *timer)
 	return HRTIMER_RESTART;
 }
 
-int _init_vsync_fake_monitor(int fps)
+static int _init_vsync_fake_monitor(int fps)
 {
 	if (is_fake_timer_inited)
 		return 0;
@@ -1378,9 +1379,8 @@ int _init_vsync_fake_monitor(int fps)
 	if (fps == 0)
 		fps = 6000;
 
-	hrtimer_init(&cmd_mode_update_timer, CLOCK_MONOTONIC,
-		HRTIMER_MODE_REL);
-	cmd_mode_update_timer.function = _DISP_CmdModeTimer_handler;
+	hrtimer_setup(&cmd_mode_update_timer, _DISP_CmdModeTimer_handler,
+		      CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	hrtimer_start(&cmd_mode_update_timer, ns_to_ktime(16666666),
 		HRTIMER_MODE_REL);
 
@@ -1631,13 +1631,13 @@ static void _cmdq_build_trigger_loop(void)
 	DISPINFO("primary display BUILD cmdq trigger loop finished\n");
 }
 
-void disp_spm_enter_cg_mode(void)
+static __maybe_unused void disp_spm_enter_cg_mode(void)
 {
 	mmprofile_log_ex(ddp_mmp_get_events()->cg_mode,
 		MMPROFILE_FLAG_PULSE, 0, 0);
 }
 
-void disp_spm_enter_power_down_mode(void)
+static __maybe_unused void disp_spm_enter_power_down_mode(void)
 {
 	mmprofile_log_ex(ddp_mmp_get_events()->power_down_mode,
 		MMPROFILE_FLAG_PULSE, 0, 0);
@@ -1752,7 +1752,7 @@ static void _cmdq_flush_config_handle_mira(void *handle, int blocking)
 	dprec_logger_done(DPREC_LOGGER_PRIMARY_CMDQ_FLUSH, 0, 0);
 }
 
-void _cmdq_insert_wait_primary_path_frame_done(void *handle)
+static __maybe_unused void _cmdq_insert_wait_primary_path_frame_done(void *handle)
 {
 	if (primary_display_is_video_mode())
 		cmdqRecWaitNoClear(handle, CMDQ_EVENT_MUTEX0_STREAM_EOF);
@@ -1933,7 +1933,7 @@ out:
 }
 
 
-void disp_enable_emi_force_on(unsigned int enable, void *cmdq_handle)
+static __maybe_unused void disp_enable_emi_force_on(unsigned int enable, void *cmdq_handle)
 {
 }
 
@@ -2858,7 +2858,7 @@ static int _convert_disp_input_to_ovl(struct OVL_CONFIG_STRUCT *dst,
 	return ret;
 }
 
-int _trigger_display_interface(int blocking, void *callback,
+static int _trigger_display_interface(int blocking, void *callback,
 	unsigned int userdata)
 {
 	int ret;
@@ -2925,7 +2925,7 @@ int _trigger_display_interface(int blocking, void *callback,
 	return 0;
 }
 
-int _trigger_ovl_to_memory(disp_path_handle disp_handle,
+static int _trigger_ovl_to_memory(disp_path_handle disp_handle,
 	struct cmdqRecStruct *cmdq_handle,
 	CmdqAsyncFlushCB callback, unsigned int data)
 {
@@ -3116,18 +3116,17 @@ static int _disp_primary_path_check_trigger_od(void *data)
 	return 0;
 }
 
-unsigned int cmdqDdpClockOn(uint64_t engineFlag)
+static int cmdqDdpClockOn(uint64_t engineFlag)
 {
 	return 0;
 }
 
-unsigned int cmdqDdpClockOff(uint64_t engineFlag)
+static int cmdqDdpClockOff(uint64_t engineFlag)
 {
 	return 0;
 }
 
-unsigned int cmdqDdpDumpInfo(uint64_t engineFlag, char *pOutBuf,
-	unsigned int bufSize)
+static int cmdqDdpDumpInfo(uint64_t engineFlag, int level)
 {
 	DISPERR("cmdq timeout:%llu\n", engineFlag);
 	primary_display_diagnose();
@@ -3140,13 +3139,13 @@ unsigned int cmdqDdpDumpInfo(uint64_t engineFlag, char *pOutBuf,
 	return 0;
 }
 
-unsigned int cmdqDdpResetEng(uint64_t engineFlag)
+static int cmdqDdpResetEng(uint64_t engineFlag)
 {
 	return 0;
 }
 
 
-int primary_display_change_lcm_resolution(unsigned int width,
+static __maybe_unused int primary_display_change_lcm_resolution(unsigned int width,
 	unsigned int height)
 {
 	if (!pgc->plcm)
@@ -3370,7 +3369,7 @@ static int _ovl_fence_release_callback(unsigned long userdata)
 	unsigned int out_fps = 60;
 	int stable = 0;
 #endif
-	unsigned int hrt_idx;
+	unsigned int hrt_idx = 0;
 #ifdef CONFIG_MTK_HIGH_FRAME_RATE
 	/*DynFPS*/
 	unsigned int config_id = 0;
@@ -3888,10 +3887,10 @@ int primary_display_init(char *lcm_name, unsigned int lcm_fps,
 	/* Part2: CMDQ */
 	if (use_cmdq) {
 		ret = cmdqCoreRegisterCB(CMDQ_GROUP_DISP,
-			(CmdqClockOnCB)cmdqDdpClockOn,
-			(CmdqDumpInfoCB)cmdqDdpDumpInfo,
-			(CmdqResetEngCB)cmdqDdpResetEng,
-			(CmdqClockOffCB)cmdqDdpClockOff);
+			cmdqDdpClockOn,
+			cmdqDdpDumpInfo,
+			cmdqDdpResetEng,
+			cmdqDdpClockOff);
 		if (ret) {
 			DISPERR("cmdqCoreRegisterCB failed, ret=%d\n", ret);
 			ret = DISP_STATUS_ERROR;
@@ -4447,7 +4446,7 @@ int primary_display_get_lcm_max_refresh_rate(void)
 	return 60;
 }
 
-int primary_display_deinit(void)
+static __maybe_unused int primary_display_deinit(void)
 {
 	_primary_path_lock(__func__);
 
@@ -4465,7 +4464,7 @@ int primary_display_deinit(void)
 }
 
 /* register rdma done event */
-int primary_display_wait_for_idle(void)
+static __maybe_unused int primary_display_wait_for_idle(void)
 {
 	enum DISP_STATUS ret = DISP_STATUS_OK;
 
@@ -4477,12 +4476,12 @@ int primary_display_wait_for_idle(void)
 	return ret;
 }
 
-int primary_display_wait_for_dump(void)
+static __maybe_unused int primary_display_wait_for_dump(void)
 {
 	return 0;
 }
 
-int primary_display_release_fence_fake(void)
+static __maybe_unused int primary_display_release_fence_fake(void)
 {
 	unsigned int layer_en = 0;
 	unsigned int addr = 0;
@@ -4602,7 +4601,7 @@ unsigned int primary_display_get_ticket(void)
 	return dprec_get_vsync_count();
 }
 
-int primary_suspend_release_fence(void)
+static __maybe_unused int primary_suspend_release_fence(void)
 {
 	unsigned int session =
 		(unsigned int)((DISP_SESSION_PRIMARY) << 16 | (0));
@@ -4617,7 +4616,7 @@ int primary_suspend_release_fence(void)
 }
 
 /* Need full roi when suspend */
-int suspend_to_full_roi(void)
+static __maybe_unused int suspend_to_full_roi(void)
 {
 	int ret = 0;
 	struct cmdqRecStruct *handle = NULL;
@@ -5299,7 +5298,7 @@ done:
 	return ret;
 }
 
-int primary_display_aod_backlight(int level)
+static __maybe_unused int primary_display_aod_backlight(int level)
 {
 	int ret;
 
@@ -6103,7 +6102,7 @@ static int primary_display_get_round_corner_mva(
 	return 0;
 }
 
-void add_round_corner_layers(
+static __maybe_unused void add_round_corner_layers(
 	struct disp_ddp_path_config *cfg, unsigned int w, unsigned int h,
 	unsigned int h_bot, unsigned int pitch,
 	unsigned long mva_top, unsigned long mva_bot,
@@ -8113,7 +8112,7 @@ int primary_display_vsync_switch(int method)
 
 
 
-int _set_backlight_by_cmdq(unsigned int level)
+static __maybe_unused int _set_backlight_by_cmdq(unsigned int level)
 {
 	int ret = 0;
 	struct cmdqRecStruct *cmdq_handle_backlight = NULL;
@@ -8163,7 +8162,7 @@ int _set_backlight_by_cmdq(unsigned int level)
 	return ret;
 }
 
-int _set_backlight_by_cpu(unsigned int level)
+static __maybe_unused int _set_backlight_by_cpu(unsigned int level)
 {
 	int ret = 0;
 
@@ -8228,7 +8227,7 @@ int _set_backlight_by_cpu(unsigned int level)
 	return ret;
 }
 
-int primary_display_set_lcm_hbm(bool en)
+static __maybe_unused int primary_display_set_lcm_hbm(bool en)
 {
 	return -1;
 }
@@ -8331,7 +8330,7 @@ int primary_display_setbacklight(unsigned int level)
 	return ret;
 }
 
-int _set_lcm_cmd_by_cmdq(unsigned int *lcm_cmd, unsigned int *lcm_count,
+static __maybe_unused int _set_lcm_cmd_by_cmdq(unsigned int *lcm_cmd, unsigned int *lcm_count,
 	unsigned int *lcm_value)
 {
 	int ret = 0;
@@ -8581,7 +8580,7 @@ struct LCM_DRIVER *DISP_GetLcmDrv(void)
 	return NULL;
 }
 
-static int _screen_cap_by_cmdq(unsigned int mva, enum UNIFIED_COLOR_FMT ufmt,
+static __maybe_unused int _screen_cap_by_cmdq(unsigned int mva, enum UNIFIED_COLOR_FMT ufmt,
 			       enum DISP_MODULE_ENUM after_eng)
 {
 	int ret = 0;
@@ -8671,7 +8670,7 @@ out:
 	return 0;
 }
 
-static int _screen_cap_by_cpu(unsigned int mva, enum UNIFIED_COLOR_FMT ufmt,
+static __maybe_unused int _screen_cap_by_cpu(unsigned int mva, enum UNIFIED_COLOR_FMT ufmt,
 	enum DISP_MODULE_ENUM after_eng)
 {
 	int ret = 0;
@@ -9505,7 +9504,7 @@ struct OPT_BACKUP tui_opt_backup[4] = {
 	{DISP_OPT_BYPASS_OVL, 0}
 };
 
-void stop_smart_ovl_nolock(void)
+static __maybe_unused void stop_smart_ovl_nolock(void)
 {
 	int i;
 
@@ -9523,7 +9522,7 @@ void stop_smart_ovl_nolock(void)
 	/* primary_display_esd_check_enable(0);*/
 }
 
-void restart_smart_ovl_nolock(void)
+static __maybe_unused void restart_smart_ovl_nolock(void)
 {
 	int i;
 

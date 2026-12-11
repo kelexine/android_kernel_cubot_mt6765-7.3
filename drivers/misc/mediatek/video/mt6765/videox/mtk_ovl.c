@@ -95,7 +95,7 @@ static struct ovl2mem_path_context *_get_context_l(void)
 	return &g_context;
 }
 
-enum CMDQ_SWITCH ovl2mem_cmdq_enabled(void)
+static enum CMDQ_SWITCH ovl2mem_cmdq_enabled(void)
 {
 	return ovl2mem_use_cmdq;
 }
@@ -244,7 +244,7 @@ static int _convert_disp_input_to_ovl(struct OVL_CONFIG_STRUCT *dst,
 	return ret;
 }
 
-static int ovl2mem_callback(unsigned int userdata)
+static int ovl2mem_callback(unsigned long userdata)
 {
 	int fence_idx = 0;
 	int layid = 0;
@@ -254,7 +254,7 @@ static int ovl2mem_callback(unsigned int userdata)
 
 	_ovl2mem_path_lock(__func__);
 
-	DISPINFO("ovl2mem_callback(%x), current tick=%d, release tick: %d\n",
+	DISPINFO("ovl2mem_callback(%x), current tick=%d, release tick: %lu\n",
 		pgcl->session, get_ovl2mem_ticket(), userdata);
 	for (layid = 0; layid < (MEMORY_SESSION_INPUT_LAYER_COUNT); layid++) {
 		cmdqBackupReadSlot(pgcl->ovl2mem_cur_config_fence,
@@ -494,7 +494,7 @@ int ovl2mem_trigger(int blocking, void *callback, unsigned int userdata)
 	/* /cmdqRecDumpCommand(pgcl->cmdq_handle_config); */
 
 	cmdqRecFlushAsyncCallback(pgcl->cmdq_handle_config,
-		(CmdqAsyncFlushCB)ovl2mem_callback,
+		ovl2mem_callback,
 		atomic_read(&g_trigger_ticket));
 
 	cmdqRecReset(pgcl->cmdq_handle_config);

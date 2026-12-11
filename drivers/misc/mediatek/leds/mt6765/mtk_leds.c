@@ -6,6 +6,7 @@
 
 
 #include <linux/module.h>
+#include <linux/sched/clock.h>
 #include <linux/platform_device.h>
 #include <linux/delay.h>
 #include <linux/string.h>
@@ -51,7 +52,7 @@ static unsigned int backlight_PWM_div_hal = CLK_DIV1;
 #define pr_fmt(fmt) KBUILD_MODNAME " %s(%d) :" fmt, __func__, __LINE__
 
 static DEFINE_MUTEX(leds_mutex);
-static DEFINE_MUTEX(leds_pmic_mutex);
+static __maybe_unused DEFINE_MUTEX(leds_pmic_mutex);
 
 /****************************************************************************
  * variables
@@ -169,7 +170,7 @@ void mt_set_bl_frequency(unsigned int freq)
 	bl_frequency_hal = freq;
 }
 
-struct cust_mt65xx_led *get_cust_led_dtsi(void)
+static struct cust_mt65xx_led *get_cust_led_dtsi(void)
 {
 	struct device_node *led_node = NULL;
 	bool isSupportDTS = false;

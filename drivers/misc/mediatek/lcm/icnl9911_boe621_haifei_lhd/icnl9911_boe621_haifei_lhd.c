@@ -12,6 +12,7 @@
 #define LOG_TAG "LCM"
 
 #include <linux/string.h>
+#include <linux/hex.h>
 #include <linux/kernel.h>
 #include <linux/init.h>
 #include <linux/regulator/consumer.h>

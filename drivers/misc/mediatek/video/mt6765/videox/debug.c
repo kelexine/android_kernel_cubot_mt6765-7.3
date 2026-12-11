@@ -269,7 +269,7 @@ int disp_layer_info_statistic(struct disp_ddp_path_config *last_config,
 	return 0;
 }
 
-void disp_layer_info_statistic_reset(void)
+static void disp_layer_info_statistic_reset(void)
 {
 	memset(&layer_stat, 0, sizeof(layer_stat));
 }
@@ -302,10 +302,9 @@ static int draw_buffer(char *va, int w, int h,
 	return 0;
 }
 
-void save_bmp(const char *file_name, void *buf, int w, int h)
+static void save_bmp(const char *file_name, void *buf, int w, int h)
 {
 	struct file *bmp;
-	mm_segment_t fs;
 	loff_t pos = 0;
 	int size = w * h * 3;
 	struct BMP_FILE_HEADER bfh;
@@ -334,43 +333,24 @@ void save_bmp(const char *file_name, void *buf, int w, int h)
 		DISPERR("open output bmp file failed!\n");
 		return;
 	}
-	fs = get_fs();
-	set_fs(KERNEL_DS);
-	vfs_write(bmp, (const char *)&bfh.bfType,
-		sizeof(bfh.bfType), &pos);
-	vfs_write(bmp, (const char *)&bfh.bfSize,
-		sizeof(bfh.bfSize), &pos);
-	vfs_write(bmp, (const char *)&bfh.bfReserved1,
-		sizeof(bfh.bfReserved1), &pos);
-	vfs_write(bmp, (const char *)&bfh.bfReserved2,
-		sizeof(bfh.bfReserved2), &pos);
-	vfs_write(bmp, (const char *)&bfh.bfOffBits,
-		sizeof(bfh.bfOffBits), &pos);
-	vfs_write(bmp, (const char *)&bih.biSize,
-		sizeof(bih.biSize), &pos);
-	vfs_write(bmp, (const char *)&bih.biWidth,
-		sizeof(bih.biWidth), &pos);
-	vfs_write(bmp, (const char *)&bih.biHeight,
-		sizeof(bih.biHeight), &pos);
-	vfs_write(bmp, (const char *)&bih.biPlanes,
-		sizeof(bih.biPlanes), &pos);
-	vfs_write(bmp, (const char *)&bih.biBitCount,
-		sizeof(bih.biBitCount), &pos);
-	vfs_write(bmp, (const char *)&bih.biCompression,
-		sizeof(bih.biCompression), &pos);
-	vfs_write(bmp, (const char *)&bih.biSizeImage,
-		sizeof(bih.biSizeImage), &pos);
-	vfs_write(bmp, (const char *)&bih.biXPelsPerMeter,
-		sizeof(bih.biXPelsPerMeter), &pos);
-	vfs_write(bmp, (const char *)&bih.biYPelsPerMeter,
-		sizeof(bih.biYPelsPerMeter), &pos);
-	vfs_write(bmp, (const char *)&bih.biClrUsed,
-		sizeof(bih.biClrUsed), &pos);
-	vfs_write(bmp, (const char *)&bih.biClrImportant,
-		sizeof(bih.biClrImportant), &pos);
-	vfs_write(bmp, (const char *)buf, size, &pos);
+	kernel_write(bmp, &bfh.bfType, sizeof(bfh.bfType), &pos);
+	kernel_write(bmp, &bfh.bfSize, sizeof(bfh.bfSize), &pos);
+	kernel_write(bmp, &bfh.bfReserved1, sizeof(bfh.bfReserved1), &pos);
+	kernel_write(bmp, &bfh.bfReserved2, sizeof(bfh.bfReserved2), &pos);
+	kernel_write(bmp, &bfh.bfOffBits, sizeof(bfh.bfOffBits), &pos);
+	kernel_write(bmp, &bih.biSize, sizeof(bih.biSize), &pos);
+	kernel_write(bmp, &bih.biWidth, sizeof(bih.biWidth), &pos);
+	kernel_write(bmp, &bih.biHeight, sizeof(bih.biHeight), &pos);
+	kernel_write(bmp, &bih.biPlanes, sizeof(bih.biPlanes), &pos);
+	kernel_write(bmp, &bih.biBitCount, sizeof(bih.biBitCount), &pos);
+	kernel_write(bmp, &bih.biCompression, sizeof(bih.biCompression), &pos);
+	kernel_write(bmp, &bih.biSizeImage, sizeof(bih.biSizeImage), &pos);
+	kernel_write(bmp, &bih.biXPelsPerMeter, sizeof(bih.biXPelsPerMeter), &pos);
+	kernel_write(bmp, &bih.biYPelsPerMeter, sizeof(bih.biYPelsPerMeter), &pos);
+	kernel_write(bmp, &bih.biClrUsed, sizeof(bih.biClrUsed), &pos);
+	kernel_write(bmp, &bih.biClrImportant, sizeof(bih.biClrImportant), &pos);
+	kernel_write(bmp, buf, size, &pos);
 	filp_close(bmp, NULL);
-	set_fs(fs);
 }
 
 static void bmp_adjust(void *buf, int size, int w, int h)
@@ -472,7 +452,7 @@ static int alloc_buffer_from_dma(size_t size, struct test_buf_info *buf_info)
 
 	size_align = round_up(size, PAGE_SIZE);
 
-	arch_setup_dma_ops(disp_get_device(), 0, 0, NULL, false);
+	dma_coerce_mask_and_coherent(disp_get_device(), DMA_BIT_MASK(32));
 
 	buf_info->buf_va = dma_alloc_coherent(disp_get_device(),
 		size, &buf_info->buf_pa, GFP_KERNEL);
@@ -861,8 +841,7 @@ static void do_set_emi_bound_tb_opt(const char *opt)
 	if (!fmt)
 		return;
 
-	strncpy(fmt, "set_emi_bound_tb:%d", size);
-	fmt[size - 1] = '\0';
+	strscpy(fmt, "set_emi_bound_tb:%d", size);
 
 	for (i = 0; i < ARRAY_SIZE(val); i++) {
 		/* make fmt like: "set_dsi_cmd:%d,%d,%d\n" */
@@ -1579,7 +1558,7 @@ static int debug_open(struct inode *inode, struct file *file)
 	return 0;
 }
 
-int debug_get_info(unsigned char *stringbuf, int buf_len)
+static int debug_get_info(unsigned char *stringbuf, int buf_len)
 {
 	int n = 0;
 
@@ -1619,7 +1598,7 @@ int debug_get_info(unsigned char *stringbuf, int buf_len)
 	return n;
 }
 
-void debug_info_dump_to_printk(char *buf, int buf_len)
+static __maybe_unused void debug_info_dump_to_printk(char *buf, int buf_len)
 {
 	int i = 0;
 	int n = buf_len;
@@ -1755,6 +1734,48 @@ static int idlevfp_get(void *data, u64 *val)
 
 DEFINE_SIMPLE_ATTRIBUTE(idlevfp_fops, idlevfp_get, idlevfp_set, "%llu\n");
 
+static const struct proc_ops debug_proc_ops = {
+	.proc_read = debug_read,
+	.proc_write = debug_write,
+	.proc_open = debug_open,
+};
+
+static const struct proc_ops kickidle_proc_ops = {
+	.proc_read = kick_read,
+};
+
+static const struct proc_ops partial_proc_ops = {
+	.proc_read = partial_read,
+};
+
+static int idletime_proc_open(struct inode *inode, struct file *file)
+{
+	return simple_attr_open(inode, file, idletime_get, idletime_set,
+				"%llu\n");
+}
+
+static const struct proc_ops idletime_proc_ops = {
+	.proc_open = idletime_proc_open,
+	.proc_release = simple_attr_release,
+	.proc_read = simple_attr_read,
+	.proc_write = simple_attr_write,
+	.proc_lseek = generic_file_llseek,
+};
+
+static int idlevfp_proc_open(struct inode *inode, struct file *file)
+{
+	return simple_attr_open(inode, file, idlevfp_get, idlevfp_set,
+				"%llu\n");
+}
+
+static const struct proc_ops idlevfp_proc_ops = {
+	.proc_open = idlevfp_proc_open,
+	.proc_release = simple_attr_release,
+	.proc_read = simple_attr_read,
+	.proc_write = simple_attr_write,
+	.proc_lseek = generic_file_llseek,
+};
+
 void DBG_Init(void)
 {
 #if IS_ENABLED(CONFIG_DEBUG_FS)
@@ -1780,7 +1801,7 @@ void DBG_Init(void)
 #if IS_ENABLED(CONFIG_PROC_FS)
 	mtkfb_procfs = proc_create("mtkfb", S_IFREG | 0444,
 				NULL,
-				&debug_fops);
+				&debug_proc_ops);
 	if (!mtkfb_procfs) {
 		pr_info("[%s %d]failed to create mtkfb in /proc/disp_ddp\n",
 			__func__, __LINE__);
@@ -1795,28 +1816,28 @@ void DBG_Init(void)
 	}
 
 	if (!proc_create("kickdump", S_IFREG | 0444,
-		disp_lowpower_proc, &kickidle_fops)) {
+		disp_lowpower_proc, &kickidle_proc_ops)) {
 		pr_info("[%s %d]failed to create kickdump in /proc/displowpower\n",
 			__func__, __LINE__);
 		goto out;
 	}
 
 	if (!proc_create("partial", S_IFREG | 0444,
-		disp_lowpower_proc, &partial_fops)) {
+		disp_lowpower_proc, &partial_proc_ops)) {
 		pr_info("[%s %d]failed to create partial in /proc/displowpower\n",
 			__func__, __LINE__);
 		goto out;
 	}
 
 	if (!proc_create("idletime", S_IFREG | 0444,
-		disp_lowpower_proc, &idletime_fops)) {
+		disp_lowpower_proc, &idletime_proc_ops)) {
 		pr_info("[%s %d]failed to create idletime in /proc/displowpower\n",
 			__func__, __LINE__);
 		goto out;
 	}
 
 	if (!proc_create("idlevfp", S_IFREG | 0444,
-		disp_lowpower_proc, &idlevfp_fops)) {
+		disp_lowpower_proc, &idlevfp_proc_ops)) {
 		pr_info("[%s %d]failed to create idlevfp in /proc/displowpower\n",
 			__func__, __LINE__);
 		goto out;

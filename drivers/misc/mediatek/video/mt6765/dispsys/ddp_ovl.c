@@ -97,7 +97,7 @@ static inline unsigned long ovl_layer_num(enum DISP_MODULE_ENUM module)
 	}
 }
 
-enum CMDQ_EVENT_ENUM ovl_to_cmdq_event_nonsec_end(enum DISP_MODULE_ENUM module)
+static enum CMDQ_EVENT_ENUM ovl_to_cmdq_event_nonsec_end(enum DISP_MODULE_ENUM module)
 {
 	switch (module) {
 	case DISP_MODULE_OVL0:
@@ -197,7 +197,7 @@ int ovl_stop(enum DISP_MODULE_ENUM module, void *handle)
 	return 0;
 }
 
-int ovl_is_idle(enum DISP_MODULE_ENUM module)
+static __maybe_unused int ovl_is_idle(enum DISP_MODULE_ENUM module)
 {
 	unsigned long ovl_base = ovl_base_addr(module);
 	unsigned int ovl_flow_ctrl_dbg;
@@ -404,7 +404,7 @@ static void _rpo_disable_dim_L0(enum DISP_MODULE_ENUM module,
 	*en_layers &= ~(c->layer_en << c->phy_layer);
 }
 
-int disable_ovl_layers(enum DISP_MODULE_ENUM module, void *handle)
+static int disable_ovl_layers(enum DISP_MODULE_ENUM module, void *handle)
 {
 	unsigned int ovl_idx = ovl_to_index(module);
 
@@ -721,7 +721,7 @@ static int ovl_layer_config(enum DISP_MODULE_ENUM module, unsigned int layer,
 	return 0;
 }
 
-int ovl_clock_on(enum DISP_MODULE_ENUM module, void *handle)
+static int ovl_clock_on(enum DISP_MODULE_ENUM module, void *handle)
 {
 	DDPDBG("%s clock_on\n", ddp_get_module_name(module));
 #ifdef ENABLE_CLK_MGR
@@ -730,7 +730,7 @@ int ovl_clock_on(enum DISP_MODULE_ENUM module, void *handle)
 	return 0;
 }
 
-int ovl_clock_off(enum DISP_MODULE_ENUM module, void *handle)
+static int ovl_clock_off(enum DISP_MODULE_ENUM module, void *handle)
 {
 	DDPDBG("%s clock_off\n", ddp_get_module_name(module));
 #ifdef ENABLE_CLK_MGR
@@ -744,7 +744,7 @@ int ovl_init(enum DISP_MODULE_ENUM module, void *handle)
 	return ovl_clock_on(module, handle);
 }
 
-int ovl_deinit(enum DISP_MODULE_ENUM module, void *handle)
+static int ovl_deinit(enum DISP_MODULE_ENUM module, void *handle)
 {
 	return ovl_clock_off(module, handle);
 }
@@ -773,7 +773,7 @@ static int _ovl_UFOd_in(enum DISP_MODULE_ENUM module, int connect, void *handle)
 	return 0;
 }
 
-int ovl_connect(enum DISP_MODULE_ENUM module, enum DISP_MODULE_ENUM prev,
+static int ovl_connect(enum DISP_MODULE_ENUM module, enum DISP_MODULE_ENUM prev,
 		enum DISP_MODULE_ENUM next, int connect, void *handle)
 {
 	unsigned long ovl_base = ovl_base_addr(module);
@@ -963,7 +963,7 @@ static inline int ovl_switch_to_sec(enum DISP_MODULE_ENUM module, void *handle)
 	return 0;
 }
 
-int ovl_switch_to_nonsec(enum DISP_MODULE_ENUM module, void *handle)
+static int ovl_switch_to_nonsec(enum DISP_MODULE_ENUM module, void *handle)
 {
 	unsigned int ovl_idx = ovl_to_index(module);
 	enum CMDQ_ENG_ENUM cmdq_engine;
@@ -1778,7 +1778,7 @@ static int ovl_config_l(enum DISP_MODULE_ENUM module,
 	return 0;
 }
 
-int ovl_build_cmdq(enum DISP_MODULE_ENUM module, void *cmdq_trigger_handle,
+static __maybe_unused int ovl_build_cmdq(enum DISP_MODULE_ENUM module, void *cmdq_trigger_handle,
 	enum CMDQ_STATE state)
 {
 	int ret = 0;
@@ -2476,7 +2476,7 @@ void ovl_dump_analysis(enum DISP_MODULE_ENUM module)
 	ovl_printf_status(DISP_REG_GET(DISP_REG_OVL_FLOW_CTRL_DBG + offset));
 }
 
-int ovl_dump(enum DISP_MODULE_ENUM module, int level)
+static int ovl_dump(enum DISP_MODULE_ENUM module, int level)
 {
 	ovl_dump_analysis(module);
 	ovl_dump_reg(module);
@@ -2674,7 +2674,7 @@ static int ovl_golden_setting(enum DISP_MODULE_ENUM module,
 	return 0;
 }
 
-int ovl_partial_update(enum DISP_MODULE_ENUM module, unsigned int bg_w,
+static int ovl_partial_update(enum DISP_MODULE_ENUM module, unsigned int bg_w,
 		       unsigned int bg_h, void *handle)
 {
 	unsigned long ovl_base = ovl_base_addr(module);
@@ -2693,7 +2693,7 @@ int ovl_partial_update(enum DISP_MODULE_ENUM module, unsigned int bg_w,
 	return 0;
 }
 
-int ovl_addr_mva_replacement(enum DISP_MODULE_ENUM module,
+static int ovl_addr_mva_replacement(enum DISP_MODULE_ENUM module,
 	struct ddp_fb_info *p_fb_info, void *handle)
 {
 	unsigned long offset = ovl_base_addr(module);

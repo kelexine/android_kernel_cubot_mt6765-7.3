@@ -36,7 +36,12 @@ struct module_to_m4u_port_t {
 
 int module_to_m4u_port(enum DISP_MODULE_ENUM module);
 enum DISP_MODULE_ENUM m4u_port_to_module(int port);
+#ifdef CONFIG_MTK_M4U
+#include "m4u.h"
+enum m4u_callback_ret disp_m4u_callback(int port, unsigned int mva, void *data);
+#else
 int disp_m4u_callback(int port, unsigned long mva, void *data);
+#endif
 void disp_m4u_init(void);
 int config_display_m4u_port(void);
 

@@ -22,9 +22,9 @@ obj-$(CONFIG_MTK_LCM) += mt65xx_lcm_list.o        \
                          lcm_pmic.o               \
                          lcm_util.o
 
-LCM_LISTS := $(subst ",,$(CONFIG_CUSTOM_KERNEL_LCM))
-LCM_LISTS += ili9881h_hjc6217_haifei_hdplus1520
-LCM_LISTS += icnl9911_boe621_haifei_lhd
+LCM_LISTS := $(sort $(subst ",,$(CONFIG_CUSTOM_KERNEL_LCM)) \
+	ili9881h_hjc6217_haifei_hdplus1520 \
+	icnl9911_boe621_haifei_lhd)
 obj-$(CONFIG_MTK_LCM) += $(foreach LCM,$(LCM_LISTS),$(LCM)/)
 
 

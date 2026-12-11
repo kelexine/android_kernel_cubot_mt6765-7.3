@@ -286,7 +286,7 @@ static int wdma_clock_off(enum DISP_MODULE_ENUM module, void *handle)
 	return 0;
 }
 
-void wdma_dump_golden_setting(enum DISP_MODULE_ENUM module)
+static void wdma_dump_golden_setting(enum DISP_MODULE_ENUM module)
 {
 	unsigned int index = wdma_index(module);
 	unsigned int idx_offst = index * DISP_WDMA_INDEX_OFFSET;
@@ -1090,7 +1090,7 @@ static inline int wdma_switch_to_sec(enum DISP_MODULE_ENUM module,
 	return 0;
 }
 
-int wdma_switch_to_nonsec(enum DISP_MODULE_ENUM module, void *handle)
+static int wdma_switch_to_nonsec(enum DISP_MODULE_ENUM module, void *handle)
 {
 	unsigned int wdma_idx = wdma_index(module);
 
@@ -1164,7 +1164,7 @@ int wdma_switch_to_nonsec(enum DISP_MODULE_ENUM module, void *handle)
 	return 0;
 }
 
-int setup_wdma_sec(enum DISP_MODULE_ENUM module,
+static int setup_wdma_sec(enum DISP_MODULE_ENUM module,
 	struct disp_ddp_path_config *pConfig, void *handle)
 {
 	int ret;

@@ -253,6 +253,36 @@ static ssize_t fbconfig_write(struct file *file,
 }
 
 
+static int fbconfig_do_lcm_get_esd(struct ESD_PARA *esd_para)
+{
+	struct PM_TOOL_S *pm = (struct PM_TOOL_S *)pm_get_handle();
+	uint32_t dsi_id = pm->dsi_id;
+	uint8_t *buffer;
+	int ret;
+
+	if (esd_para->para_num < 0 || esd_para->para_num > 0x30) {
+		pr_debug(
+			"[LCM_GET_ESD]: wrong esd_para.para_num= %d! line:%d\n",
+			esd_para->para_num, __LINE__);
+		return -EFAULT;
+	}
+
+	buffer = kzalloc(esd_para->para_num + 6, GFP_KERNEL);
+	if (!buffer)
+		return -ENOMEM;
+
+	ret = fbconfig_get_esd_check_test(dsi_id, esd_para->addr,
+					  buffer, esd_para->para_num);
+	if (ret < 0) {
+		kfree(buffer);
+		return -EFAULT;
+	}
+	ret = copy_to_user(esd_para->esd_ret_buffer,
+			   buffer, esd_para->para_num);
+	kfree(buffer);
+	return ret;
+}
+
 static long fbconfig_ioctl(struct file *file, unsigned int cmd,
 	unsigned long arg)
 {
@@ -467,7 +497,6 @@ static long fbconfig_ioctl(struct file *file, unsigned int cmd,
 	case LCM_GET_ESD:
 	{
 		struct ESD_PARA esd_para;
-		uint8_t *buffer;
 
 		if (copy_from_user(&esd_para, (void __user *)arg,
 			sizeof(esd_para))) {
@@ -475,29 +504,7 @@ static long fbconfig_ioctl(struct file *file, unsigned int cmd,
 				 __LINE__);
 			return -EFAULT;
 		}
-
-		if (esd_para.para_num < 0 || esd_para.para_num > 0x30) {
-			pr_debug(
-				"[LCM_GET_ESD]: wrong esd_para.para_num= %d! line:%d\n",
-				esd_para.para_num, __LINE__);
-			return -EFAULT;
-		}
-
-		buffer = kzalloc(esd_para.para_num + 6, GFP_KERNEL);
-		if (!buffer)
-			return -ENOMEM;
-
-		ret =
-			fbconfig_get_esd_check_test(dsi_id, esd_para.addr,
-				buffer, esd_para.para_num);
-		if (ret < 0) {
-			kfree(buffer);
-			return -EFAULT;
-		}
-		ret = copy_to_user(esd_para.esd_ret_buffer,
-			buffer, esd_para.para_num);
-		kfree(buffer);
-		return ret;
+		return fbconfig_do_lcm_get_esd(&esd_para);
 	}
 	case TE_SET_ENABLE:
 	{
@@ -570,739 +577,79 @@ static int fbconfig_release(struct inode *inode, struct file *file)
 #define COMPAT_LCM_TEST_DSI_CLK    FBCONFIG_IOR(78, compat_uint_t)
 #define COMPAT_FB_GET_MISC    FBCONFIG_IOR(80, compat_uint_t)
 
-static int compat_get_lcm_type_fb(struct compat_lcm_type_fb __user *data32,
-	struct LCM_TYPE_FB __user *data)
-{
-	compat_int_t i;
-	int err;
-
-	err = get_user(i, &data32->clock);
-	err |= put_user(i, &data->clock);
-	err |= get_user(i, &data32->lcm_type);
-	err |= put_user(i, &data->lcm_type);
-
-	return err;
-}
-
-static int compat_put_lcm_type_fb(struct compat_lcm_type_fb __user *data32,
-	struct LCM_TYPE_FB __user *data)
-{
-	compat_int_t i;
-	int err;
-
-	err = get_user(i, &data->clock);
-	err |= put_user(i, &data32->clock);
-	err |= get_user(i, &data->lcm_type);
-	err |= put_user(i, &data32->lcm_type);
-
-	return err;
-}
-
-static int compat_get_config_record(struct compat_config_record *data32,
-	struct CONFIG_RECORD *data)
-{
-	compat_int_t i;
-	int err;
-	int n = 0;
-
-	err = get_user(i, &data32->ins_num);
-	err |= put_user(i, &data->ins_num);
-	err |= get_user(i, &data32->type);
-	err |= put_user(i, &data->type);
-
-	for (n = 0; n < MAX_INSTRUCTION; ++n) {
-		err |= get_user(i, &data32->ins_array[n]);
-		err |= put_user(i, &data->ins_array[n]);
-	}
-	return err;
-}
-
-static int compat_put_config_record(struct compat_config_record *data32,
-	struct CONFIG_RECORD *data)
-{
-	compat_int_t i;
-	int err;
-	int n = 0;
-
-	err = get_user(i, &data->ins_num);
-	err |= put_user(i, &data32->ins_num);
-	err |= get_user(i, &data->type);
-	err |= put_user(i, &data32->type);
-
-	for (n = 0; n < MAX_INSTRUCTION; ++n) {
-		err |= get_user(i, &data->ins_array[n]);
-		err |= put_user(i, &data32->ins_array[n]);
-	}
-	return err;
-}
-
-static int compat_get_dsi_ret(struct compat_dsi_ret *data32,
-	struct DSI_RET *data)
-{
-	compat_int_t i;
-	int err = 0;
-	int n = 0;
-
-	for (n = 0; n < NUM_OF_DSI; ++n) {
-		err |= get_user(i, &data32->dsi[n]);
-		err |= put_user(i, &data->dsi[n]);
-	}
-	return err;
-}
-
-static int compat_put_dsi_ret(struct compat_dsi_ret *data32,
-	struct DSI_RET *data)
-{
-	compat_int_t i;
-	int err = 0;
-	int n = 0;
-
-	for (n = 0; n < NUM_OF_DSI; ++n) {
-		err |= get_user(i, &data->dsi[n]);
-		err |= put_user(i, &data32->dsi[n]);
-	}
-	return err;
-}
-
-static int compat_get_mipi_timing(struct compat_mipi_timing *data32,
-	struct MIPI_TIMING *data)
-{
-	compat_int_t i;
-	compat_uint_t d;
-	int err;
-
-	err = get_user(i, &data32->type);
-	err |= put_user(i, &data->type);
-	err |= get_user(d, &data32->value);
-	err |= put_user(d, &data->value);
-	return err;
-}
-
-static int compat_put_mipi_timing(struct compat_mipi_timing *data32,
-	struct MIPI_TIMING *data)
-{
-	compat_int_t i;
-	compat_uint_t d;
-	int err;
-
-	err = get_user(i, &data->type);
-	err |= put_user(i, &data32->type);
-	err |= get_user(d, &data->value);
-	err |= put_user(d, &data32->value);
-	return err;
-}
-
-static int compat_get_pm_layer_en(struct compat_pm_layer_en *data32,
-	struct PM_LAYER_EN *data)
-{
-	compat_int_t i;
-	int err = 0;
-	int n = 0;
-
-	for (n = 0; n < TOTAL_OVL_LAYER_NUM; ++n) {
-		err |= get_user(i, &data32->layer_en[n]);
-		err |= put_user(i, &data->layer_en[n]);
-	}
-	return err;
-}
-
-static int compat_put_pm_layer_en(struct compat_pm_layer_en *data32,
-	struct PM_LAYER_EN *data)
-{
-	compat_int_t i;
-	int err = 0;
-	int n = 0;
-
-	for (n = 0; n < TOTAL_OVL_LAYER_NUM; ++n) {
-		err |= get_user(i, &data->layer_en[n]);
-		err |= put_user(i, &data32->layer_en[n]);
-	}
-	return err;
-}
-
-static int compat_get_pm_layer_info(struct compat_pm_layer_info *data32,
-	struct PM_LAYER_INFO *data)
-{
-	compat_int_t i;
-	compat_uint_t d;
-	int err;
-
-	err = get_user(i, &data32->index);
-	err |= put_user(i, &data->index);
-	err |= get_user(i, &data32->height);
-	err |= put_user(i, &data->height);
-	err |= get_user(i, &data32->width);
-	err |= put_user(i, &data->width);
-	err |= get_user(i, &data32->fmt);
-	err |= put_user(i, &data->fmt);
-	err |= get_user(d, &data32->layer_size);
-	err |= put_user(d, &data->layer_size);
-
-	return err;
-}
-
-static int compat_put_pm_layer_info(struct compat_pm_layer_info *data32,
-	struct PM_LAYER_INFO *data)
-{
-	compat_int_t i;
-	compat_uint_t d;
-	int err;
-
-	err = get_user(i, &data->index);
-	err |= put_user(i, &data32->index);
-	err |= get_user(i, &data->height);
-	err |= put_user(i, &data32->height);
-	err |= get_user(i, &data->width);
-	err |= put_user(i, &data32->width);
-	err |= get_user(i, &data->fmt);
-	err |= put_user(i, &data32->fmt);
-	err |= get_user(d, &data->layer_size);
-	err |= put_user(d, &data32->layer_size);
-
-	return err;
-}
-
-static int compat_get_esd_para(struct compat_esd_para *data32,
-	struct ESD_PARA *data)
-{
-	compat_int_t i;
-	compat_uint_t d;
-	int err;
-
-	err = get_user(i, &data32->addr);
-	err |= put_user(i, &data->addr);
-	err |= get_user(i, &data32->type);
-	err |= put_user(i, &data->type);
-	err |= get_user(i, &data32->para_num);
-	err |= put_user(i, &data->para_num);
-	err |= get_user(d, &data32->esd_ret_buffer);
-	err |= put_user((unsigned char *)(unsigned long)d,
-		&data->esd_ret_buffer);
-
-	return err;
-}
-
-static int compat_put_esd_para(struct compat_esd_para *data32,
-			       struct ESD_PARA *data)
-{
-	compat_int_t i;
-	compat_uint_t d;
-	int err;
-
-	err = get_user(i, &data->addr);
-	err |= put_user(i, &data32->addr);
-	err |= get_user(i, &data->type);
-	err |= put_user(i, &data32->type);
-	err |= get_user(i, &data->para_num);
-	err |= put_user(i, &data32->para_num);
-	err |= get_user(d, (compat_uint_t *)&data->esd_ret_buffer);
-	err |= put_user(d, &data32->esd_ret_buffer);
-
-	return err;
-}
-
 static long compat_fbconfig_ioctl(struct file *file, unsigned int cmd,
 	unsigned long arg)
 {
-	long ret = 0;
+	unsigned long uarg = (unsigned long)compat_ptr(arg);
 
 	if (!file->f_op || !file->f_op->unlocked_ioctl)
 		return -ENOTTY;
 
 	switch (cmd) {
-	case COMPAT_GET_DSI_ID:
-	{
-		compat_uint_t __user *data32;
-		unsigned int __user *data;
-		int err;
-		compat_uint_t d;
+	case COMPAT_GET_DSI_ID: {
+		struct PM_TOOL_S *pm = (struct PM_TOOL_S *)pm_get_handle();
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (primary_display_is_sleepd())
 			return -EFAULT;
-
-		err = get_user(d, data32);
-		err |= put_user(d, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, GET_DSI_ID,
-			(unsigned long)data);
-		err |= get_user(d, data);
-		err |= put_user(d, data32);
-		return ret ? ret : err;
+		return put_user(pm->dsi_id,
+				(compat_uint_t __user *)compat_ptr(arg));
 	}
 	case COMPAT_SET_DSI_ID:
-	{
-		compat_uint_t __user *data32;
-		unsigned int __user *data;
-		int err;
-		compat_uint_t d;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = get_user(d, data32);
-		err |= put_user(d, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, SET_DSI_ID,
-			(unsigned long)data);
-
-		err |= get_user(d, data);
-		err |= put_user(d, data32);
-		return ret ? ret : err;
-	}
+		return file->f_op->unlocked_ioctl(file, SET_DSI_ID, uarg);
 	case COMPAT_LCM_TEST_DSI_CLK:
-	{
-		struct compat_lcm_type_fb __user *data32;
-		struct LCM_TYPE_FB __user *data;
-		int err;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = compat_get_lcm_type_fb(data32, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, LCM_TEST_DSI_CLK,
-			(unsigned long)data);
-		err = compat_put_lcm_type_fb(data32, data);
-		return ret ? ret : err;
-	}
+		return file->f_op->unlocked_ioctl(file, LCM_TEST_DSI_CLK, uarg);
 	case COMPAT_LCM_GET_ID:
-	{
-		compat_uint_t __user *data32;
-		unsigned int __user *data;
-		int err;
-		compat_uint_t d;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = get_user(d, data32);
-		err |= put_user(d, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, LCM_GET_ID,
-			(unsigned long)data);
-		err |= get_user(d, data);
-		err |= put_user(d, data32);
-		return err ? err : 0;
-	}
+		return file->f_op->unlocked_ioctl(file, LCM_GET_ID, uarg);
 	case COMPAT_DRIVER_IC_CONFIG:
-	{
-		struct compat_config_record __user *data32;
-		struct CONFIG_RECORD __user *data;
-		int err;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = compat_get_config_record(data32, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, DRIVER_IC_CONFIG,
-			(unsigned long)data);
-		err = compat_put_config_record(data32, data);
-		return ret ? ret : err;
-	}
+		return file->f_op->unlocked_ioctl(file, DRIVER_IC_CONFIG, uarg);
 	case COMPAT_DRIVER_IC_CONFIG_DONE:
-	{
-		compat_uint_t __user *data32;
-		unsigned int __user *data;
-		int err;
-		compat_uint_t d;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = get_user(d, data32);
-		err |= put_user(d, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, DRIVER_IC_CONFIG_DONE,
-			(unsigned long)data);
-		err |= get_user(d, data);
-		err |= put_user(d, data32);
-		return ret ? ret : err;
-	}
+		return file->f_op->unlocked_ioctl(file, DRIVER_IC_CONFIG_DONE, uarg);
 	case COMPAT_MIPI_SET_CC:
-	{
-		compat_uint_t __user *data32;
-		unsigned int __user *data;
-		int err;
-		compat_uint_t d;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = get_user(d, data32);
-		err |= put_user(d, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, MIPI_SET_CC,
-			(unsigned long)data);
-		err |= get_user(d, data);
-		err |= put_user(d, data32);
-		return ret ? ret : err;
-	}
-
+		return file->f_op->unlocked_ioctl(file, MIPI_SET_CC, uarg);
 	case COMPAT_LCM_GET_DSI_CONTINU:
-	{
-		compat_uint_t __user *data32;
-		unsigned int __user *data;
-		int err;
-		compat_uint_t d;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = get_user(d, data32);
-		err |= put_user(d, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, LCM_GET_DSI_CONTINU,
-			(unsigned long)data);
-		err |= get_user(d, data);
-		err |= put_user(d, data32);
-		return ret ? ret : err;
-	}
+		return file->f_op->unlocked_ioctl(file, LCM_GET_DSI_CONTINU, uarg);
 	case COMPAT_MIPI_SET_CLK:
-	{
-		compat_uint_t __user *data32;
-		unsigned int __user *data;
-		int err;
-		compat_uint_t d;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = get_user(d, data32);
-		err |= put_user(d, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, MIPI_SET_CLK,
-			(unsigned long)data);
-		err |= get_user(d, data);
-		err |= put_user(d, data32);
-		return ret ? ret : err;
-	}
+		return file->f_op->unlocked_ioctl(file, MIPI_SET_CLK, uarg);
 	case COMPAT_LCM_GET_DSI_CLK:
-	{
-		compat_uint_t __user *data32;
-		unsigned int __user *data;
-		int err;
-		compat_uint_t d;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = get_user(d, data32);
-		err |= put_user(d, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, LCM_GET_DSI_CLK,
-			(unsigned long)data);
-		err |= get_user(d, data);
-		err |= put_user(d, data32);
-		return ret ? ret : err;
-	}
+		return file->f_op->unlocked_ioctl(file, LCM_GET_DSI_CLK, uarg);
 	case COMPAT_MIPI_SET_SSC:
-	{
-		struct compat_dsi_ret *data32;
-		struct DSI_RET __user *data;
-		int err;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = compat_get_dsi_ret(data32, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, MIPI_SET_SSC,
-			(unsigned long)data);
-		err = compat_put_dsi_ret(data32, data);
-		return ret ? ret : err;
-	}
-
+		return file->f_op->unlocked_ioctl(file, MIPI_SET_SSC, uarg);
 	case COMPAT_LCM_GET_DSI_SSC:
-	{
-		compat_uint_t __user *data32;
-		unsigned int __user *data;
-		int err;
-		compat_uint_t d;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = get_user(d, data32);
-		err |= put_user(d, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, LCM_GET_DSI_SSC,
-			(unsigned long)data);
-		err |= get_user(d, data);
-		err |= put_user(d, data32);
-		return ret ? ret : err;
-	}
+		return file->f_op->unlocked_ioctl(file, LCM_GET_DSI_SSC, uarg);
 	case COMPAT_LCM_GET_DSI_LANE_NUM:
-	{
-		compat_uint_t __user *data32;
-		unsigned int __user *data;
-		int err;
-		compat_uint_t d;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = get_user(d, data32);
-		err |= put_user(d, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, LCM_GET_DSI_LANE_NUM,
-			(unsigned long)data);
-		err |= get_user(d, data);
-		err |= put_user(d, data32);
-		return ret ? ret : err;
-	}
+		return file->f_op->unlocked_ioctl(file, LCM_GET_DSI_LANE_NUM, uarg);
 	case COMPAT_LCM_GET_DSI_TE:
-	{
-		compat_uint_t __user *data32;
-		unsigned int __user *data;
-		int err;
-		compat_int_t i;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = get_user(i, data32);
-		err |= put_user(i, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, LCM_GET_DSI_TE,
-			(unsigned long)data);
-		err |= get_user(i, data);
-		err |= put_user(i, data32);
-		return ret ? ret : err;
-	}
+		return file->f_op->unlocked_ioctl(file, LCM_GET_DSI_TE, uarg);
 	case COMPAT_LCM_GET_DSI_TIMING:
-	{
-		struct compat_mipi_timing *data32;
-		struct MIPI_TIMING __user *data;
-		int err;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = compat_get_mipi_timing(data32, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, LCM_GET_DSI_TIMING,
-			(unsigned long)data);
-		err = compat_put_mipi_timing(data32, data);
-		return ret ? ret : err;
-	}
+		return file->f_op->unlocked_ioctl(file, LCM_GET_DSI_TIMING, uarg);
 	case COMPAT_MIPI_SET_TIMING:
-	{
-		struct compat_mipi_timing *data32;
-		struct MIPI_TIMING __user *data;
-		int err;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = compat_get_mipi_timing(data32, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, MIPI_SET_TIMING,
-			(unsigned long)data);
-		err = compat_put_mipi_timing(data32, data);
-		return ret ? ret : err;
-	}
+		return file->f_op->unlocked_ioctl(file, MIPI_SET_TIMING, uarg);
 	case COMPAT_FB_LAYER_GET_EN:
-	{
-		struct compat_pm_layer_en *data32;
-		struct PM_LAYER_EN __user *data;
-		int err;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = compat_get_pm_layer_en(data32, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, FB_LAYER_GET_EN,
-			(unsigned long)data);
-		err = compat_put_pm_layer_en(data32, data);
-		return ret ? ret : err;
-	}
+		return file->f_op->unlocked_ioctl(file, FB_LAYER_GET_EN, uarg);
 	case COMPAT_FB_LAYER_GET_INFO:
-	{
-		struct compat_pm_layer_info *data32;
-		struct PM_LAYER_INFO __user *data;
-		int err;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = compat_get_pm_layer_info(data32, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, FB_LAYER_GET_INFO,
-			(unsigned long)data);
-		err = compat_put_pm_layer_info(data32, data);
-		return ret ? ret : err;
-	}
+		return file->f_op->unlocked_ioctl(file, FB_LAYER_GET_INFO, uarg);
 	case COMPAT_FB_LAYER_DUMP:
-	{
-		ret = file->f_op->unlocked_ioctl(file, FB_LAYER_DUMP,
-			(unsigned long)arg);
-		return ret;
-	}
-	case COMPAT_LCM_GET_ESD:
-	{
-		struct compat_esd_para *data32;
-		struct ESD_PARA __user *data;
-		int err;
+		return file->f_op->unlocked_ioctl(file, FB_LAYER_DUMP, arg);
+	case COMPAT_LCM_GET_ESD: {
+		struct compat_esd_para data32;
+		struct ESD_PARA esd_para;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (copy_from_user(&data32, compat_ptr(arg), sizeof(data32)))
 			return -EFAULT;
-
-		err = compat_get_esd_para(data32, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, LCM_GET_ESD,
-			(unsigned long)data);
-		err = compat_put_esd_para(data32, data);
-		return ret ? ret : err;
+		esd_para.addr = data32.addr;
+		esd_para.type = data32.type;
+		esd_para.para_num = data32.para_num;
+		esd_para.esd_ret_buffer = compat_ptr(data32.esd_ret_buffer);
+		return fbconfig_do_lcm_get_esd(&esd_para);
 	}
 	case COMPAT_TE_SET_ENABLE:
-	{
-		compat_uint_t __user *data32;
-		unsigned int __user *data;
-		int err;
-		compat_uint_t d;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = get_user(d, data32);
-		err |= put_user(d, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, TE_SET_ENABLE,
-			(unsigned long)data);
-		err |= get_user(d, data);
-		err |= put_user(d, data32);
-		return ret ? ret : err;
-	}
+		return file->f_op->unlocked_ioctl(file, TE_SET_ENABLE, uarg);
 	case COMPAT_DRIVER_IC_RESET:
-	{
-		compat_uint_t __user *data32;
-		unsigned int __user *data;
-		int err;
-		compat_uint_t d;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = get_user(d, data32);
-		err |= put_user(d, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, DRIVER_IC_RESET,
-			(unsigned long)data);
-		err |= get_user(d, data);
-		err |= put_user(d, data32);
-		return ret ? ret : err;
-	}
+		return file->f_op->unlocked_ioctl(file, DRIVER_IC_RESET, uarg);
 	case COMPAT_FB_GET_MISC:
-	{
-		compat_uint_t __user *data32;
-		unsigned int __user *data;
-		int err;
-		compat_uint_t d;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = get_user(d, data32);
-		err |= put_user(d, data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, FB_GET_MISC,
-			(unsigned long)data);
-		err |= get_user(d, data);
-		err |= put_user(d, data32);
-		return ret ? ret : err;
-	}
+		return file->f_op->unlocked_ioctl(file, FB_GET_MISC, uarg);
 	default:
-		return ret;
+		return 0;
 	}
 }
 
@@ -1320,6 +667,17 @@ static const struct file_operations fbconfig_fops = {
 	.release = fbconfig_release,
 };
 
+static const struct proc_ops fbconfig_proc_ops = {
+	.proc_read = fbconfig_read,
+	.proc_write = fbconfig_write,
+	.proc_open = fbconfig_open,
+	.proc_ioctl = fbconfig_ioctl,
+#ifdef CONFIG_COMPAT
+	.proc_compat_ioctl = compat_fbconfig_ioctl,
+#endif
+	.proc_release = fbconfig_release,
+};
+
 void PanelMaster_Init(void)
 {
 #if IS_ENABLED(CONFIG_DEBUG_FS)
@@ -1332,7 +690,7 @@ void PanelMaster_Init(void)
 //do samething in procfs
 #if IS_ENABLED(CONFIG_PROC_FS)
 	ConfigPara_procfs = proc_create("fbconfig", 0644,
-				NULL, &fbconfig_fops);
+				NULL, &fbconfig_proc_ops);
 
 	if (!ConfigPara_procfs) {
 		pr_info("[%s %d] failed to register fbconfig in proc/display_ddp\n",

@@ -22,7 +22,7 @@
 #define TILE_LOSS_LEFT 4
 #define TILE_LOSS_RIGHT 4
 
-int rsz_calc_tile_params(u32 frm_in_len, u32 frm_out_len,
+static int rsz_calc_tile_params(u32 frm_in_len, u32 frm_out_len,
 			 bool tile_mode, struct rsz_tile_params *t)
 {
 	u32 tile_loss = 0;

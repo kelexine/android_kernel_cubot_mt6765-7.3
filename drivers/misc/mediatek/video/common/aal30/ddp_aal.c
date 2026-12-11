@@ -1267,29 +1267,29 @@ void disp_aal_on_end_of_frame(void)
 #define LOG_BUFFER_SIZE 4
 static char g_aal_log_buffer[256] = "";
 static int g_aal_log_index;
-struct timeval g_aal_log_prevtime = {0};
+static struct timespec64 g_aal_log_prevtime;
 
-static unsigned long timevaldiff(struct timeval *starttime,
-	struct timeval *finishtime)
+static unsigned long timevaldiff(struct timespec64 *starttime,
+	struct timespec64 *finishtime)
 {
 	unsigned long msec;
 
-	msec = (finishtime->tv_sec-starttime->tv_sec)*1000;
-	msec += (finishtime->tv_usec-starttime->tv_usec)/1000;
+	msec = (finishtime->tv_sec - starttime->tv_sec) * 1000;
+	msec += (finishtime->tv_nsec - starttime->tv_nsec) / 1000000;
 
 	return msec;
 }
 
 static void disp_aal_notify_backlight_log(int bl_1024)
 {
-	struct timeval aal_time;
+	struct timespec64 aal_time;
 	unsigned long diff_mesc = 0;
 	unsigned long tsec;
 	unsigned long tusec;
 
-	do_gettimeofday(&aal_time);
+	ktime_get_real_ts64(&aal_time);
 	tsec = (unsigned long)aal_time.tv_sec % 100;
-	tusec = (unsigned long)aal_time.tv_usec / 1000;
+	tusec = (unsigned long)aal_time.tv_nsec / 1000000;
 
 	diff_mesc = timevaldiff(&g_aal_log_prevtime, &aal_time);
 	AAL_DBG("time diff = %lu", diff_mesc);
@@ -1328,7 +1328,7 @@ static void disp_aal_notify_backlight_log(int bl_1024)
 		}
 	}
 
-	memcpy(&g_aal_log_prevtime, &aal_time, sizeof(struct timeval));
+	g_aal_log_prevtime = aal_time;
 }
 
 void disp_aal_notify_backlight_changed(int bl_1024)
@@ -1557,7 +1557,7 @@ static int disp_aal_write_init_regs(enum DISP_MODULE_ENUM module, void *cmdq)
 	return ret;
 }
 
-int disp_aal_set_param(struct DISP_AAL_PARAM __user *param,
+static int disp_aal_set_param(struct DISP_AAL_PARAM __user *param,
 	enum DISP_MODULE_ENUM module, void *cmdq)
 {
 	int ret = -EFAULT;
@@ -2294,7 +2294,7 @@ static int aal_set_listener(enum DISP_MODULE_ENUM module,
 	return 0;
 }
 
-int aal_bypass(enum DISP_MODULE_ENUM module, int bypass)
+static int aal_bypass(enum DISP_MODULE_ENUM module, int bypass)
 {
 	int relay = 0;
 
@@ -2359,7 +2359,7 @@ static int _aal_partial_update(enum DISP_MODULE_ENUM module, void *arg,
 	return 0;
 }
 
-void disp_aal_set_ess_level_impl(int level, int need_kick)
+static void disp_aal_set_ess_level_impl(int level, int need_kick)
 {
 #ifdef AAL_SUPPORT_KERNEL_API
 	unsigned long flags;

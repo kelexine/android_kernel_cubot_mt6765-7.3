@@ -138,7 +138,7 @@ static struct {
 	{DISP_OPT_DYNAMIC_FPS, 0, "DISP_OPT_DYNAMIC_FPS"},
 };
 
-const char *disp_helper_option_spy(enum DISP_HELPER_OPT option)
+static const char *disp_helper_option_spy(enum DISP_HELPER_OPT option)
 {
 	unsigned int i;
 
@@ -150,7 +150,7 @@ const char *disp_helper_option_spy(enum DISP_HELPER_OPT option)
 	return "unknown option!!";
 }
 
-enum DISP_HELPER_OPT disp_helper_name_to_opt(const char *name)
+static enum DISP_HELPER_OPT disp_helper_name_to_opt(const char *name)
 {
 	int i;
 
@@ -286,6 +286,7 @@ int disp_helper_get_option(enum DISP_HELPER_OPT option)
 				return 0;
 			else if (_is_early_porting_stage())
 				return 0;
+			return 0;
 		}
 	case DISP_OPT_SWITCH_DST_MODE:
 		{
