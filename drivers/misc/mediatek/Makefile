@@ -8,6 +8,7 @@ export MTK_PLATFORM := $(subst ",,$(CONFIG_MTK_PLATFORM))
 subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/include
 subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/mt-plat/$(MTK_PLATFORM)/include
 subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/mt-plat
+subdir-ccflags-$(CONFIG_MTK_ION) += -I$(srctree)/drivers/misc/mediatek/ion-compat/include
 
 obj-$(CONFIG_MTK_BOOT) += boot/
 obj-$(CONFIG_MTK_BLOCK_TAG) += blocktag/
@@ -26,6 +27,7 @@ obj-$(CONFIG_MTK_GIC_EXT) += ext_gic/
 obj-$(CONFIG_MTK_SYS_CIRQ) += cirq/
 obj-$(CONFIG_MTK_FLASHLIGHT) += flashlight/
 obj-$(CONFIG_RT_FLASHLIGHT) += flashlight/richtek/
+obj-$(CONFIG_MTK_ION) += ion-compat/
 obj-$(CONFIG_MTK_M4U) += m4u/
 obj-$(CONFIG_MTK_SMI_EXT) += mmdvfs/
 obj-$(CONFIG_MMPROFILE) += mmp/
