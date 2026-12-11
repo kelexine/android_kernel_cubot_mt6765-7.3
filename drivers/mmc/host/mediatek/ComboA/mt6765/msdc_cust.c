@@ -21,7 +21,6 @@
 #include <linux/slab.h>
 #include <linux/regmap.h>
 #include <linux/mfd/syscon.h>
-#include <soc/mediatek/mtk_project.h>
 
 #include "mtk_sd.h"
 #include "dbg.h"
@@ -103,7 +102,7 @@ void __iomem *msdc_io_cfg_bases[HOST_MAX_NUM];
 /* Section 2: Power                                           */
 /**************************************************************/
 #if !defined(FPGA_PLATFORM)
-int msdc_regulator_set_and_enable(struct regulator *reg, int powerVolt)
+static int msdc_regulator_set_and_enable(struct regulator *reg, int powerVolt)
 {
 #ifndef CONFIG_MTK_MSDC_BRING_UP_BYPASS
 	regulator_set_voltage(reg, powerVolt, powerVolt);
@@ -113,14 +112,14 @@ int msdc_regulator_set_and_enable(struct regulator *reg, int powerVolt)
 #endif
 }
 
-void msdc_sd_power_off_quick(void)
+static __maybe_unused void msdc_sd_power_off_quick(void)
 {
 	regmap_update_bits(regmap, MT6357_RG_LDO_VMCH_SW_OP_EN_ADDR, MT6357_RG_LDO_VMCH_SW_OP_EN_MASK, 1);
 	regmap_update_bits(regmap, MT6357_RG_LDO_VMCH_EN_ADDR,MT6357_RG_LDO_VMCH_EN_MASK, 0);
 	pr_err("sdcard removed and power off VMCH first!\n");
 }
 
-void msdc_ldo_power(u32 on, struct regulator *reg, int voltage_mv, u32 *status)
+static void msdc_ldo_power(u32 on, struct regulator *reg, int voltage_mv, u32 *status)
 {
 #if !defined(CONFIG_MTK_MSDC_BRING_UP_BYPASS)
 	int voltage_uv = voltage_mv * 1000;
@@ -325,12 +324,12 @@ void msdc_sd_power(struct msdc_host *host, u32 on)
 		if (gpio_is_valid(cd_ldo_gpio)) {
 			if (card_on) {
 				pr_err("%s enable cd_ldo_gpio!\n", __func__);
-				__gpio_set_value(cd_ldo_gpio, 1);
-				pr_err("%s cd_ldo_gpio = %d!\n", __func__, __gpio_get_value(cd_ldo_gpio));
+				gpio_set_value(cd_ldo_gpio, 1);
+				pr_err("%s cd_ldo_gpio = %d!\n", __func__, gpio_get_value(cd_ldo_gpio));
 			} else {
 				pr_err("%s disable cd_ldo_gpio!\n", __func__);
-				__gpio_set_value(cd_ldo_gpio, 0);
-				pr_err("%s cd_ldo_gpio = %d!\n", __func__, __gpio_get_value(cd_ldo_gpio));
+				gpio_set_value(cd_ldo_gpio, 0);
+				pr_err("%s cd_ldo_gpio = %d!\n", __func__, gpio_get_value(cd_ldo_gpio));
 			}
 		}
 		msdc_ldo_power(on, host->mmc->supply.vqmmc, VOL_3000,
@@ -1206,7 +1205,7 @@ static int msdc_get_register_settings(struct msdc_host *host,
  *
  */
 
-int msdc_of_parse(struct platform_device *pdev, struct mmc_host *mmc)
+static int msdc_of_parse(struct platform_device *pdev, struct mmc_host *mmc)
 {
 	struct device_node *np;
 	struct msdc_host *host = mmc_priv(mmc);

@@ -404,13 +404,13 @@ end:
 }
 
 /* define the function to shrink code's column */
-static void rx_read(struct msdc_host *host, unsigned int value)
+static void rx_read(struct msdc_host *host)
 {
 	int i = 0;
 	void __iomem *base = host->base;
 
 	for (i = 0; i < (MSDC_FIFO_SZ - 64)/4; i++)
-		value = MSDC_READ32(MSDC_RXDATA);
+		(void)MSDC_READ32(MSDC_RXDATA);
 }
 
 static int autok_send_tune_cmd(struct msdc_host *host, unsigned int opcode,
@@ -696,7 +696,7 @@ static int autok_send_tune_cmd(struct msdc_host *host, unsigned int opcode,
 
 					if ((fifo_1k_cnt >= MSDC_FIFO_THD_1K)
 					&& (fifo_have > MSDC_FIFO_SZ - 64))
-						rx_read(host, value);
+						rx_read(host);
 				}
 			}
 		} else if ((tune_type_value == TUNE_SDIO_PLUS)
@@ -771,11 +771,11 @@ static int autok_simple_score(char *res_str, unsigned int result)
 
 	if (result == 0) {
 		/* maybe result is 0 */
-		strncpy(res_str, "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO", 33);
+		strscpy(res_str, "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO", 33);
 		return 32;
 	}
 	if (result == 0xFFFFFFFF) {
-		strncpy(res_str, "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX", 33);
+		strscpy(res_str, "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX", 33);
 		return 0;
 	}
 
@@ -808,13 +808,13 @@ static int autok_simple_score64(char *res_str64, u64 result64)
 
 	if (result64 == 0) {
 		/* maybe result is 0 */
-		strncpy(res_str64,
+		strscpy(res_str64,
 	"OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
 			65);
 		return 64;
 	}
 	if (result64 == 0xFFFFFFFFFFFFFFFF) {
-		strncpy(res_str64,
+		strscpy(res_str64,
 	"XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
 			65);
 		return 0;
@@ -1325,6 +1325,7 @@ static int autok_pad_dly_sel(struct AUTOK_REF_INFO *pInfo)
 	case 3:
 		AUTOK_RAWPRINT("[ATUOK]Warn:Many Full bd cnt:%d\r\n",
 			FBound_Cnt_R);
+		fallthrough;
 	case 2:	/* mode_1 : 2 full boudary */
 		for (i = 0; i < BD_MAX_CNT; i++) {
 			if (pBdInfo_R->bd_info[i].is_fullbound) {
@@ -3497,7 +3498,7 @@ int autok_init_hs400(struct msdc_host *host)
 }
 EXPORT_SYMBOL(autok_init_hs400);
 
-int execute_online_tuning_hs400(struct msdc_host *host, u8 *res)
+static int execute_online_tuning_hs400(struct msdc_host *host, u8 *res)
 {
 	void __iomem *base = host->base;
 	unsigned int ret = 0;
@@ -3717,7 +3718,7 @@ fail:
 	return -1;
 }
 
-int execute_cmd_online_tuning(struct msdc_host *host, u8 *res)
+static int execute_cmd_online_tuning(struct msdc_host *host, u8 *res)
 {
 	void __iomem *base = host->base;
 #if !defined(FPGA_PLATFORM)
@@ -3836,7 +3837,7 @@ fail:
 }
 
 /* online tuning for latch ck */
-int autok_tune_latch_ck(struct msdc_host *host, unsigned int opcode,
+static int autok_tune_latch_ck(struct msdc_host *host, unsigned int opcode,
 	unsigned int latch_ck)
 {
 	unsigned int ret = 0;
@@ -3927,7 +3928,7 @@ int autok_tune_latch_ck(struct msdc_host *host, unsigned int opcode,
 }
 
 /* online tuning for eMMC4.5(hs200) */
-int execute_online_tuning_hs200(struct msdc_host *host, u8 *res)
+static int execute_online_tuning_hs200(struct msdc_host *host, u8 *res)
 {
 	void __iomem *base = host->base;
 	unsigned int ret = 0;
@@ -4111,7 +4112,7 @@ fail:
 }
 
 /* online tuning for SDIO3.0 plus */
-int execute_online_tuning_sdio30_plus(struct msdc_host *host, u8 *res)
+static int execute_online_tuning_sdio30_plus(struct msdc_host *host, u8 *res)
 {
 #if (SDIO_PLUS_CMD_TUNE | DS_DLY3_SCAN)
 	void __iomem *base = host->base;
@@ -4434,7 +4435,7 @@ fail:
 }
 
 /* online tuning for SDIO/SD */
-int execute_online_tuning(struct msdc_host *host, u8 *res)
+static int execute_online_tuning(struct msdc_host *host, u8 *res)
 {
 	void __iomem *base = host->base;
 	unsigned int ret = 0;
@@ -5054,7 +5055,7 @@ void autok_low_speed_switch_edge(struct msdc_host *host,
 }
 EXPORT_SYMBOL(autok_low_speed_switch_edge);
 
-void autok_msdc_device_rx_set(struct msdc_host *host,
+static void autok_msdc_device_rx_set(struct msdc_host *host,
 	unsigned int cmd_tx, unsigned int data_p_tx, unsigned int data_n_tx)
 {
 	void __iomem *base = host->base;
@@ -5146,7 +5147,7 @@ void autok_msdc_device_rx_set(struct msdc_host *host,
 	}
 }
 
-void autok_msdc_device_rx_get(struct msdc_host *host, unsigned int *cmd_tx,
+static void autok_msdc_device_rx_get(struct msdc_host *host, unsigned int *cmd_tx,
 	unsigned int *data_p_tx, unsigned int *data_n_tx)
 {
 	void __iomem *base = host->base;
@@ -5554,7 +5555,7 @@ end:
 	return ret;
 }
 
-int autok_emmc_tune_tx(struct msdc_host *host, unsigned int opcode)
+static int autok_emmc_tune_tx(struct msdc_host *host, unsigned int opcode)
 {
 	int ret = 0;
 	void __iomem *base = host->base;
@@ -6265,7 +6266,7 @@ end:
 int autok_sdio30_plus_tuning(struct msdc_host *host, u8 *res)
 {
 	int ret = 0;
-	struct timeval tm_s, tm_e;
+	struct timespec64 tm_s, tm_e;
 	unsigned int tm_val = 0;
 	unsigned int clk_pwdn = 0;
 	unsigned int int_en = 0;
@@ -6277,7 +6278,7 @@ int autok_sdio30_plus_tuning(struct msdc_host *host, u8 *res)
 	unsigned int dvfs_hw = 0;
 	unsigned int dtoc = 0;
 
-	do_gettimeofday(&tm_s);
+	ktime_get_real_ts64(&tm_s);
 
 	int_en = MSDC_READ32(MSDC_INTEN);
 	MSDC_WRITE32(MSDC_INTEN, 0);
@@ -6322,9 +6323,9 @@ int autok_sdio30_plus_tuning(struct msdc_host *host, u8 *res)
 	MSDC_SET_FIELD(MSDC_CFG, MSDC_CFG_DVFS_HW, dvfs_hw);
 	MSDC_SET_FIELD(SDC_CFG, SDC_CFG_DTOC, dtoc);
 
-	do_gettimeofday(&tm_e);
+	ktime_get_real_ts64(&tm_e);
 	tm_val = (tm_e.tv_sec - tm_s.tv_sec) * 1000
-		+ (tm_e.tv_usec - tm_s.tv_usec) / 1000;
+		+ (tm_e.tv_nsec - tm_s.tv_nsec) / 1000000;
 	AUTOK_RAWPRINT("[AUTOK]======Cost:%d ms======\r\n", tm_val);
 
 	return ret;
@@ -6334,7 +6335,7 @@ EXPORT_SYMBOL(autok_sdio30_plus_tuning);
 int autok_execute_tuning(struct msdc_host *host, u8 *res)
 {
 	int ret = 0;
-	struct timeval tm_s, tm_e;
+	struct timespec64 tm_s, tm_e;
 	unsigned int tm_val = 0;
 	unsigned int clk_pwdn = 0;
 	unsigned int int_en = 0;
@@ -6346,7 +6347,7 @@ int autok_execute_tuning(struct msdc_host *host, u8 *res)
 	unsigned int dvfs_hw = 0;
 	unsigned int dtoc = 0;
 
-	do_gettimeofday(&tm_s);
+	ktime_get_real_ts64(&tm_s);
 
 	int_en = MSDC_READ32(MSDC_INTEN);
 	MSDC_WRITE32(MSDC_INTEN, 0);
@@ -6388,9 +6389,9 @@ int autok_execute_tuning(struct msdc_host *host, u8 *res)
 	MSDC_SET_FIELD(MSDC_CFG, MSDC_CFG_DVFS_HW, dvfs_hw);
 	MSDC_SET_FIELD(SDC_CFG, SDC_CFG_DTOC, dtoc);
 
-	do_gettimeofday(&tm_e);
+	ktime_get_real_ts64(&tm_e);
 	tm_val = (tm_e.tv_sec - tm_s.tv_sec) * 1000
-		+ (tm_e.tv_usec - tm_s.tv_usec) / 1000;
+		+ (tm_e.tv_nsec - tm_s.tv_nsec) / 1000000;
 	AUTOK_RAWPRINT("[AUTOK]======Cost:%d ms======\r\n", tm_val);
 
 	return ret;
@@ -6400,7 +6401,7 @@ EXPORT_SYMBOL(autok_execute_tuning);
 int hs400_execute_tuning(struct msdc_host *host, u8 *res)
 {
 	int ret = 0;
-	struct timeval tm_s, tm_e;
+	struct timespec64 tm_s, tm_e;
 	unsigned int tm_val = 0;
 	unsigned int clk_pwdn = 0;
 	unsigned int int_en = 0;
@@ -6409,7 +6410,7 @@ int hs400_execute_tuning(struct msdc_host *host, u8 *res)
 	unsigned int i = 0;
 	unsigned int value = 0;
 
-	do_gettimeofday(&tm_s);
+	ktime_get_real_ts64(&tm_s);
 	int_en = MSDC_READ32(MSDC_INTEN);
 	MSDC_WRITE32(MSDC_INTEN, 0);
 	MSDC_GET_FIELD(MSDC_CFG, MSDC_CFG_CKPDN, clk_pwdn);
@@ -6441,9 +6442,9 @@ int hs400_execute_tuning(struct msdc_host *host, u8 *res)
 	MSDC_WRITE32(MSDC_INTEN, int_en);
 	MSDC_SET_FIELD(MSDC_CFG, MSDC_CFG_CKPDN, clk_pwdn);
 
-	do_gettimeofday(&tm_e);
+	ktime_get_real_ts64(&tm_e);
 	tm_val = (tm_e.tv_sec - tm_s.tv_sec) * 1000
-		+ (tm_e.tv_usec - tm_s.tv_usec) / 1000;
+		+ (tm_e.tv_nsec - tm_s.tv_nsec) / 1000000;
 	AUTOK_RAWPRINT("[AUTOK][HS400]======Cost:%d ms======\r\n", tm_val);
 
 	return ret;
@@ -6453,13 +6454,13 @@ EXPORT_SYMBOL(hs400_execute_tuning);
 int hs400_execute_tuning_cmd(struct msdc_host *host, u8 *res)
 {
 	int ret = 0;
-	struct timeval tm_s, tm_e;
+	struct timespec64 tm_s, tm_e;
 	unsigned int tm_val = 0;
 	unsigned int clk_pwdn = 0;
 	unsigned int int_en = 0;
 	void __iomem *base = host->base;
 
-	do_gettimeofday(&tm_s);
+	ktime_get_real_ts64(&tm_s);
 	int_en = MSDC_READ32(MSDC_INTEN);
 	MSDC_WRITE32(MSDC_INTEN, 0);
 	MSDC_GET_FIELD(MSDC_CFG, MSDC_CFG_CKPDN, clk_pwdn);
@@ -6473,9 +6474,9 @@ int hs400_execute_tuning_cmd(struct msdc_host *host, u8 *res)
 	MSDC_WRITE32(MSDC_INTEN, int_en);
 	MSDC_SET_FIELD(MSDC_CFG, MSDC_CFG_CKPDN, clk_pwdn);
 
-	do_gettimeofday(&tm_e);
+	ktime_get_real_ts64(&tm_e);
 	tm_val = (tm_e.tv_sec - tm_s.tv_sec) * 1000
-		+ (tm_e.tv_usec - tm_s.tv_usec) / 1000;
+		+ (tm_e.tv_nsec - tm_s.tv_nsec) / 1000000;
 	AUTOK_RAWPRINT("[AUTOK][HS400 cmd]======Cost:%d ms======\r\n", tm_val);
 
 	return ret;
@@ -6485,7 +6486,7 @@ EXPORT_SYMBOL(hs400_execute_tuning_cmd);
 int hs200_execute_tuning(struct msdc_host *host, u8 *res)
 {
 	int ret = 0;
-	struct timeval tm_s, tm_e;
+	struct timespec64 tm_s, tm_e;
 	unsigned int tm_val = 0;
 	unsigned int clk_pwdn = 0;
 	unsigned int int_en = 0;
@@ -6499,7 +6500,7 @@ int hs200_execute_tuning(struct msdc_host *host, u8 *res)
 
 	memset(&platform_para_func, 0, sizeof(struct AUTOK_PLAT_FUNC));
 	get_platform_func(platform_para_func);
-	do_gettimeofday(&tm_s);
+	ktime_get_real_ts64(&tm_s);
 	int_en = MSDC_READ32(MSDC_INTEN);
 	MSDC_WRITE32(MSDC_INTEN, 0);
 	MSDC_GET_FIELD(MSDC_CFG, MSDC_CFG_CKPDN, clk_pwdn);
@@ -6543,9 +6544,9 @@ int hs200_execute_tuning(struct msdc_host *host, u8 *res)
 	MSDC_SET_FIELD(MSDC_CFG, MSDC_CFG_CKPDN, clk_pwdn);
 	MSDC_SET_FIELD(SDC_CFG, SDC_CFG_DTOC, dtoc);
 
-	do_gettimeofday(&tm_e);
+	ktime_get_real_ts64(&tm_e);
 	tm_val = (tm_e.tv_sec - tm_s.tv_sec) * 1000
-		+ (tm_e.tv_usec - tm_s.tv_usec) / 1000;
+		+ (tm_e.tv_nsec - tm_s.tv_nsec) / 1000000;
 	AUTOK_RAWPRINT("[AUTOK][HS200]======Cost:%d ms======\r\n", tm_val);
 
 	return ret;
@@ -6555,13 +6556,13 @@ EXPORT_SYMBOL(hs200_execute_tuning);
 int hs200_execute_tuning_cmd(struct msdc_host *host, u8 *res)
 {
 	int ret = 0;
-	struct timeval tm_s, tm_e;
+	struct timespec64 tm_s, tm_e;
 	unsigned int tm_val = 0;
 	unsigned int clk_pwdn = 0;
 	unsigned int int_en = 0;
 	void __iomem *base = host->base;
 
-	do_gettimeofday(&tm_s);
+	ktime_get_real_ts64(&tm_s);
 	int_en = MSDC_READ32(MSDC_INTEN);
 	MSDC_WRITE32(MSDC_INTEN, 0);
 	MSDC_GET_FIELD(MSDC_CFG, MSDC_CFG_CKPDN, clk_pwdn);
@@ -6575,9 +6576,9 @@ int hs200_execute_tuning_cmd(struct msdc_host *host, u8 *res)
 	MSDC_WRITE32(MSDC_INTEN, int_en);
 	MSDC_SET_FIELD(MSDC_CFG, MSDC_CFG_CKPDN, clk_pwdn);
 
-	do_gettimeofday(&tm_e);
+	ktime_get_real_ts64(&tm_e);
 	tm_val = (tm_e.tv_sec - tm_s.tv_sec) * 1000
-		+ (tm_e.tv_usec - tm_s.tv_usec) / 1000;
+		+ (tm_e.tv_nsec - tm_s.tv_nsec) / 1000000;
 	AUTOK_RAWPRINT("[AUTOK][HS200 cmd]======Cost:%d ms======\r\n", tm_val);
 
 	return ret;
@@ -6588,7 +6589,7 @@ int autok_vcore_merge_sel(struct msdc_host *host, unsigned int merge_cap)
 {
 	void __iomem *base = host->base;
 	unsigned int ret = 0;
-	struct timeval tm_s, tm_e;
+	struct timespec64 tm_s, tm_e;
 	unsigned int tm_val = 0;
 	unsigned int uCmdEdge = 0;
 	unsigned int uDatEdge = 0;
@@ -6604,7 +6605,7 @@ int autok_vcore_merge_sel(struct msdc_host *host, unsigned int merge_cap)
 	unsigned int data_dly = 0;
 	unsigned int clk_mode = 0;
 
-	do_gettimeofday(&tm_s);
+	ktime_get_real_ts64(&tm_s);
 	MSDC_GET_FIELD(MSDC_CFG, MSDC_CFG_CKMOD, clk_mode);
 
 	pInfo = kmalloc(sizeof(struct AUTOK_REF_INFO_NEW), GFP_ATOMIC);
@@ -6871,9 +6872,9 @@ host_data_tx_merge:
 	AUTOK_DBGPRINT(AUTOK_DBG_RES, "[AUTOK]dat tx = %d\r\n", data_dly);
 
 end:
-	do_gettimeofday(&tm_e);
+	ktime_get_real_ts64(&tm_e);
 	tm_val = (tm_e.tv_sec - tm_s.tv_sec) * 1000
-		+ (tm_e.tv_usec - tm_s.tv_usec) / 1000;
+		+ (tm_e.tv_nsec - tm_s.tv_nsec) / 1000000;
 	AUTOK_RAWPRINT("[AUTOK][merge]======Time Cost:%d ms======\r\n", tm_val);
 
 	kfree(pInfo);

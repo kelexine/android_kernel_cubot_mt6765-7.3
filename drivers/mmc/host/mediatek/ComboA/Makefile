@@ -23,7 +23,7 @@ ccflags-y += -I$(srctree)/drivers/misc/mediatek/pmic/
 #workaround for include mmc/card/queue.h and mmc/core/core.h
 ccflags-y += -I$(srctree)/drivers
 
-ifeq ($(CONFIG_MTK_PLATFORM), "mt6761")
+ifeq ($(MTK_PLATFORM),mt6761)
 
 ccflags-y += -I$(srctree)/drivers/mmc/host/mediatek/ComboA/mt6765
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/pmic/include/mt6357
@@ -39,12 +39,12 @@ msdc-y += $(MTK_PLATFORM)/autok_dvfs.o
 
 endif
 
-ifeq ($(CONFIG_MTK_PLATFORM), "mt6765")
+ifeq ($(MTK_PLATFORM),mt6765)
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/pmic/include/mt6357
 ccflags-y += -I$(srctree)/drivers/devfreq
 endif
 
-ifeq ($(CONFIG_MTK_PLATFORM), "mt6779")
+ifeq ($(MTK_PLATFORM),mt6779)
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/pmic/include/mt6359
 ccflags-y += -I$(srctree)/drivers/devfreq/
 endif
@@ -52,8 +52,6 @@ endif
 ifeq ($(CONFIG_MTK_HW_FDE_AES),y)
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/fde_aes/$(subst ",,$(CONFIG_MTK_PLATFORM))
 endif
-
-ccflags-y += -Wno-error=unused-function
 
 obj-$(CONFIG_MMC_MTK_PRO) += msdc.o
 

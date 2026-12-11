@@ -132,7 +132,7 @@ void msdc_remove_card(struct work_struct *work)
 	mmc_release_host(host->mmc);
 }
 
-int msdc_data_timeout_cont_chk(struct msdc_host *host)
+static int msdc_data_timeout_cont_chk(struct msdc_host *host)
 {
 	if ((host->hw->host_function == MSDC_SD) &&
 		(host->data_timeout_cont >= MSDC_MAX_DATA_TIMEOUT_CONTINUOUS)) {
@@ -175,7 +175,7 @@ int emmc_reinit_tuning(struct mmc_host *mmc)
 		mmc->ios.clock = 260000;
 		msdc_ops_set_ios(mmc, &mmc->ios);
 		host->hs400_mode = false;
-		if (mmc_hw_reset(mmc))
+		if (mmc_hw_reset(mmc->card))
 			pr_notice("msdc%d fail to switch to DDR/HS mode\n",
 				host->id);
 		/* restore MMC_CAP_HW_RESET */
@@ -210,7 +210,7 @@ int sdcard_hw_reset(struct mmc_host *mmc)
 	int level = 1;
 
 #ifdef CONFIG_GPIOLIB
-	level = __gpio_get_value(cd_gpio);
+	level = gpio_get_value(cd_gpio);
 #endif
 	host->card_inserted = (host->hw->cd_level == level) ? 1 : 0;
 
@@ -228,7 +228,7 @@ int sdcard_hw_reset(struct mmc_host *mmc)
 	 */
 	mmc->ios.clock = 300000;
 	msdc_ops_set_ios(mmc, &mmc->ios);
-	ret = mmc_hw_reset(mmc);
+	ret = mmc_hw_reset(mmc->card);
 	if (ret) {
 		if (++host->power_cycle_cnt
 			> MSDC_MAX_POWER_CYCLE_FAIL_CONTINUOUS)

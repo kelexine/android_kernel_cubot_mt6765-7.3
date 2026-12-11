@@ -10,6 +10,7 @@ subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/mt-plat/$(MTK_PLA
 subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/mt-plat
 
 obj-$(CONFIG_MTK_BOOT) += boot/
+obj-$(CONFIG_MTK_BLOCK_TAG) += blocktag/
 obj-$(CONFIG_MEDIATEK_CACHE_API) += cache/
 obj-$(CONFIG_MTK_ATF_LOGGER) += atf/
 obj-$(CONFIG_MACH_MT6765) += mtk_port_stubs.o

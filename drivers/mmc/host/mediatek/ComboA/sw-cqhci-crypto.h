@@ -50,19 +50,6 @@
 
 
 /*--------------------------------------------------------------------------*/
-/* Crypto CQE                                                    */
-/*--------------------------------------------------------------------------*/
-union cqhci_cpt_cap {
-	u32 cap_raw;
-	struct {
-		u8 cap_cnt;
-		u8 cfg_cnt;
-		u8 resv;
-		u8 cfg_ptr;
-	} cap;
-};
-
-/*--------------------------------------------------------------------------*/
 /* enum                                                    */
 /*--------------------------------------------------------------------------*/
 enum msdc_crypto_alg {
@@ -72,10 +59,19 @@ enum msdc_crypto_alg {
 	MSDC_CRYPTO_ALG_AES_XTS				= 4,
 };
 
+struct msdc_host;
+struct mmc_host;
+struct mmc_request;
+
 #ifdef CONFIG_MMC_CRYPTO
-void msdc_crypto_init_vops(struct mmc_host *host);
+void msdc_crypto_init(struct mmc_host *mmc);
+int msdc_crypto_pre_req(struct msdc_host *host, struct mmc_request *mrq);
+void msdc_crypto_post_req(struct msdc_host *host);
 #else
-static inline void msdc_crypto_init_vops(struct mmc_host *host) { return ; }
+static inline void msdc_crypto_init(struct mmc_host *mmc) { }
+static inline int msdc_crypto_pre_req(struct msdc_host *host,
+				      struct mmc_request *mrq) { return 0; }
+static inline void msdc_crypto_post_req(struct msdc_host *host) { }
 #endif
 
 #endif /* _MSDC_CRYPTO_H */

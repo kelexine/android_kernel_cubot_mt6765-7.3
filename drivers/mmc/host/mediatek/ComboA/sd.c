@@ -10,6 +10,7 @@
 #define pr_fmt(fmt) "["KBUILD_MODNAME"]" fmt
 
 #include <linux/sched.h>
+#include <linux/sched/clock.h>
 #include <generated/autoconf.h>
 #include <linux/module.h>
 #include <linux/moduleparam.h>
@@ -150,6 +151,11 @@ int msdc_rsp[] = {
 			MSDC_CLR_BIT32(MSDC_CFG, MSDC_CFG_PIO); }
 #define msdc_dma_off()          { MSDC_SET_BIT32(MSDC_CFG, MSDC_CFG_PIO); \
 			msdc_post_crypto(host); }
+#elif defined(CONFIG_MMC_CRYPTO)
+#define msdc_dma_on()           { msdc_crypto_pre_req(host, mrq); \
+			MSDC_CLR_BIT32(MSDC_CFG, MSDC_CFG_PIO); }
+#define msdc_dma_off()          { MSDC_SET_BIT32(MSDC_CFG, MSDC_CFG_PIO); \
+			msdc_crypto_post_req(host); }
 #else
 #define msdc_dma_on()           MSDC_CLR_BIT32(MSDC_CFG, MSDC_CFG_PIO)
 #define msdc_dma_off()          MSDC_SET_BIT32(MSDC_CFG, MSDC_CFG_PIO)
@@ -271,7 +277,7 @@ void msdc_dump_register(char **buff, unsigned long *size,
 	msdc_dump_register_core(buff, size, m, host);
 }
 
-void msdc_dump_dbg_register(char **buff, unsigned long *size,
+static void msdc_dump_dbg_register(char **buff, unsigned long *size,
 	struct seq_file *m, struct msdc_host *host)
 {
 	void __iomem *base = host->base;
@@ -2083,7 +2089,7 @@ static int msdc_pio_abort(struct msdc_host *host, struct mmc_data *data,
  *  Need to add a timeout, or WDT timeout, system reboot.
  */
 /* pio mode data read/write */
-int msdc_pio_read(struct msdc_host *host, struct mmc_data *data)
+static int msdc_pio_read(struct msdc_host *host, struct mmc_data *data)
 {
 	struct scatterlist *sg = data->sg;
 	void __iomem *base = host->base;
@@ -2282,7 +2288,7 @@ error:
  * which means, memory card block read/write won't using pio
  * then don't need to handle the CMD12 when data error.
  */
-int msdc_pio_write(struct msdc_host *host, struct mmc_data *data)
+static int msdc_pio_write(struct msdc_host *host, struct mmc_data *data)
 {
 	void __iomem *base = host->base;
 	struct scatterlist *sg = data->sg;
@@ -2742,7 +2748,7 @@ static void msdc_log_data_cmd(struct msdc_host *host, struct mmc_command *cmd,
 #define NON_ASYNC_REQ           0
 #define ASYNC_REQ               1
 
-int msdc_if_send_stop(struct msdc_host *host,
+static int msdc_if_send_stop(struct msdc_host *host,
 	struct mmc_request *mrq, int req_type)
 {
 
@@ -2781,7 +2787,7 @@ int msdc_if_send_stop(struct msdc_host *host,
 	return 0;
 }
 
-int msdc_rw_cmd_using_sync_dma(struct mmc_host *mmc, struct mmc_command *cmd,
+static int msdc_rw_cmd_using_sync_dma(struct mmc_host *mmc, struct mmc_command *cmd,
 	struct mmc_data *data, struct mmc_request *mrq)
 {
 	struct msdc_host *host = mmc_priv(mmc);
@@ -2868,7 +2874,7 @@ int msdc_rw_cmd_using_sync_dma(struct mmc_host *mmc, struct mmc_command *cmd,
 	return 0;
 }
 
-int msdc_do_request_prepare(struct msdc_host *host, struct mmc_request *mrq)
+static int msdc_do_request_prepare(struct msdc_host *host, struct mmc_request *mrq)
 {
 	void __iomem *base = host->base;
 
@@ -3041,7 +3047,7 @@ static void msdc_if_set_request_err(struct msdc_host *host,
 		host->error |= REQ_STOP_TMO;
 }
 
-int msdc_do_request(struct mmc_host *mmc, struct mmc_request *mrq)
+static int msdc_do_request(struct mmc_host *mmc, struct mmc_request *mrq)
 {
 	struct msdc_host *host = mmc_priv(mmc);
 	struct mmc_command *cmd;
@@ -3614,7 +3620,7 @@ start_tune:
 #endif
 			break;
 		}
-		/* fall through */
+		fallthrough;
 		/* Other speed mode will tune smpl */
 	default:
 		tune_smpl = 1;
@@ -4170,7 +4176,7 @@ end:
 	return;
 }
 
-void msdc_sd_clock_run(struct msdc_host *host)
+static void msdc_sd_clock_run(struct msdc_host *host)
 {
 	void __iomem *base = host->base;
 
@@ -4334,7 +4340,7 @@ static int msdc_ops_get_cd(struct mmc_host *mmc)
 		goto end;
 	} else {
 #ifdef CONFIG_GPIOLIB
-		level = __gpio_get_value(cd_gpio);
+		level = gpio_get_value(cd_gpio);
 #endif
 		host->card_inserted = (host->hw->cd_level == level) ? 1 : 0;
 	}
@@ -4618,7 +4624,7 @@ static struct mmc_host_ops mt_msdc_ops = {
 	.enable_sdio_irq               = msdc_ops_enable_sdio_irq,
 	.start_signal_voltage_switch   = msdc_ops_switch_volt,
 	.execute_tuning                = msdc_execute_tuning,
-	.hw_reset                      = msdc_card_reset,
+	.card_hw_reset                 = msdc_card_reset,
 	.card_busy                     = msdc_card_busy,
 	.prepare_hs400_tuning          = msdc_prepare_hs400_tuning,
 };
@@ -4766,7 +4772,7 @@ static irqreturn_t msdc_irq(int irq, void *dev_id)
 		msdc_dump_dbg_register(NULL, 0, NULL, host);
 		if (host->hw->host_function == MSDC_SD) {
 #ifdef CONFIG_GPIOLIB
-			if (host->hw->cd_level == __gpio_get_value(cd_gpio))
+			if (host->hw->cd_level == gpio_get_value(cd_gpio))
 				WARN_ON(1);
 #endif
 		} else {
@@ -4925,7 +4931,7 @@ int msdc_drv_pm_restore_noirq(struct device *device)
 	if (host->hw->host_function == MSDC_SD) {
 		if (!(host->mmc->caps & MMC_CAP_NONREMOVABLE)) {
 #ifdef CONFIG_GPIOLIB
-			if ((host->hw->cd_level == __gpio_get_value(cd_gpio))
+			if ((host->hw->cd_level == gpio_get_value(cd_gpio))
 			 && host->mmc->card) {
 				mmc_card_set_removed(host->mmc->card);
 				host->card_inserted = 0;
@@ -5027,12 +5033,9 @@ static int msdc_drv_probe(struct platform_device *pdev)
 	if (host->hw->host_function == MSDC_SD)
 		mmc->caps |= MMC_CAP_AGGRESSIVE_PM;
 
-	mmc->caps |= MMC_CAP_ERASE;
-
-#ifdef CONFIG_MTK_EMMC_CQ_SUPPORT
+#ifdef CONFIG_MMC_CRYPTO
 	if (host->hw->host_function == MSDC_EMMC)
-		mmc->caps2 |= MMC_CAP2_SWCQ;
-	msdc_crypto_init_vops(mmc);
+		msdc_crypto_init(mmc);
 #endif
 
 	/* If 0  < mmc->max_busy_timeout < cmd.busy_timeout,
@@ -5188,8 +5191,8 @@ static int msdc_drv_probe(struct platform_device *pdev)
 		}
 	}
 
-	pm_qos_add_request(&host->msdc_pm_qos_req,
-		PM_QOS_CPU_DMA_LATENCY, PM_QOS_DEFAULT_VALUE);
+	cpu_latency_qos_add_request(&host->msdc_pm_qos_req,
+		PM_QOS_DEFAULT_VALUE);
 
 	pm_runtime_set_active(&pdev->dev);
 	pm_runtime_enable(&pdev->dev);
@@ -5214,7 +5217,7 @@ release:
 }
 
 /* 4 device share one driver, using "drvdata" to show difference */
-static int msdc_drv_remove(struct platform_device *pdev)
+static void msdc_drv_remove(struct platform_device *pdev)
 {
 	struct msdc_host *host;
 	struct resource *mem;
@@ -5234,13 +5237,13 @@ static int msdc_drv_remove(struct platform_device *pdev)
 		clk_disable_unprepare(host->aes_clk_ctl);
 #endif
 #endif
-	pm_qos_remove_request(&host->msdc_pm_qos_req);
+	cpu_latency_qos_remove_request(&host->msdc_pm_qos_req);
 	pm_runtime_disable(&pdev->dev);
 	mmc_remove_host(host->mmc);
 
-	dma_free_coherent(NULL, MAX_GPD_NUM * sizeof(struct gpd_t),
+	dma_free_coherent(&pdev->dev, MAX_GPD_NUM * sizeof(struct gpd_t),
 		host->dma.gpd, host->dma.gpd_addr);
-	dma_free_coherent(NULL, MAX_BD_NUM * sizeof(struct bd_t),
+	dma_free_coherent(&pdev->dev, MAX_BD_NUM * sizeof(struct bd_t),
 		host->dma.bd, host->dma.bd_addr);
 	kfree(host->pio_kaddr);
 
@@ -5250,8 +5253,6 @@ static int msdc_drv_remove(struct platform_device *pdev)
 		release_mem_region(mem->start, mem->end - mem->start + 1);
 
 	msdc_remove_host(host);
-
-	return 0;
 }
 
 #ifdef CONFIG_PM
@@ -5269,7 +5270,7 @@ static int msdc_runtime_suspend(struct device *dev)
 	if (host->hclk_ctl)
 		clk_disable_unprepare(host->hclk_ctl);
 
-	pm_qos_update_request(&host->msdc_pm_qos_req,
+	cpu_latency_qos_update_request(&host->msdc_pm_qos_req,
 		PM_QOS_DEFAULT_VALUE);
 
 	return 0;
@@ -5280,7 +5281,7 @@ static int msdc_runtime_resume(struct device *dev)
 	struct msdc_host *host = dev_get_drvdata(dev);
 	struct arm_smccc_res res;
 
-	pm_qos_update_request(&host->msdc_pm_qos_req, 0);
+	cpu_latency_qos_update_request(&host->msdc_pm_qos_req, 0);
 
 	(void)clk_prepare_enable(host->clk_ctl);
 	if (host->aes_clk_ctl)

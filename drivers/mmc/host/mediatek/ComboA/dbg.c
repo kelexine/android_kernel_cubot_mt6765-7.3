@@ -466,7 +466,7 @@ void mmc_low_io_dump(char **buff, unsigned long *size, struct seq_file *m,
 	}
 }
 #else
-void mmc_low_io_dump(char **buff, unsigned long *size, struct seq_file *m,
+static void mmc_low_io_dump(char **buff, unsigned long *size, struct seq_file *m,
 	struct mmc_host *mmc)
 {
 }
@@ -693,7 +693,7 @@ void get_msdc_aee_buffer(unsigned long *vaddr, unsigned long *size)
 }
 #endif
 
-void msdc_cmdq_status_print(struct msdc_host *host, struct seq_file *m)
+static void msdc_cmdq_status_print(struct msdc_host *host, struct seq_file *m)
 {
 #if defined(CONFIG_MTK_EMMC_CQ_SUPPORT) || defined(CONFIG_MTK_EMMC_HW_CQ)
 	struct mmc_host *mmc = host->mmc;
@@ -772,7 +772,7 @@ void msdc_cmdq_status_print(struct msdc_host *host, struct seq_file *m)
 #endif
 }
 
-void msdc_cmdq_func(struct msdc_host *host, const int num, struct seq_file *m)
+static void msdc_cmdq_func(struct msdc_host *host, const int num, struct seq_file *m)
 {
 	void __iomem *base;
 
@@ -863,7 +863,7 @@ static void msdc_select_card_type(struct mmc_host *host)
 	card->mmc_avail_type = avail_type;
 }
 
-void msdc_get_host_mode_speed(struct seq_file *m, struct mmc_host *mmc)
+static void msdc_get_host_mode_speed(struct seq_file *m, struct mmc_host *mmc)
 {
 	struct msdc_host *host = mmc_priv(mmc);
 
@@ -892,7 +892,7 @@ void msdc_get_host_mode_speed(struct seq_file *m, struct mmc_host *mmc)
 
 }
 
-void msdc_set_host_mode_speed(struct seq_file *m,
+static void msdc_set_host_mode_speed(struct seq_file *m,
 	struct mmc_host *mmc, int spd_mode)
 {
 	struct msdc_host *host = mmc_priv(mmc);
@@ -960,7 +960,7 @@ void msdc_set_host_mode_speed(struct seq_file *m,
 	g_emmc_mode_switch = 1;
 
 	if (mmc->card->ext_csd.cache_ctrl) {
-		mmc_flush_cache(mmc->card);
+		mmc_flush_cache(mmc);
 		msdc_cache_ctrl(host, 0, NULL);
 	}
 
@@ -977,7 +977,7 @@ void msdc_set_host_mode_speed(struct seq_file *m,
 	mmc->ios.clock = 260000;
 	msdc_ops_set_ios(mmc, &mmc->ios);
 
-	if (mmc_hw_reset(mmc))
+	if (mmc_hw_reset(mmc->card))
 		seq_puts(m,
 		"[SD_Debug] Reinit card failed, Can not switch speed mode\n");
 
@@ -2742,23 +2742,23 @@ static int msdc_proc_open(struct inode *inode, struct file *file)
 	return single_open(file, msdc_debug_proc_show, inode->i_private);
 }
 
-static const struct file_operations msdc_proc_fops = {
-	.open = msdc_proc_open,
-	.write = msdc_debug_proc_write,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops msdc_proc_fops = {
+	.proc_open = msdc_proc_open,
+	.proc_write = msdc_debug_proc_write,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 
 static int msdc_help_proc_open(struct inode *inode, struct file *file)
 {
 	return single_open(file, msdc_help_proc_show, inode->i_private);
 }
-static const struct file_operations msdc_help_fops = {
-	.open = msdc_help_proc_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops msdc_help_fops = {
+	.proc_open = msdc_help_proc_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 
 static int msdc_sdcard_intr_gpio_value_show(struct seq_file *m, void *v)
@@ -2774,11 +2774,11 @@ static int msdc_sdcard_intr_gpio_value_open(struct inode *inode,
 					inode->i_private);
 }
 
-static const struct file_operations sdcard_intr_gpio_value_fops = {
-	.open = msdc_sdcard_intr_gpio_value_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops sdcard_intr_gpio_value_fops = {
+	.proc_open = msdc_sdcard_intr_gpio_value_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 
 #define MSDC_PROC_SHOW(name, fmt, args...) \
@@ -2795,11 +2795,11 @@ static int msdc_##name##_open(struct inode *inode, struct file *file) \
 { \
 	return single_open(file, msdc_##name##_show, inode->i_private); \
 } \
-static const struct file_operations name##_fops = { \
-	.open = msdc_##name##_open, \
-	.read = seq_read, \
-	.llseek = seq_lseek, \
-	.release = single_release, \
+static const struct proc_ops name##_fops = { \
+	.proc_open = msdc_##name##_open, \
+	.proc_read = seq_read, \
+	.proc_lseek = seq_lseek, \
+	.proc_release = single_release, \
 }
 
 static int msdc_fw_version_show(struct seq_file *m, void *v)
@@ -2826,11 +2826,11 @@ static int msdc_fw_version_open(struct inode *inode, struct file *file)
 	return single_open(file, msdc_fw_version_show, inode->i_private);
 }
 
-static const struct file_operations fw_version_fops = {
-	.open = msdc_fw_version_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops fw_version_fops = {
+	.proc_open = msdc_fw_version_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 
 static int msdc_ext_csd_show(struct seq_file *m, void *v)
@@ -2896,11 +2896,11 @@ static int mmc_ext_csd_open(struct inode *inode, struct file *file)
 	return single_open(file, msdc_ext_csd_show, inode->i_private);
 }
 
-static const struct file_operations ext_csd_fops = {
-	.open = mmc_ext_csd_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops ext_csd_fops = {
+	.proc_open = mmc_ext_csd_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 static const char * const msdc_proc_list[] = {
 	"cid",
@@ -2941,7 +2941,7 @@ MSDC_PROC_SHOW(size, "%d\n", ((u32)card->ext_csd.raw_sectors[3]<<24)
 ((u32)card->ext_csd.raw_sectors[1]<<8)+((u32)card->ext_csd.raw_sectors[0]));
 
 #ifdef CONFIG_MTK_MMC_DEBUG
-static const struct file_operations *proc_fops_list[] = {
+static const struct proc_ops *proc_fops_list[] = {
 	&cid_fops,
 	&life_time_est_typ_a_fops,
 	&life_time_est_typ_b_fops,

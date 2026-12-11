@@ -243,6 +243,10 @@ void mtk_btag_mictx_eval_req(
 int mtk_btag_mictx_get_data(
 	struct mtk_btag_mictx_iostat_struct *iostat);
 void mtk_btag_mictx_update_ctx(__u32 q_depth);
+void mtk_btag_mictx_dump(void);
+void mtk_btag_seq_time(char **buff, unsigned long *size,
+	struct seq_file *seq, uint64_t time);
+void get_blockio_aee_buffer(unsigned long *vaddr, unsigned long *size);
 
 #else
 

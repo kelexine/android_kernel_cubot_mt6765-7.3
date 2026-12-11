@@ -13,6 +13,7 @@
 #include <linux/platform_device.h>
 #include <linux/regmap.h>
 #include <linux/reset.h>
+#include <linux/soc/mediatek/pmic_wrap.h>
 
 #define PWRAP_POLL_DELAY_US	10
 #define PWRAP_POLL_TIMEOUT_US	10000
@@ -2601,6 +2602,23 @@ static int pwrap_probe(struct platform_device *pdev)
 
 	return 0;
 }
+
+struct regmap *pwrap_node_to_regmap(struct device_node *np)
+{
+	struct platform_device *pdev;
+	struct pmic_wrapper *wrp;
+	struct regmap *regmap;
+
+	pdev = of_find_device_by_node(np);
+	if (!pdev)
+		return ERR_PTR(-ENODEV);
+
+	wrp = platform_get_drvdata(pdev);
+	regmap = (wrp && wrp->regmap) ? wrp->regmap : ERR_PTR(-EPROBE_DEFER);
+	put_device(&pdev->dev);
+	return regmap;
+}
+EXPORT_SYMBOL_GPL(pwrap_node_to_regmap);
 
 static struct platform_driver pwrap_drv = {
 	.driver = {

@@ -60,6 +60,7 @@
 #include "host.h"
 #include "bus.h"
 #include "mmc_ops.h"
+#include "mtk_mmc_block.h"
 #include "quirks.h"
 #include "sd_ops.h"
 
@@ -792,6 +793,58 @@ cmd_err:
 	return ioc_err ? ioc_err : err;
 }
 
+#ifdef CONFIG_MTK_EMMC_SUPPORT_OTP
+#define MMC_SEND_WRITE_PROT_TYPE	31
+#define EXT_CSD_USR_WP			171	/* R/W */
+#define US_PERM_WP_EN			4
+
+static int is_otp_dev(struct block_device *bdev)
+{
+	if (bdev && bdev->bd_meta_info &&
+	    !strcmp(bdev->bd_meta_info->volname, "otp"))
+		return 1;
+	return 0;
+}
+
+static int mmc_otp_ops_check(struct block_device *bdev,
+			     struct mmc_ioc_cmd __user *ic_ptr)
+{
+	u32 opcode, arg;
+
+	if (!is_otp_dev(bdev))
+		return 0;
+
+	if ((get_user(opcode, &ic_ptr->opcode) == 0) &&
+	    (get_user(arg, &ic_ptr->arg) == 0)) {
+		if ((opcode == MMC_SET_WRITE_PROT) ||
+		    (opcode == MMC_CLR_WRITE_PROT) ||
+		    (opcode == MMC_SEND_WRITE_PROT) ||
+		    (opcode == MMC_SEND_WRITE_PROT_TYPE)) {
+			if (arg >= bdev_nr_sectors(bdev))
+				return -EFAULT;
+			arg += bdev->bd_start_sect;
+		} else if (opcode == MMC_SWITCH) {
+			if (((arg >> 16) & 0xFF) != EXT_CSD_USR_WP)
+				return -EPERM;
+#ifndef CONFIG_MTK_EMMC_SUPPORT_OTP_FOR_CUSTOMER
+			if (((arg >> 8) & US_PERM_WP_EN) &&
+			    ((((arg >> 24) & 0x3) == MMC_SWITCH_MODE_SET_BITS) ||
+			     (((arg >> 24) & 0x3) == MMC_SWITCH_MODE_WRITE_BYTE)))
+				return -EPERM;
+#endif
+		} else {
+			return -EPERM;
+		}
+		if (put_user(arg, &ic_ptr->arg) != 0)
+			return -EFAULT;
+	} else {
+		return -EFAULT;
+	}
+
+	return 0;
+}
+#endif
+
 static int mmc_blk_check_blkdev(struct block_device *bdev)
 {
 	/*
@@ -799,6 +852,10 @@ static int mmc_blk_check_blkdev(struct block_device *bdev)
 	 * whole block device, not on a partition.  This prevents overspray
 	 * between sibling partitions.
 	 */
+#ifdef CONFIG_MTK_EMMC_SUPPORT_OTP
+	if (is_otp_dev(bdev))
+		return 0;
+#endif
 	if (!capable(CAP_SYS_RAWIO) || bdev_is_partition(bdev))
 		return -EPERM;
 	return 0;
@@ -815,6 +872,12 @@ static int mmc_blk_ioctl(struct block_device *bdev, blk_mode_t mode,
 		ret = mmc_blk_check_blkdev(bdev);
 		if (ret)
 			return ret;
+#ifdef CONFIG_MTK_EMMC_SUPPORT_OTP
+		ret = mmc_otp_ops_check(bdev,
+					(struct mmc_ioc_cmd __user *)arg);
+		if (ret)
+			return ret;
+#endif
 		md = mmc_blk_get(bdev->bd_disk);
 		if (!md)
 			return -EINVAL;
@@ -3366,6 +3429,7 @@ static int __init mmc_blk_init(void)
 	if (res)
 		goto out_blkdev_unreg;
 
+	mt_mmc_biolog_init();
 	return 0;
 
 out_blkdev_unreg:
@@ -3379,6 +3443,7 @@ out_bus_unreg:
 
 static void __exit mmc_blk_exit(void)
 {
+	mt_mmc_biolog_exit();
 	mmc_unregister_driver(&mmc_driver);
 	unregister_blkdev(MMC_BLOCK_MAJOR, "mmc");
 	unregister_chrdev_region(mmc_rpmb_devt, MAX_DEVICES);

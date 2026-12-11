@@ -3,7 +3,6 @@
  * Copyright (c) 2019 MediaTek Inc.
  */
 
-#include <asm/segment.h>
 #include <linux/uaccess.h>
 #include <linux/buffer_head.h>
 #include <linux/delay.h>
@@ -519,7 +518,7 @@ void msdc_dvfs_reg_backup_init(struct msdc_host *host)
 }
 #endif
 
-void sdio_execute_dvfs_autok_mode(struct msdc_host *host, bool ddr208)
+static __maybe_unused void sdio_execute_dvfs_autok_mode(struct msdc_host *host, bool ddr208)
 {
 #ifndef FPGA_PLATFORM
 #ifdef CONFIG_MTK_SDIO_SUPPORT
@@ -662,7 +661,7 @@ static int msdc_io_rw_direct_host(struct mmc_host *host, int write,
 #endif
 
 /* #define DEVICE_RX_READ_DEBUG */
-void sdio_plus_set_device_rx(struct msdc_host *host)
+static __maybe_unused void sdio_plus_set_device_rx(struct msdc_host *host)
 {
 #ifdef CONFIG_MTK_SDIO_SUPPORT
 	struct mmc_host *mmc = host->mmc;
@@ -748,7 +747,7 @@ void sdio_plus_set_device_rx(struct msdc_host *host)
 #define SDIO_CCCR_MTK_DDR208       0xF2
 #define SDIO_MTK_DDR208            0x3
 #define SDIO_MTK_DDR208_SUPPORT    0x2
-int sdio_plus_set_device_ddr208(struct msdc_host *host)
+static __maybe_unused int sdio_plus_set_device_ddr208(struct msdc_host *host)
 {
 #ifdef CONFIG_MTK_SDIO_SUPPORT
 	struct mmc_host *mmc = host->mmc;

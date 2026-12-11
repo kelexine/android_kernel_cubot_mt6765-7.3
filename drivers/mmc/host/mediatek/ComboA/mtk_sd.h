@@ -698,7 +698,11 @@ int msdc_can_apply_cache(unsigned long long start_addr,
 	unsigned int size);
 int msdc_check_otp_ops(unsigned int opcode, unsigned long long start_addr,
 	unsigned int size);
-int msdc_get_part_info(unsigned char *name, struct hd_struct *part);
+struct msdc_part_info {
+	sector_t start_sect;
+	sector_t nr_sects;
+};
+int msdc_get_part_info(unsigned char *name, struct msdc_part_info *part);
 u64 msdc_get_user_capacity(struct msdc_host *host);
 u32 msdc_get_other_capacity(struct msdc_host *host, char *name);
 
@@ -773,5 +777,23 @@ void mmc_remove_card(struct mmc_card *card);
 #define check_mmc_cmd_r1b(opcode) \
 		((opcode == MMC_SWITCH) || \
 		 (opcode == MMC_CMDQ_TASK_MGMT))
+
+void msdc_sdio_power(struct msdc_host *host, u32 on);
+
+void msdc_power_calibration_init(struct msdc_host *host);
+
+void msdc_emmc_power(struct msdc_host *host, u32 on);
+
+void msdc_sd_power(struct msdc_host *host, u32 on);
+
+int wait_sdio_autok_ready(void *data);
+
+int emmc_autok(void);
+
+int sd_autok(void);
+
+int sdio_autok(void);
+
+void get_msdc_aee_buffer(unsigned long *vaddr, unsigned long *size);
 
 #endif /* end of  MT_SD_H */

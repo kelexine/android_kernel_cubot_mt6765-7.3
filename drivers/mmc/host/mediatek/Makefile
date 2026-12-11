@@ -41,19 +41,19 @@ ccflags-y += -I$(srctree)/drivers
 ccflags-y += -I$(srctree)/drivers/mmc/host/mediatek/$(MTK_PLATFORM)
 
 
-ifeq ($(CONFIG_MTK_PLATFORM), "mt6765")
+ifeq ($(MTK_PLATFORM),mt6765)
 ccflags-y += -I$(srctree)/drivers/mmc/host/mediatek/ComboA
 ccflags-y += -I$(srctree)/drivers/mmc/host/mediatek/ComboA/mt6765
 obj-$(CONFIG_MMC_MTK_PRO) += ComboA/
 endif
 
-ifeq ($(CONFIG_MTK_PLATFORM), "mt6761")
+ifeq ($(MTK_PLATFORM),mt6761)
 ccflags-y += -I$(srctree)/drivers/mmc/host/mediatek/ComboA
 ccflags-y += -I$(srctree)/drivers/mmc/host/mediatek/ComboA/mt6765
 obj-$(CONFIG_MMC_MTK_PRO) += ComboA/
 endif
 
-ifeq ($(CONFIG_MTK_PLATFORM), "mt6779")
+ifeq ($(MTK_PLATFORM),mt6779)
 ccflags-y += -I$(srctree)/drivers/mmc/host/mediatek/ComboA
 ccflags-y += -I$(srctree)/drivers/mmc/host/mediatek/ComboA/mt6779
 obj-$(CONFIG_MMC_MTK_PRO) += ComboA/

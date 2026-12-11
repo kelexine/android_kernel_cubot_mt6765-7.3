@@ -11,6 +11,8 @@
 #include <linux/time.h>
 #include <linux/cpumask.h>
 #include <linux/sched/cputime.h>
+#include <linux/sched/clock.h>
+#include <linux/major.h>
 #include <linux/tick.h>
 #include <linux/kernel_stat.h>
 #include <linux/sched.h>
@@ -166,7 +168,7 @@ void mtk_mq_btag_pidlog_insert(struct mtk_btag_pidlogger *pidlog, pid_t pid,
 			(pe->pid == pid) || (pe->pid == 0)) {
 			pe->pid = pid;
 			BUILD_BUG_ON(sizeof(pe->comm) != TASK_COMM_LEN);
-			strncpy(pe->comm, current->comm, sizeof(pe->comm));
+			strscpy(pe->comm, current->comm, sizeof(pe->comm));
 			prw = (write) ? &pe->w : &pe->r;
 			prw->count++;
 			prw->length += len;
@@ -180,7 +182,7 @@ static void mtk_btag_pidlog_add(struct request_queue *q, struct bio *bio,
 	unsigned short pid, __u32 len)
 {
 	int write = bio_data_dir(bio);
-	int major = bio->bi_disk ? MAJOR(bio_dev(bio)) : 0;
+	int major = bio->bi_bdev ? MAJOR(bio_dev(bio)) : 0;
 
 	if (pid != 0xFFFF && major) {
 #ifdef CONFIG_MTK_UFS_BLOCK_IO_LOG
@@ -870,8 +872,7 @@ static int mtk_btag_sub_open(struct inode *inode, struct file *file)
 
 	if (!rc) {
 		struct seq_file *m = file->private_data;
-		struct dentry *entry = container_of(inode->i_dentry.first,
-			struct dentry, d_u.d_alias);
+		struct dentry *entry = file->f_path.dentry;
 
 		if (entry && entry->d_parent) {
 			pr_notice("[BLOCK_TAG] %s: %s/%s\n", __func__,
@@ -884,13 +885,12 @@ static int mtk_btag_sub_open(struct inode *inode, struct file *file)
 	return rc;
 }
 
-static const struct file_operations mtk_btag_sub_fops = {
-	.owner		= THIS_MODULE,
-	.open		= mtk_btag_sub_open,
-	.read		= seq_read,
-	.llseek		= seq_lseek,
-	.release	= seq_release,
-	.write		= mtk_btag_sub_write,
+static const struct proc_ops mtk_btag_sub_fops = {
+	.proc_open	= mtk_btag_sub_open,
+	.proc_read	= seq_read,
+	.proc_lseek	= seq_lseek,
+	.proc_release	= seq_release,
+	.proc_write	= mtk_btag_sub_write,
 };
 
 static ssize_t mtk_btag_mictx_sub_write(struct file *file,
@@ -947,13 +947,12 @@ static int mtk_btag_mictx_sub_open(struct inode *inode, struct file *file)
 	return single_open(file, mtk_btag_mctx_sub_show, inode->i_private);
 }
 
-static const struct file_operations mtk_btag_mictx_sub_fops = {
-	.owner		= THIS_MODULE,
-	.open		= mtk_btag_mictx_sub_open,
-	.read		= seq_read,
-	.llseek		= seq_lseek,
-	.release	= seq_release,
-	.write		= mtk_btag_mictx_sub_write,
+static const struct proc_ops mtk_btag_mictx_sub_fops = {
+	.proc_open	= mtk_btag_mictx_sub_open,
+	.proc_read	= seq_read,
+	.proc_lseek	= seq_lseek,
+	.proc_release	= seq_release,
+	.proc_write	= mtk_btag_mictx_sub_write,
 };
 
 struct mtk_blocktag *mtk_btag_alloc(const char *name,
@@ -994,7 +993,7 @@ struct mtk_blocktag *mtk_btag_alloc(const char *name,
 	}
 	memset(btag->rt.trace, 0,
 		(sizeof(struct mtk_btag_trace) * ringtrace_count));
-	strncpy(btag->name, name, BLOCKTAG_NAME_LEN-1);
+	strscpy(btag->name, name, sizeof(btag->name));
 	spin_lock_init(&btag->rt.lock);
 
 	/* context */
@@ -1146,13 +1145,12 @@ static int mtk_btag_main_open(struct inode *inode, struct file *file)
 	return seq_open(file, &mtk_btag_seq_main_ops);
 }
 
-static const struct file_operations mtk_btag_main_fops = {
-	.owner		= THIS_MODULE,
-	.open		= mtk_btag_main_open,
-	.read		= seq_read,
-	.llseek		= seq_lseek,
-	.release	= seq_release,
-	.write		= mtk_btag_main_write,
+static const struct proc_ops mtk_btag_main_fops = {
+	.proc_open	= mtk_btag_main_open,
+	.proc_read	= seq_read,
+	.proc_lseek	= seq_lseek,
+	.proc_release	= seq_release,
+	.proc_write	= mtk_btag_main_write,
 };
 
 static int mtk_btag_init_procfs(void)

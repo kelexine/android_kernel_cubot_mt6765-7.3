@@ -11,6 +11,7 @@
 #include <linux/time.h>
 #include <linux/tick.h>
 #include <linux/sched.h>
+#include <linux/sched/clock.h>
 #include <linux/mutex.h>
 #include <linux/spinlock.h>
 #include <linux/spinlock_types.h>
