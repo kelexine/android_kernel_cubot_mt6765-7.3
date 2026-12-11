@@ -30,7 +30,9 @@ void __attribute__((weak)) mtk_idle_cg_monitor(int sel) {}
 void __attribute__((weak)) idle_refcnt_inc(void) {}
 void __attribute__((weak)) idle_refcnt_dec(void) {}
 
+bool mtk_spm_arch_type_get(void);
 bool __attribute__((weak)) mtk_spm_arch_type_get(void) { return false; }
+void mtk_spm_arch_type_set(bool type);
 void __attribute__((weak)) mtk_spm_arch_type_set(bool type) {}
 
 /* mtk_dpidle_is_active() for pmic_throttling_dlpt
@@ -40,19 +42,19 @@ void __attribute__((weak)) mtk_spm_arch_type_set(bool type) {}
  *                      => light-loading mode(dlpt 20s)
  */
 #define DPIDLE_ACTIVE_TIME		(1)
-struct timeval pre_dpidle_time;
+struct timespec64 pre_dpidle_time;
 bool mtk_dpidle_is_active(void)
 {
-	struct timeval current_time;
+	struct timespec64 current_time;
 	long diff;
 
-	do_gettimeofday(&current_time);
+	ktime_get_real_ts64(&current_time);
 	diff = current_time.tv_sec - pre_dpidle_time.tv_sec;
 
 	if (diff > DPIDLE_ACTIVE_TIME)
 		return false;
 	else if ((diff == DPIDLE_ACTIVE_TIME) &&
-		(current_time.tv_usec > pre_dpidle_time.tv_usec))
+		(current_time.tv_nsec / 1000 > pre_dpidle_time.tv_nsec / 1000))
 		return false;
 	else
 		return true;
@@ -171,6 +173,7 @@ static void mtk_idle_init(void)
 			, 0644, &idle_state_fops, NULL);
 }
 
+void mtk_cpuidle_framework_init(void);
 void __init mtk_cpuidle_framework_init(void)
 {
 	struct mtk_idle_init_data pInitData = {0, 0};
@@ -209,4 +212,3 @@ void __init mtk_cpuidle_framework_init(void)
 
 	spm_resource_req_init();
 }
-EXPORT_SYMBOL(mtk_cpuidle_framework_init);

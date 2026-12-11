@@ -40,13 +40,12 @@ static int mcdi_ ## name ## _open(struct inode *inode, struct file *file)\
 {									\
 	return single_open(file, _mcdi_ ## name ## _open, inode->i_private);\
 }									\
-static const struct file_operations mcdi_ ## name ## _fops = {		\
-	.owner	= THIS_MODULE,						\
-	.open	= mcdi_ ## name ## _open,				\
-	.read	= mcdi_ ## name ## _read,				\
-	.write	= mcdi_ ## name ## _write,				\
-	.llseek	= seq_lseek,						\
-	.release = single_release,					\
+static const struct proc_ops mcdi_ ## name ## _fops = {		\
+	.proc_open	= mcdi_ ## name ## _open,				\
+	.proc_read	= mcdi_ ## name ## _read,				\
+	.proc_write	= mcdi_ ## name ## _write,				\
+	.proc_lseek	= seq_lseek,						\
+	.proc_release = single_release,					\
 }
 #define PROC_CREATE_MCDI(parent, name)					\
 do {									\

@@ -29,6 +29,7 @@
 #include <mtk_idle_fs/mtk_idle_sysfs.h>
 DEFINE_SPINLOCK(__spm_lock);
 
+void mtk_idle_cond_check_init(void);
 void __attribute__ ((weak)) mtk_idle_cond_check_init(void)
 {
 	aee_sram_printk("NO %s !!!\n", __func__);
@@ -62,6 +63,7 @@ void __attribute__((weak)) spm_do_dram_config_check(void)
 }
 
 /* Note: implemented in mtk_spm_fs.c */
+int spm_fs_init(void);
 int __attribute__((weak)) spm_fs_init(void)
 {
 	aee_sram_printk("NO %s !!!\n", __func__);
@@ -82,6 +84,7 @@ ssize_t __attribute__((weak)) get_spm_last_debug_flag(
 	char *ToUserBuf, size_t sz, void *priv) { return 0; }
 
 /* Note: implemented in mtk_spm_utils.c */
+ssize_t get_spmfw_version( char *ToUserBuf, size_t sz, void *priv);
 ssize_t __attribute__((weak)) get_spmfw_version(
 	char *ToUserBuf, size_t sz, void *priv) { return 0; }
 
@@ -162,9 +165,8 @@ static int spm_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int spm_remove(struct platform_device *pdev)
+static void spm_remove(struct platform_device *pdev)
 {
-	return 0;
 }
 
 static const struct of_device_id spm_of_ids[] = {
@@ -185,11 +187,11 @@ static struct platform_driver spm_dev_drv = {
 static int spm_pm_event(struct notifier_block *notifier, unsigned long pm_event,
 			void *unused)
 {
-	struct timespec ts;
+	struct timespec64 ts;
 	struct rtc_time tm;
 
-	getnstimeofday(&ts);
-	rtc_time_to_tm(ts.tv_sec, &tm);
+	ktime_get_real_ts64(&ts);
+	rtc_time64_to_tm(ts.tv_sec, &tm);
 
 	switch (pm_event) {
 	case PM_HIBERNATION_PREPARE:

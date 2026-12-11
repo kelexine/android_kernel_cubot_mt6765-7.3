@@ -42,6 +42,7 @@ int hps_get_break_en(void)
 	return atomic_read(&hps_ctxt.is_break);
 }
 
+int hps_current_core(void);
 int hps_current_core(void)
 {
 	int load_cores, tlp_cores, online_cores, i;
@@ -204,7 +205,7 @@ static int hps_algo_do_cluster_action(unsigned int cluster_id)
 				return 1;
 			}
 			if (!cpu_online(cpu)) {
-				cpu_up(cpu);
+				add_cpu(cpu);
 				++online_cores;
 			}
 			if (target_cores == online_cores)
@@ -226,7 +227,7 @@ static int hps_algo_do_cluster_action(unsigned int cluster_id)
 				return 1;
 			}
 			if (cpu_online(cpu)) {
-				cpu_down(cpu);
+				remove_cpu(cpu);
 				--online_cores;
 			}
 			if (target_cores == online_cores)
@@ -246,7 +247,7 @@ unsigned int hps_get_cluster_cpus(unsigned int cluster_id)
 	return cpumask_weight(&cpus);
 }
 
-void hps_check_base_limit(struct hps_sys_struct *hps_sys)
+static __maybe_unused void hps_check_base_limit(struct hps_sys_struct *hps_sys)
 {
 	int i;
 
@@ -304,7 +305,7 @@ out:
 	return 0;
 }
 
-void hps_define_root_cluster(struct hps_sys_struct *hps_sys)
+static __maybe_unused void hps_define_root_cluster(struct hps_sys_struct *hps_sys)
 {
 	int i;
 
@@ -324,7 +325,7 @@ void hps_define_root_cluster(struct hps_sys_struct *hps_sys)
 	mutex_unlock(&hps_ctxt.para_lock);
 }
 
-void hps_set_funct_ctrl(void)
+static __maybe_unused void hps_set_funct_ctrl(void)
 {
 	if (!hps_ctxt.enabled)
 		hps_ctxt.hps_func_control &= ~(1 << HPS_FUNC_CTRL_HPS);

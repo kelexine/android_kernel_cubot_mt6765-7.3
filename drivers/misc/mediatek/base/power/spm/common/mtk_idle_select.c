@@ -29,6 +29,7 @@ void __attribute__((weak)) mtk_idle_cond_update_state(void) {}
  * If platform need to blocked idle task by specific define.
  * Please implement it in platform folder
  */
+int mtk_idle_plat_bootblock_check(void);
 int __attribute__((weak)) mtk_idle_plat_bootblock_check(void)
 {
 	return MTK_IDLE_PLAT_READY;

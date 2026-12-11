@@ -292,8 +292,10 @@ EXPORT_SYMBOL_GPL(cm_mgr_to_sspm_command);
 #endif /* USE_SSPM_VER_V2 */
 #endif /* CONFIG_MTK_TINYSYS_SSPM_SUPPORT && defined(USE_CM_MGR_AT_SSPM) */
 
+void dbg_cm_mgr_platform_show(struct seq_file *m);
 void __weak dbg_cm_mgr_platform_show(struct seq_file *m) {}
 
+void dbg_cm_mgr_platform_write(int len, char *cmd, u32 val_1, u32 val_2);
 void __weak dbg_cm_mgr_platform_write(int len, char *cmd, u32 val_1, u32 val_2)
 {}
 

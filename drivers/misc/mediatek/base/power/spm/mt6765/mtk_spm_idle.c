@@ -125,13 +125,13 @@ static void print_ftrace_tag(int idle_type, int cpu, int enter)
 #if MTK_IDLE_TRACE_TAG_ENABLE
 	switch (idle_type) {
 	case IDLE_TYPE_DP:
-		trace_dpidle_rcuidle(cpu, enter);
+		trace_dpidle(cpu, enter);
 		break;
 	case IDLE_TYPE_SO:
-		trace_sodi_rcuidle(cpu, enter);
+		trace_sodi(cpu, enter);
 		break;
 	case IDLE_TYPE_SO3:
-		trace_sodi3_rcuidle(cpu, enter);
+		trace_sodi3(cpu, enter);
 		break;
 	default:
 		break;

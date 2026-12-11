@@ -6,6 +6,7 @@
 #include "mtk_ppm_internal.h"
 
 /* APIs */
+void mt_ppm_set_dvfs_table(unsigned int cpu, struct cpufreq_frequency_table *tbl, unsigned int num, enum dvfs_table_type type);
 void mt_ppm_set_dvfs_table(unsigned int cpu,
 	struct cpufreq_frequency_table *tbl,
 	unsigned int num, enum dvfs_table_type type)

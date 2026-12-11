@@ -53,10 +53,10 @@ static void  _hps_timer_callback(struct timer_list *t)
 
 static long hps_get_current_time_ms(void)
 {
-	struct timeval t;
+	struct timespec64 t;
 
-	do_gettimeofday(&t);
-	return ((t.tv_sec & 0xFFF) * 1000000 + t.tv_usec) / 1000;
+	ktime_get_real_ts64(&t);
+	return ((t.tv_sec & 0xFFF) * 1000000 + t.tv_nsec / 1000) / 1000;
 }
 
 unsigned int hps_get_hvytsk(unsigned int cluster_id)
@@ -67,6 +67,7 @@ unsigned int hps_get_hvytsk(unsigned int cluster_id)
 		return hps_sys.cluster_info[cluster_id].hvyTsk_value;
 }
 
+unsigned int hps_get_bigtsk(unsigned int cluster_id);
 unsigned int hps_get_bigtsk(unsigned int cluster_id)
 {
 	if (cluster_id >= hps_sys.cluster_num)
@@ -75,6 +76,7 @@ unsigned int hps_get_bigtsk(unsigned int cluster_id)
 		return hps_sys.cluster_info[cluster_id].bigTsk_value;
 }
 
+unsigned int hps_get_per_cpu_load(int cpu, int isReset);
 unsigned int hps_get_per_cpu_load(int cpu, int isReset)
 {
 	unsigned int ret;
@@ -162,7 +164,7 @@ ACAO_HPS_START:
 		}
 
 		if (!cpu_online(first_cpu))
-			cpu_up(first_cpu);
+			add_cpu(first_cpu);
 		aee_rr_rec_hps_cb_footprint(4);
 		aee_rr_rec_hps_cb_fp_times((u64) ktime_to_ms(ktime_get()));
 
@@ -172,7 +174,7 @@ ACAO_HPS_START:
 					aee_rr_rec_hps_cb_footprint(5);
 					aee_rr_rec_hps_cb_fp_times(
 					(u64) ktime_to_ms(ktime_get()));
-					cpu_up(cpu);
+					add_cpu(cpu);
 
 					aee_rr_rec_hps_cb_footprint(6);
 					aee_rr_rec_hps_cb_fp_times(
@@ -183,7 +185,7 @@ ACAO_HPS_START:
 					aee_rr_rec_hps_cb_footprint(7);
 					aee_rr_rec_hps_cb_fp_times(
 					(u64) ktime_to_ms(ktime_get()));
-					cpu_down(cpu);
+					remove_cpu(cpu);
 					aee_rr_rec_hps_cb_footprint(8);
 					aee_rr_rec_hps_cb_fp_times(
 					(u64) ktime_to_ms(ktime_get()));
@@ -325,7 +327,7 @@ int hps_core_deinit(void)
 	hps_warn("%s\n", __func__);
 	if (hps_ctxt.periodical_by == HPS_PERIODICAL_BY_TIMER) {
 		/*deinit timer */
-		del_timer_sync(&hps_ctxt.tmr_list);
+		timer_delete_sync(&hps_ctxt.tmr_list);
 	} else if (hps_ctxt.periodical_by == HPS_PERIODICAL_BY_HR_TIMER) {
 		/*deinit timer */
 		r = hrtimer_cancel(&hps_ctxt.hr_timer);
@@ -343,7 +345,7 @@ int hps_del_timer(void)
 		hps_cancel_time = hps_get_current_time_ms();
 	if (hps_ctxt.periodical_by == HPS_PERIODICAL_BY_TIMER) {
 		/*deinit timer */
-		del_timer_sync(&hps_ctxt.tmr_list);
+		timer_delete_sync(&hps_ctxt.tmr_list);
 	} else if (hps_ctxt.periodical_by == HPS_PERIODICAL_BY_HR_TIMER) {
 		hrtimer_cancel(&hps_ctxt.hr_timer);
 	}

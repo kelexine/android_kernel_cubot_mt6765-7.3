@@ -20,7 +20,7 @@ static struct mtk_lp_sysfs_handle mtk_lp_proc_root;
 #endif
 
 static int lp_sys_proc_offset;
-void *mtk_lp_sysfs_procfs_seq_start(struct seq_file *sf, loff_t *ppos)
+static void *mtk_lp_sysfs_procfs_seq_start(struct seq_file *sf, loff_t *ppos)
 {
 	/* return null and seq_next will stop */
 	void *bRet = NULL;
@@ -32,7 +32,7 @@ void *mtk_lp_sysfs_procfs_seq_start(struct seq_file *sf, loff_t *ppos)
 	return bRet;
 }
 
-void *mtk_lp_sysfs_procfs_seq_next(struct seq_file *sf
+static void *mtk_lp_sysfs_procfs_seq_next(struct seq_file *sf
 			, void *v, loff_t *ppos)
 {
 	return NULL;
@@ -62,7 +62,7 @@ static int mtk_lp_sysfs_procfs_seq_show(struct seq_file *sf, void *v)
 	return 0;
 }
 
-void mtk_lp_sysfs_procfs_seq_stop(struct seq_file *sf, void *v)
+static void mtk_lp_sysfs_procfs_seq_stop(struct seq_file *sf, void *v)
 {
 }
 
@@ -82,7 +82,7 @@ static int mtk_lp_sysfs_procfs_open(
 
 	if (error == 0) {
 		((struct seq_file *)filp->private_data)->private
-			= PDE_DATA(inode);
+			= pde_data(inode);
 	}
 	return 0;
 }
@@ -120,16 +120,16 @@ static ssize_t mtk_lp_sysfs_procfs_write(struct file *filp,
 	return bSz;
 }
 
-static const struct file_operations mtk_lpsysfs_proc_op = {
-	.open = mtk_lp_sysfs_procfs_open,
-	.read = mtk_lp_sysfs_procfs_read,
-	.write = mtk_lp_sysfs_procfs_write,
-	.llseek = seq_lseek,
-	.release = mtk_lp_sysfs_procfs_close,
+static const struct proc_ops mtk_lpsysfs_proc_op = {
+	.proc_open = mtk_lp_sysfs_procfs_open,
+	.proc_read = mtk_lp_sysfs_procfs_read,
+	.proc_write = mtk_lp_sysfs_procfs_write,
+	.proc_lseek = seq_lseek,
+	.proc_release = mtk_lp_sysfs_procfs_close,
 };
 
 #if MTK_LP_SYSFS_HAS_ENTRY
-int mtk_lp_proc_root_get(void)
+static int mtk_lp_proc_root_get(void)
 {
 	struct proc_dir_entry *p = NULL;
 	int ret = 0;
@@ -146,6 +146,7 @@ int mtk_lp_proc_root_get(void)
 	return ret;
 }
 
+int mtk_lp_proc_root_put(void);
 int mtk_lp_proc_root_put(void)
 {
 	if (!IS_MTK_LP_SYS_HANDLE_VALID(&mtk_lp_proc_root)) {
@@ -157,6 +158,7 @@ int mtk_lp_proc_root_put(void)
 }
 #endif
 
+int mtk_lp_sysfs_entry_create_plat(const char *name, int mode, struct mtk_lp_sysfs_handle *parent, struct mtk_lp_sysfs_handle *handle);
 int mtk_lp_sysfs_entry_create_plat(const char *name,
 		int mode, struct mtk_lp_sysfs_handle *parent,
 		struct mtk_lp_sysfs_handle *handle)
@@ -193,6 +195,7 @@ int mtk_lp_sysfs_entry_create_plat(const char *name,
 	return bRet;
 }
 
+int mtk_lp_sysfs_entry_node_add_plat(const char *name, int mode, const struct mtk_lp_sysfs_op *op, struct mtk_lp_sysfs_handle *parent, struct mtk_lp_sysfs_handle *node);
 int mtk_lp_sysfs_entry_node_add_plat(const char *name,
 		int mode, const struct mtk_lp_sysfs_op *op,
 		struct mtk_lp_sysfs_handle *parent,
@@ -225,6 +228,7 @@ int mtk_lp_sysfs_entry_node_add_plat(const char *name,
 	return bRet;
 }
 
+int mtk_lp_sysfs_entry_node_remove_plat( struct mtk_lp_sysfs_handle *node);
 int mtk_lp_sysfs_entry_node_remove_plat(
 		struct mtk_lp_sysfs_handle *node)
 {
@@ -235,6 +239,7 @@ int mtk_lp_sysfs_entry_node_remove_plat(
 	return bRet;
 }
 
+int mtk_lp_sysfs_entry_group_create_plat(const char *name, int mode, struct mtk_lp_sysfs_group *_group, struct mtk_lp_sysfs_handle *parent, struct mtk_lp_sysfs_handle *handle);
 int mtk_lp_sysfs_entry_group_create_plat(const char *name,
 		int mode, struct mtk_lp_sysfs_group *_group,
 		struct mtk_lp_sysfs_handle *parent,

@@ -631,6 +631,7 @@ static struct attribute_group spm_attr_group = {
 	.attrs = spm_attrs,
 };
 
+int spm_fs_init(void);
 int spm_fs_init(void)
 {
 	int r;

@@ -99,21 +99,24 @@ void __attribute__((weak)) aee_rr_rec_mcdi_val(int id, u32 val)
 {
 }
 
+void mtk_idle_dump_cnt_in_interval(void);
 void __attribute__((weak)) mtk_idle_dump_cnt_in_interval(void)
 {
 }
 
+void mcdi_set_state_lat(int cpu_type, int state, unsigned int val);
 void __attribute__((weak))
 mcdi_set_state_lat(int cpu_type, int state, unsigned int val)
 {
 }
 
+void mcdi_set_state_res(int cpu_type, int state, unsigned int val);
 void __attribute__((weak))
 mcdi_set_state_res(int cpu_type, int state, unsigned int val)
 {
 }
 
-void wakeup_all_cpu(void)
+static void wakeup_all_cpu(void)
 {
 	int cpu = 0;
 
@@ -126,12 +129,13 @@ void wakeup_all_cpu(void)
 
 	for (cpu = 0; cpu < NF_CPU; cpu++) {
 		if (cpu_online(cpu))
-			smp_send_reschedule(cpu);
+			wake_up_if_idle(cpu);
 	}
 
 	preempt_enable();
 }
 
+void wait_until_all_cpu_powered_on(void);
 void wait_until_all_cpu_powered_on(void)
 {
 	while (!(mcdi_get_gov_data_num_mcusys() == 0x0))
@@ -156,7 +160,7 @@ static int mcdi_stress_task(void *arg)
 static void mcdi_stress_start(void)
 {
 	int i;
-	char name[16] = {0};
+	char name[24] = {0};
 
 	if (mcdi_stress_en)
 		return;
@@ -192,8 +196,10 @@ static void mcdi_idle_state_setting(unsigned long idx, unsigned long enable)
 
 	for (cpu = 0; cpu < NF_CPU; cpu++) {
 		tbl = mcdi_state_tbl_get(cpu);
-		if (tbl->states[idx].disabled != (!enable))
-			tbl->states[idx].disabled = !enable;
+		if (!enable)
+			tbl->states[idx].flags |= CPUIDLE_FLAG_UNUSABLE;
+		else
+			tbl->states[idx].flags &= ~CPUIDLE_FLAG_UNUSABLE;
 	}
 }
 
@@ -209,7 +215,7 @@ static ssize_t mcdi_state_read(struct file *filp,
 	int i;
 	char *p = dbg_buf;
 	unsigned long ac_cpu_cond_info[NF_ANY_CORE_CPU_COND_INFO] = {0};
-	int latency_req = pm_qos_request(PM_QOS_CPU_DMA_LATENCY);
+	int latency_req = cpu_latency_qos_limit();
 
 	struct mcdi_feature_status feature_stat;
 
@@ -536,18 +542,19 @@ static void __go_to_wfi(int cpu)
 {
 	/* remove_cpu_from_prefer_schedule_domain(cpu); */
 
-	trace_rgidle_rcuidle(cpu, 1);
+	trace_rgidle(cpu, 1);
 
 	isb();
 	/* memory barrier before WFI */
 	mb();
 	wfi();
 
-	trace_rgidle_rcuidle(cpu, 0);
+	trace_rgidle(cpu, 0);
 
 	/* add_cpu_to_prefer_schedule_domain(cpu); */
 }
 
+void mcdi_heart_beat_log_dump(void);
 void mcdi_heart_beat_log_dump(void)
 {
 	static struct mtk_mcdi_buf buf;
@@ -674,7 +681,7 @@ int mcdi_enter(int cpu)
 
 	if (state >= MCDI_STATE_WFI && state <= MCDI_STATE_CLUSTER_OFF) {
 		mcdi_sta = &(mcdi_state_tbl_get(cpu)->states[state]);
-		sched_idle_set_state(mcdi_sta, state);
+		sched_idle_set_state(mcdi_sta);
 	}
 
 	set_mcdi_idle_state(cpu, state);
@@ -690,7 +697,7 @@ int mcdi_enter(int cpu)
 		break;
 	case MCDI_STATE_CPU_OFF:
 
-		trace_mcdi_rcuidle(cpu, 1);
+		trace_mcdi(cpu, 1);
 
 		aee_rr_rec_mcdi_val(cpu, MCDI_STATE_CPU_OFF << 16 | 0xff);
 
@@ -698,14 +705,14 @@ int mcdi_enter(int cpu)
 
 		aee_rr_rec_mcdi_val(cpu, 0x0);
 
-		trace_mcdi_rcuidle(cpu, 0);
+		trace_mcdi(cpu, 0);
 
 		mcdi_cnt_cpu[cpu]++;
 
 		break;
 	case MCDI_STATE_CLUSTER_OFF:
 
-		trace_mcdi_rcuidle(cpu, 1);
+		trace_mcdi(cpu, 1);
 
 		aee_rr_rec_mcdi_val(cpu, MCDI_STATE_CLUSTER_OFF << 16 | 0xff);
 
@@ -713,7 +720,7 @@ int mcdi_enter(int cpu)
 
 		aee_rr_rec_mcdi_val(cpu, 0x0);
 
-		trace_mcdi_rcuidle(cpu, 0);
+		trace_mcdi(cpu, 0);
 
 		mcdi_cnt_cpu[cpu]++;
 
@@ -742,7 +749,7 @@ int mcdi_enter(int cpu)
 	mcdi_usage_calc(cpu);
 
 	if (state >= MCDI_STATE_WFI && state <= MCDI_STATE_CLUSTER_OFF)
-		sched_idle_set_state(NULL, -1);
+		sched_idle_set_state(NULL);
 
 	mcdi_governor_reflect(cpu, state);
 
@@ -777,7 +784,7 @@ bool _mcdi_task_pause(bool paused)
 
 	if (paused) {
 
-		trace_mcdi_task_pause_rcuidle(smp_processor_id(), true);
+		trace_mcdi_task_pause(smp_processor_id(), true);
 
 		/* Notify SSPM to disable MCDI */
 		mcdi_mbox_write(MCDI_MBOX_PAUSE_ACTION, 1);
@@ -793,7 +800,7 @@ bool _mcdi_task_pause(bool paused)
 		while (!(mcdi_mbox_read(MCDI_MBOX_PAUSE_ACK) == 0))
 			;
 
-		trace_mcdi_task_pause_rcuidle(smp_processor_id(), 0);
+		trace_mcdi_task_pause(smp_processor_id(), 0);
 	}
 
 	return true;

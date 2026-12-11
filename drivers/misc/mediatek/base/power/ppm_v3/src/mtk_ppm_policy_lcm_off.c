@@ -26,6 +26,7 @@ static struct ppm_policy_data lcmoff_policy = {
 	.status_change_cb	= ppm_lcmoff_status_change_cb,
 };
 
+bool ppm_lcmoff_is_policy_activated(void);
 bool ppm_lcmoff_is_policy_activated(void)
 {
 	bool is_activate;
@@ -175,7 +176,7 @@ static int __init ppm_lcmoff_policy_init(void)
 
 	struct pentry {
 		const char *name;
-		const struct file_operations *fops;
+		const struct proc_ops *fops;
 	};
 
 	const struct pentry entries[] = {

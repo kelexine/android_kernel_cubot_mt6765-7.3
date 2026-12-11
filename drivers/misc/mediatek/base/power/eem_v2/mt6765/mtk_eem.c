@@ -389,8 +389,8 @@ static int get_devinfo(void)
  * function declarations of EEM detectors
  *============================================================
  */
-static void mt_ptp_lock(unsigned long *flags);
-static void mt_ptp_unlock(unsigned long *flags);
+void mt_ptp_lock(unsigned long *flags);
+void mt_ptp_unlock(unsigned long *flags);
 
 /*=============================================================
  * Local function definition
@@ -493,7 +493,7 @@ void base_ops_disable_locked(struct eem_det *det, int reason)
 
 		/* Clear EEM interrupt EEMINTSTS */
 		eem_write(EEMINTSTS, 0x00ffffff);
-		/* fall through */
+		fallthrough;
 
 	case BY_PROCFS_INIT2: /* 8 */
 		/* set init2 value to DVFS table (PMIC) */
@@ -513,7 +513,7 @@ void base_ops_disable_locked(struct eem_det *det, int reason)
 
 		/* Clear EEM interrupt EEMINTSTS */
 		eem_write(EEMINTSTS, 0x00ffffff);
-		/* fall through */
+		fallthrough;
 
 	case BY_PROCFS: /* 1 */
 		det->disabled |= reason;
@@ -937,17 +937,17 @@ void base_ops_get_orig_volt_table(struct eem_det *det)
 
 static long long eem_get_current_time_us(void)
 {
-	struct timeval t;
+	struct timespec64 t;
 
-	do_gettimeofday(&t);
-	return((t.tv_sec & 0xFFF) * 1000000 + t.tv_usec);
+	ktime_get_real_ts64(&t);
+	return((t.tv_sec & 0xFFF) * 1000000 + t.tv_nsec / 1000);
 }
 
 /*=============================================================
  * Global function definition
  *=============================================================
  */
-static void mt_ptp_lock(unsigned long *flags)
+void mt_ptp_lock(unsigned long *flags)
 {
 	spin_lock_irqsave(&eem_spinlock, *flags);
 	eem_pTime_us = eem_get_current_time_us();
@@ -955,7 +955,7 @@ static void mt_ptp_lock(unsigned long *flags)
 }
 EXPORT_SYMBOL(mt_ptp_lock);
 
-static void mt_ptp_unlock(unsigned long *flags)
+void mt_ptp_unlock(unsigned long *flags)
 {
 	eem_cTime_us = eem_get_current_time_us();
 	EEM_IS_TOO_LONG();
@@ -2468,7 +2468,7 @@ static irqreturn_t eem_isr(int irq, void *dev_id)
 	return IRQ_HANDLED;
 }
 
-void eem_init02(const char *str)
+static void eem_init02(const char *str)
 {
 	struct eem_det *det;
 	struct eem_ctrl *ctrl;
@@ -2513,6 +2513,7 @@ static void eem_buck_set_mode(unsigned int mode)
 		regulator_set_mode(eem_regulator_vproc, REGULATOR_MODE_NORMAL);
 }
 
+void eem_init01(void);
 void eem_init01(void)
 {
 	struct eem_det *det;
@@ -2756,6 +2757,7 @@ static struct platform_driver eem_driver = {
 };
 
 #ifdef CONFIG_PROC_FS
+int mt_eem_opp_num(enum eem_det_id id);
 int mt_eem_opp_num(enum eem_det_id id)
 {
 	struct eem_det *det = id_to_eem_det(id);
@@ -2767,6 +2769,7 @@ int mt_eem_opp_num(enum eem_det_id id)
 }
 EXPORT_SYMBOL(mt_eem_opp_num);
 
+void mt_eem_opp_freq(enum eem_det_id id, unsigned int *freq);
 void mt_eem_opp_freq(enum eem_det_id id, unsigned int *freq)
 {
 	struct eem_det *det = id_to_eem_det(id);
@@ -2781,6 +2784,7 @@ void mt_eem_opp_freq(enum eem_det_id id, unsigned int *freq)
 }
 EXPORT_SYMBOL(mt_eem_opp_freq);
 
+void mt_eem_opp_status(enum eem_det_id id, unsigned int *temp, unsigned int *volt);
 void mt_eem_opp_status(enum eem_det_id id, unsigned int *temp,
 	unsigned int *volt)
 {
@@ -2871,7 +2875,7 @@ static ssize_t eem_debug_proc_write(struct file *file,
 	int ret;
 	int enabled = 0;
 	char *buf = (char *) __get_free_page(GFP_USER);
-	struct eem_det *det = (struct eem_det *)PDE_DATA(file_inode(file));
+	struct eem_det *det = (struct eem_det *)pde_data(file_inode(file));
 
 	FUNC_ENTER(FUNC_LV_HELP);
 
@@ -2916,7 +2920,7 @@ out:
 /*
  * show current EEM data
  */
-void eem_dump_reg_by_det(struct eem_det *det, struct seq_file *m)
+static void eem_dump_reg_by_det(struct eem_det *det, struct seq_file *m)
 {
 	unsigned int i, k;
 #if DUMP_DATA_TO_DE
@@ -3223,7 +3227,7 @@ static ssize_t eem_offset_proc_write(struct file *file,
 	int ret;
 	char *buf = (char *) __get_free_page(GFP_USER);
 	int offset = 0;
-	struct eem_det *det = (struct eem_det *)PDE_DATA(file_inode(file));
+	struct eem_det *det = (struct eem_det *)pde_data(file_inode(file));
 	unsigned long flags;
 
 	FUNC_ENTER(FUNC_LV_HELP);
@@ -3268,15 +3272,14 @@ out:
 		struct file *file)				\
 	{							\
 		return single_open(file, name ## _proc_show,	\
-			PDE_DATA(inode));			\
+			pde_data(inode));			\
 	}							\
-	static const struct file_operations name ## _proc_fops = {	\
-		.owner		  = THIS_MODULE,			\
-		.open		   = name ## _proc_open,		\
-		.read		   = seq_read,				\
-		.llseek		 = seq_lseek,				\
-		.release		= single_release,		\
-		.write		  = name ## _proc_write,		\
+	static const struct proc_ops name ## _proc_fops = {	\
+		.proc_open		   = name ## _proc_open,		\
+		.proc_read		   = seq_read,				\
+		.proc_lseek		 = seq_lseek,				\
+		.proc_release		= single_release,		\
+		.proc_write		  = name ## _proc_write,		\
 	}
 
 #define PROC_FOPS_RO(name)					\
@@ -3284,14 +3287,13 @@ out:
 		struct file *file)				\
 	{							\
 		return single_open(file, name ## _proc_show,	\
-			PDE_DATA(inode));			\
+			pde_data(inode));			\
 	}							\
-	static const struct file_operations name ## _proc_fops = {	\
-		.owner		  = THIS_MODULE,			\
-		.open		   = name ## _proc_open,		\
-		.read		   = seq_read,				\
-		.llseek		 = seq_lseek,				\
-		.release		= single_release,		\
+	static const struct proc_ops name ## _proc_fops = {	\
+		.proc_open		   = name ## _proc_open,		\
+		.proc_read		   = seq_read,				\
+		.proc_lseek		 = seq_lseek,				\
+		.proc_release		= single_release,		\
 	}
 
 #define PROC_ENTRY(name)	{__stringify(name), &name ## _proc_fops}
@@ -3315,7 +3317,7 @@ static int create_procfs(void)
 
 	struct pentry {
 		const char *name;
-		const struct file_operations *fops;
+		const struct proc_ops *fops;
 	};
 
 	struct pentry det_entries[] = {
@@ -3458,8 +3460,8 @@ static int __init eem_init(void)
 	informEEMisReady = 1;
 
 	/* init timer for log / volt */
-	hrtimer_init(&eem_log_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	eem_log_timer.function = eem_log_timer_func;
+	hrtimer_setup(&eem_log_timer, eem_log_timer_func,
+		      CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 
 	/*
 	 * reg platform device driver

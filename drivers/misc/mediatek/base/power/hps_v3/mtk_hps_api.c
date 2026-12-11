@@ -371,6 +371,7 @@ int hps_set_enabled(unsigned int enabled)
 /*
  * hps get/set power mode
  */
+int hps_get_powmode_status(unsigned int *pwrmode_ptr);
 int hps_get_powmode_status(unsigned int *pwrmode_ptr)
 {
 	if (hps_ctxt.init_state != INIT_STATE_DONE)
@@ -384,6 +385,7 @@ int hps_get_powmode_status(unsigned int *pwrmode_ptr)
 	return 0;
 }
 
+int hps_set_powmode_status(unsigned int pwrmode);
 int hps_set_powmode_status(unsigned int pwrmode)
 {
 	if (hps_ctxt.init_state != INIT_STATE_DONE)
@@ -402,6 +404,7 @@ int hps_set_powmode_status(unsigned int pwrmode)
 /*
  * hps get/set PPM_power mode
  */
+int hps_get_ppm_powmode_status(unsigned int *pwrmode_ptr);
 int hps_get_ppm_powmode_status(unsigned int *pwrmode_ptr)
 {
 	if (hps_ctxt.init_state != INIT_STATE_DONE)
@@ -415,6 +418,7 @@ int hps_get_ppm_powmode_status(unsigned int *pwrmode_ptr)
 	return 0;
 }
 
+int hps_set_ppm_powmode_status(unsigned int pwrmode);
 int hps_set_ppm_powmode_status(unsigned int pwrmode)
 {
 	if (hps_ctxt.init_state != INIT_STATE_DONE)

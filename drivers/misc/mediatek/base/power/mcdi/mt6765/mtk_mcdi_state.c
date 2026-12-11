@@ -206,6 +206,7 @@ do {                                                                     \
 	}                                                                \
 } while (0)
 
+void mcdi_set_state_lat(int cpu_type, int state, unsigned int val);
 void mcdi_set_state_lat(int cpu_type, int state, unsigned int val)
 {
 	if (invalid_type_and_state(cpu_type, state))
@@ -214,6 +215,7 @@ void mcdi_set_state_lat(int cpu_type, int state, unsigned int val)
 	__mcdi_set_state(cpu_type, state, exit_latency, val);
 }
 
+void mcdi_set_state_res(int cpu_type, int state, unsigned int val);
 void mcdi_set_state_res(int cpu_type, int state, unsigned int val)
 {
 	if (invalid_type_and_state(cpu_type, state))
@@ -255,6 +257,7 @@ struct cpuidle_driver *mcdi_state_tbl_get(int cpu)
 	return &mtk_acao_mcdi_state[tbl_idx];
 }
 
+int mtk_cpuidle_register_driver(void);
 int mtk_cpuidle_register_driver(void)
 {
 	int ret;
@@ -283,6 +286,7 @@ int mtk_cpuidle_register_driver(void)
 	return ret;
 }
 
+void mtk_cpuidle_unregister_driver(void);
 void mtk_cpuidle_unregister_driver(void)
 {
 	cpuidle_unregister_driver(&mtk_cpuidle_driver_set_0);

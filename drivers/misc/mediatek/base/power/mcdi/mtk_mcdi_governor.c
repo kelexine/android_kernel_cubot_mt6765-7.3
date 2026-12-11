@@ -119,11 +119,11 @@ unsigned int mcdi_get_gov_data_num_mcusys(void)
 	return ret;
 }
 
-void set_mcdi_enable_by_pm_qos(bool en)
+static void set_mcdi_enable_by_pm_qos(bool en)
 {
 	s32 latency_req = en ? PM_QOS_DEFAULT_VALUE : 2;
 
-	pm_qos_update_request(&mcdi_qos_request, latency_req);
+	cpu_latency_qos_update_request(&mcdi_qos_request, latency_req);
 }
 
 void any_core_cpu_cond_inc(int idx)
@@ -238,9 +238,9 @@ static void mcdi_set_timer(int cpu)
 	mcdi_cluster.tmr_running = true;
 	mcdi_cluster.owner = cpu;
 
-	RCU_NONIDLE(hrtimer_start(&mcdi_cluster.timer,
-			ns_to_ktime(time_us * NSEC_PER_USEC),
-			HRTIMER_MODE_REL_PINNED));
+	hrtimer_start(&mcdi_cluster.timer,
+		      ns_to_ktime(time_us * NSEC_PER_USEC),
+		      HRTIMER_MODE_REL_PINNED);
 
 	spin_unlock_irqrestore(&mcdi_cluster_spin_lock, flags);
 
@@ -262,7 +262,7 @@ static void mcdi_cancel_timer(int cpu)
 	if (mcdi_cluster.tmr_running) {
 		mcdi_cluster.tmr_running = false;
 		mcdi_cluster.owner = -1;
-		RCU_NONIDLE(hrtimer_try_to_cancel(&mcdi_cluster.timer));
+		hrtimer_try_to_cancel(&mcdi_cluster.timer);
 	}
 
 	spin_unlock_irqrestore(&mcdi_cluster_spin_lock, flags);
@@ -390,7 +390,7 @@ bool is_last_core_in_cluster(int cpu)
 	return num_cluster == avail_cnt_cluster;
 }
 
-void cluster_off_check(int cpu, int *state)
+static void cluster_off_check(int cpu, int *state)
 {
 	unsigned int cpu_mask = 0;
 
@@ -432,7 +432,7 @@ void cluster_off_check(int cpu, int *state)
 	}
 }
 
-bool any_core_deepidle_sodi_residency_check(int cpu)
+static bool any_core_deepidle_sodi_residency_check(int cpu)
 {
 	int spm_state;
 	unsigned int cpu_mask = 0;
@@ -455,7 +455,7 @@ bool any_core_deepidle_sodi_residency_check(int cpu)
 	return true;
 }
 
-int any_core_deepidle_sodi_check(int cpu)
+static int any_core_deepidle_sodi_check(int cpu)
 {
 	int state;
 	int mtk_idle_state;
@@ -465,7 +465,7 @@ int any_core_deepidle_sodi_check(int cpu)
 	/* Check residency */
 	if (!any_core_deepidle_sodi_residency_check(cpu)) {
 
-		trace_any_core_residency_rcuidle(cpu);
+		trace_any_core_residency(cpu);
 
 		any_core_cpu_cond_inc(RESIDENCY_CNT);
 
@@ -484,7 +484,7 @@ int any_core_deepidle_sodi_check(int cpu)
 
 	if (!is_anycore_dpidle_sodi_state(state)) {
 		release_last_core_prot();
-		/* trace_mtk_idle_select_rcuidle(cpu, mtk_idle_state); */
+		/* trace_mtk_idle_select(cpu, mtk_idle_state); */
 	}
 
 	return state;
@@ -513,16 +513,16 @@ int mcdi_governor_select(int cpu, int cluster_idx)
 	bool last_core_token_get = false;
 	struct mcdi_status *mcdi_sta = NULL;
 	struct cpuidle_driver *tbl = mcdi_state_tbl_get(cpu);
-	int latency_req = pm_qos_request(PM_QOS_CPU_DMA_LATENCY);
+	int latency_req = cpu_latency_qos_limit();
 
 	if (!is_mcdi_working())
 		return MCDI_STATE_WFI;
 
 	if (boot_time_check != 1) {
-		struct timespec uptime;
+		struct timespec64 uptime;
 		unsigned long val;
 
-		get_monotonic_boottime(&uptime);
+		ktime_get_boottime_ts64(&uptime);
 		val = (unsigned long)uptime.tv_sec;
 
 		if (val >= BOOT_TIME_LIMIT) {
@@ -573,11 +573,11 @@ int mcdi_governor_select(int cpu, int cluster_idx)
 		if (tbl->states[MCDI_STATE_CLUSTER_OFF + 1].exit_latency
 				< latency_req) {
 
-			/* trace_check_anycore_rcuidle(cpu, 1, -1); */
+			/* trace_check_anycore(cpu, 1, -1); */
 
 			select_state = any_core_deepidle_sodi_check(cpu);
 
-			/* trace_check_anycore_rcuidle(cpu, 0, select_state); */
+			/* trace_check_anycore(cpu, 0, select_state); */
 
 		} else {
 			any_core_cpu_cond_inc(LATENCY_CNT);
@@ -753,7 +753,6 @@ void set_mcdi_s_state(int state)
 
 static void mcdi_cluster_init(void)
 {
-	mcdi_cluster.timer.function = mcdi_hrtimer_func;
 	mcdi_cluster.use_max_remain = true;
 	mcdi_cluster.owner = -1;
 	mcdi_cluster.chk_res_each_core = false;
@@ -763,8 +762,8 @@ static void mcdi_cluster_init(void)
 	else
 		mcdi_cluster.tmr_en = false;
 
-	hrtimer_init(&mcdi_cluster.timer,
-			CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+	hrtimer_setup(&mcdi_cluster.timer, mcdi_hrtimer_func,
+		      CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 }
 
 void mcdi_governor_init(void)
@@ -772,8 +771,8 @@ void mcdi_governor_init(void)
 	unsigned long flags;
 	int i;
 
-	pm_qos_add_request(&mcdi_qos_request,
-		PM_QOS_CPU_DMA_LATENCY, PM_QOS_DEFAULT_VALUE);
+	cpu_latency_qos_add_request(&mcdi_qos_request,
+		PM_QOS_DEFAULT_VALUE);
 
 	mcdi_avail_cpu_cluster_update();
 
@@ -883,7 +882,7 @@ void idle_refcnt_inc(void)
 	spin_unlock_irqrestore(&all_cpu_idle_spin_lock, flags);
 
 	/* if (enter) */
-		/* trace_all_cpu_idle_rcuidle(1); */
+		/* trace_all_cpu_idle(1); */
 }
 
 void idle_refcnt_dec(void)
@@ -923,7 +922,7 @@ void idle_refcnt_dec(void)
 	spin_unlock_irqrestore(&all_cpu_idle_spin_lock, flags);
 
 	/* if (leave) */
-		/* trace_all_cpu_idle_rcuidle(0); */
+		/* trace_all_cpu_idle(0); */
 }
 
 int all_cpu_idle_ratio_get(void)
@@ -978,7 +977,7 @@ bool is_all_cpu_idle_criteria(void)
 
 	end_tick = sched_clock();
 
-	/* trace_mtk_menu_rcuidle(smp_processor_id(), */
+	/* trace_mtk_menu(smp_processor_id(), */
 		/* all_idle_ratio, (int)(end_tick - start_tick)); */
 
 	return (all_idle_ratio >= thd_percent);

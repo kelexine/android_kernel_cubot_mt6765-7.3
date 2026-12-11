@@ -373,7 +373,7 @@ static void cpu_power_gain_ptr(int opp, int tbl, int cluster)
 }
 
 static int cm_mgr_get_idx(void);
-int cpu_power_gain_opp(int bw, int is_up, int opp, int ratio_idx, int idx)
+static int cpu_power_gain_opp(int bw, int is_up, int opp, int ratio_idx, int idx)
 {
 	cpu_power_gain_ptr(opp, cm_mgr_get_idx(), idx % CM_MGR_CPU_CLUSTER);
 

@@ -562,11 +562,11 @@ static int hps_freeze(struct device *dev)
 	hps_ctxt.enabled = 0;
 	/* Force fix cpu0 at IPOH stage */
 	if (!cpu_online(0))
-		cpu_up(0);
+		add_cpu(0);
 	for (cpu = hps_ctxt.big_cpu_id_max; cpu > hps_ctxt.little_cpu_id_min;
 	cpu--) {
 		if (cpu_online(cpu))
-			cpu_down(cpu);
+			remove_cpu(cpu);
 	}
 	mutex_unlock(&hps_ctxt.lock);
 

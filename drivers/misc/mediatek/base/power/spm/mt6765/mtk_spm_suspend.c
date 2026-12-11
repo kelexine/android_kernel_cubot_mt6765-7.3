@@ -61,12 +61,14 @@ int __attribute__ ((weak)) mtk_enter_idle_state(int idx)
 	return -1;
 }
 
+int vcorefs_get_curr_ddr(void);
 int __attribute__ ((weak)) vcorefs_get_curr_ddr(void)
 {
 	printk_deferred("[name:spm&]NO %s !!!\n", __func__);
 	return -1;
 }
 
+int vcorefs_get_curr_vcore(void);
 int  __attribute__ ((weak)) vcorefs_get_curr_vcore(void)
 {
 	printk_deferred("[name:spm&]NO %s !!!\n", __func__);
@@ -143,11 +145,11 @@ static void get_spm_wakesrc_irq(void)
 static int spm_suspend_pm_event(struct notifier_block *notifier,
 			unsigned long pm_event, void *unused)
 {
-	struct timespec ts;
+	struct timespec64 ts;
 	struct rtc_time tm;
 
-	getnstimeofday(&ts);
-	rtc_time_to_tm(ts.tv_sec, &tm);
+	ktime_get_real_ts64(&ts);
+	rtc_time64_to_tm(ts.tv_sec, &tm);
 
 	switch (pm_event) {
 	case PM_HIBERNATION_PREPARE:
@@ -385,6 +387,7 @@ bool spm_is_enable_sleep(void)
 	return true;
 }
 
+bool spm_suspend_condition_check(void);
 bool spm_suspend_condition_check(void)
 {
 	if (is_infra_pdn(suspend_pcm_flags) && !is_cpu_pdn(suspend_pcm_flags)) {
@@ -543,7 +546,7 @@ RESTORE_IRQ:
 	return last_wr;
 }
 
-int __init spm_logger_init(void)
+static int __init spm_logger_init(void)
 {
 	int ret;
 

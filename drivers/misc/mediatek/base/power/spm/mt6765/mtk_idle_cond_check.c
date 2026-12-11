@@ -439,6 +439,7 @@ static int get_base_from_node(
 	return 0;
 }
 
+int mtk_idle_cond_check_init(void);
 int __init mtk_idle_cond_check_init(void)
 {
 	get_base_from_node("mediatek,mt6765-infracfg", &infrasys_base, 0);

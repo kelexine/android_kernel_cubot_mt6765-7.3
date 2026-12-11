@@ -36,6 +36,7 @@ static bool md1_ccci_ready;
 #define _BIT_(_bit_)		(unsigned int)(1 << (_bit_))
 #define _BITMASK_(_bits_)	\
 (((unsigned int)-1>>(31-((1)?_bits_)))&~((1U<<((0)?_bits_))-1))
+#undef MAX
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 u32 __attribute__ ((weak))
@@ -169,28 +170,26 @@ static int mt_mdpm_power_proc_show(struct seq_file *m, void *v)
 #define PROC_FOPS_RW(name)						\
 static int mt_ ## name ## _proc_open(struct inode *inode, struct file *file)\
 {									\
-	return single_open(file, mt_ ## name ## _proc_show, PDE_DATA(inode));\
+	return single_open(file, mt_ ## name ## _proc_show, pde_data(inode));\
 }									\
-static const struct file_operations mt_ ## name ## _proc_fops = {	\
-	.owner		= THIS_MODULE,					\
-	.open		= mt_ ## name ## _proc_open,			\
-	.read		= seq_read,					\
-	.llseek		= seq_lseek,					\
-	.release	= single_release,				\
-	.write		= mt_ ## name ## _proc_write,			\
+static const struct proc_ops mt_ ## name ## _proc_fops = {	\
+	.proc_open		= mt_ ## name ## _proc_open,			\
+	.proc_read		= seq_read,					\
+	.proc_lseek		= seq_lseek,					\
+	.proc_release	= single_release,				\
+	.proc_write		= mt_ ## name ## _proc_write,			\
 }
 
 #define PROC_FOPS_RO(name)						\
 static int mt_ ## name ## _proc_open(struct inode *inode, struct file *file)\
 {									\
-	return single_open(file, mt_ ## name ## _proc_show, PDE_DATA(inode));\
+	return single_open(file, mt_ ## name ## _proc_show, pde_data(inode));\
 }									\
-static const struct file_operations mt_ ## name ## _proc_fops = {	\
-	.owner		= THIS_MODULE,				\
-	.open		= mt_ ## name ## _proc_open,		\
-	.read		= seq_read,				\
-	.llseek		= seq_lseek,				\
-	.release	= single_release,			\
+static const struct proc_ops mt_ ## name ## _proc_fops = {	\
+	.proc_open		= mt_ ## name ## _proc_open,		\
+	.proc_read		= seq_read,				\
+	.proc_lseek		= seq_lseek,				\
+	.proc_release	= single_release,			\
 }
 
 #define PROC_ENTRY(name)	{__stringify(name), &mt_ ## name ## _proc_fops}
@@ -205,7 +204,7 @@ static int mt_mdpm_create_procfs(void)
 
 	struct pentry {
 		const char *name;
-		const struct file_operations *fops;
+		const struct proc_ops *fops;
 	};
 
 	const struct pentry entries[] = {

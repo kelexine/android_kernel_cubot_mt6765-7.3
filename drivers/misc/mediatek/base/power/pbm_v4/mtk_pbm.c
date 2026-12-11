@@ -148,6 +148,7 @@ static int get_battery_volt(void)
 #endif
 }
 
+unsigned int ma_to_mw(unsigned int val);
 unsigned int ma_to_mw(unsigned int val)
 {
 	unsigned int bat_vol = 0;
@@ -155,8 +156,8 @@ unsigned int ma_to_mw(unsigned int val)
 
 	bat_vol = get_battery_volt();	/* return mV */
 	if (bat_vol <= 0) {
-		pr_notice_ratelimited("[%s] wrong volt=%d, set 4V\n",
-			bat_vol);
+		pr_notice_ratelimited("[%s] wrong volt=%u, set 4V\n",
+			__func__, bat_vol);
 		bat_vol = 4000;
 	}
 
@@ -167,7 +168,7 @@ unsigned int ma_to_mw(unsigned int val)
 	return ret_val;
 }
 
-void dump_kicker_info(void)
+static __maybe_unused void dump_kicker_info(void)
 {
 	struct hpf *hpfmgr = &hpf_ctrl;
 
@@ -178,7 +179,7 @@ void dump_kicker_info(void)
 			hpfmgr->loading_gpu);
 }
 
-int hpf_get_power_leakage(void)
+static int hpf_get_power_leakage(void)
 {
 	struct hpf *hpfmgr = &hpf_ctrl;
 	unsigned int leakage_cpu = 0, leakage_gpu = 0;
@@ -194,14 +195,14 @@ int hpf_get_power_leakage(void)
 	return hpfmgr->loading_leakage;
 }
 
-unsigned long hpf_get_power_cpu(void)
+static unsigned long hpf_get_power_cpu(void)
 {
 	struct hpf *hpfmgr = &hpf_ctrl;
 
 	return hpfmgr->loading_cpu;
 }
 
-unsigned long hpf_get_power_gpu(void)
+static unsigned long hpf_get_power_gpu(void)
 {
 	struct hpf *hpfmgr = &hpf_ctrl;
 
@@ -211,7 +212,7 @@ unsigned long hpf_get_power_gpu(void)
 		return 0;
 }
 
-unsigned long hpf_get_power_flash(void)
+static unsigned long hpf_get_power_flash(void)
 {
 	struct hpf *hpfmgr = &hpf_ctrl;
 
@@ -221,14 +222,14 @@ unsigned long hpf_get_power_flash(void)
 		return 0;
 }
 
-unsigned long hpf_get_power_dlpt(void)
+static unsigned long hpf_get_power_dlpt(void)
 {
 	struct hpf *hpfmgr = &hpf_ctrl;
 
 	return hpfmgr->loading_dlpt;
 }
 
-unsigned long hpf_get_power_md1(void)
+static unsigned long hpf_get_power_md1(void)
 {
 	struct hpf *hpfmgr = &hpf_ctrl;
 
@@ -786,28 +787,26 @@ static ssize_t mt_pbm_manual_mode_proc_write
 #define PROC_FOPS_RW(name)						\
 static int mt_ ## name ## _proc_open(struct inode *inode, struct file *file)\
 {									\
-	return single_open(file, mt_ ## name ## _proc_show, PDE_DATA(inode));\
+	return single_open(file, mt_ ## name ## _proc_show, pde_data(inode));\
 }									\
-static const struct file_operations mt_ ## name ## _proc_fops = {	\
-	.owner		= THIS_MODULE,					\
-	.open		= mt_ ## name ## _proc_open,			\
-	.read		= seq_read,					\
-	.llseek		= seq_lseek,					\
-	.release	= single_release,				\
-	.write		= mt_ ## name ## _proc_write,			\
+static const struct proc_ops mt_ ## name ## _proc_fops = {	\
+	.proc_open		= mt_ ## name ## _proc_open,			\
+	.proc_read		= seq_read,					\
+	.proc_lseek		= seq_lseek,					\
+	.proc_release	= single_release,				\
+	.proc_write		= mt_ ## name ## _proc_write,			\
 }
 
 #define PROC_FOPS_RO(name)						\
 static int mt_ ## name ## _proc_open(struct inode *inode, struct file *file)\
 {									\
-	return single_open(file, mt_ ## name ## _proc_show, PDE_DATA(inode));\
+	return single_open(file, mt_ ## name ## _proc_show, pde_data(inode));\
 }									\
-static const struct file_operations mt_ ## name ## _proc_fops = {	\
-	.owner		= THIS_MODULE,				\
-	.open		= mt_ ## name ## _proc_open,		\
-	.read		= seq_read,				\
-	.llseek		= seq_lseek,				\
-	.release	= single_release,			\
+static const struct proc_ops mt_ ## name ## _proc_fops = {	\
+	.proc_open		= mt_ ## name ## _proc_open,		\
+	.proc_read		= seq_read,				\
+	.proc_lseek		= seq_lseek,				\
+	.proc_release	= single_release,			\
 }
 
 #define PROC_ENTRY(name)	{__stringify(name), &mt_ ## name ## _proc_fops}
@@ -825,7 +824,7 @@ static int mt_pbm_create_procfs(void)
 
 	struct pentry {
 		const char *name;
-		const struct file_operations *fops;
+		const struct proc_ops *fops;
 	};
 
 	const struct pentry entries[] = {

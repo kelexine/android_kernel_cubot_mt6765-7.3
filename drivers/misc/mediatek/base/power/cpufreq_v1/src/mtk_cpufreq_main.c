@@ -92,7 +92,7 @@ int _search_available_freq_idx(struct mt_cpu_dvfs *p, unsigned int target_khz,
 	return new_opp_idx;
 }
 
-int get_cur_volt_wrapper(struct mt_cpu_dvfs *p, struct buck_ctrl_t *volt_p)
+static int get_cur_volt_wrapper(struct mt_cpu_dvfs *p, struct buck_ctrl_t *volt_p)
 {
 	unsigned int volt;
 
@@ -826,7 +826,7 @@ static void _mt_cpufreq_set(struct cpufreq_policy *policy,
 		return;
 
 	if (do_dvfs_stress_test && action == MT_CPU_DVFS_NORMAL) {
-		new_opp_idx = prandom_u32() % p->nr_opp_tbl;
+		new_opp_idx = get_random_u32() % p->nr_opp_tbl;
 		if (new_opp_idx == p->idx_opp_tbl)
 			new_opp_idx = (p->nr_opp_tbl ? p->nr_opp_tbl - 1 : 0);
 	}
@@ -1019,10 +1019,8 @@ static int _mt_cpufreq_setup_freqs_table(struct cpufreq_policy *policy,
 
 	p = id_to_cpu_dvfs(_get_cpu_dvfs_id(policy->cpu));
 
-	ret = cpufreq_frequency_table_cpuinfo(policy, p->freq_tbl_for_cpufreq);
-
-	if (!ret)
-		policy->freq_table = p->freq_tbl_for_cpufreq;
+	policy->freq_table = p->freq_tbl_for_cpufreq;
+	ret = cpufreq_frequency_table_cpuinfo(policy);
 
 #ifdef SINGLE_CLUSTER
 	cpufreq_get_cluster_cpus(&cpu_mask, _get_cpu_dvfs_id(policy->cpu));
@@ -1148,18 +1146,9 @@ static void ppm_limit_callback(struct ppm_client_req req)
 /*
  * cpufreq driver
  */
-static int _mt_cpufreq_verify(struct cpufreq_policy *policy)
+static int _mt_cpufreq_verify(struct cpufreq_policy_data *policy)
 {
-	struct mt_cpu_dvfs *p;
-	int ret; /* cpufreq_frequency_table_verify() always return 0 */
-
-	p = id_to_cpu_dvfs(_get_cpu_dvfs_id(policy->cpu));
-	if (!p)
-		return -EINVAL;
-
-	ret = cpufreq_frequency_table_verify(policy, p->freq_tbl_for_cpufreq);
-
-	return ret;
+	return cpufreq_frequency_table_verify(policy);
 }
 
 static int _mt_cpufreq_target(struct cpufreq_policy *policy,
@@ -1173,7 +1162,8 @@ static int _mt_cpufreq_target(struct cpufreq_policy *policy,
 		return -EINVAL;
 
 	new_opp_idx = cpufreq_frequency_table_target(policy, target_freq,
-							relation);
+						     policy->min, policy->max,
+						     relation);
 	if (new_opp_idx >= p->nr_opp_tbl)
 		return -EINVAL;
 
@@ -1197,7 +1187,6 @@ static int _mt_cpufreq_init(struct cpufreq_policy *policy)
 	int pd_ret = -EINVAL;
 	unsigned long flags;
 	struct device *cpu_dev;
-	struct em_data_callback em_cb = EM_DATA_CB(of_dev_pm_opp_get_cpu_power);
 
 	FUNC_ENTER(FUNC_LV_MODULE);
 
@@ -1292,7 +1281,7 @@ static int _mt_cpufreq_init(struct cpufreq_policy *policy)
 	if (dev_pm_opp_of_cpumask_add_table(policy->cpus))
 		tag_pr_notice("failed to add opp framework table\n");
 
-	pd_ret = em_register_perf_domain(policy->cpus, NR_FREQ, &em_cb);
+	pd_ret = dev_pm_opp_of_register_em(cpu_dev, policy->cpus);
 
 	tag_pr_notice("energy model register result %d\n", pd_ret);
 
@@ -1306,9 +1295,8 @@ static int _mt_cpufreq_init(struct cpufreq_policy *policy)
 	return ret;
 }
 
-static int _mt_cpufreq_exit(struct cpufreq_policy *policy)
+static void _mt_cpufreq_exit(struct cpufreq_policy *policy)
 {
-	return 0;
 }
 
 static unsigned int _mt_cpufreq_get(unsigned int cpu)
@@ -1663,7 +1651,7 @@ static int _mt_cpufreq_pdrv_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int _mt_cpufreq_pdrv_remove(struct platform_device *pdev)
+static void _mt_cpufreq_pdrv_remove(struct platform_device *pdev)
 {
 	FUNC_ENTER(FUNC_LV_MODULE);
 
@@ -1671,8 +1659,6 @@ static int _mt_cpufreq_pdrv_remove(struct platform_device *pdev)
 	cpufreq_unregister_driver(&_mt_cpufreq_driver);
 
 	FUNC_EXIT(FUNC_LV_MODULE);
-
-	return 0;
 }
 
 static const struct dev_pm_ops _mt_cpufreq_pm_ops = {

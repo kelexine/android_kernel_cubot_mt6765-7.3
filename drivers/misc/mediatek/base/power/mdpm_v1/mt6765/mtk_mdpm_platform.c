@@ -22,6 +22,7 @@ int usedBytes;
 #define _BIT_(_bit_)		(unsigned int)(1 << (_bit_))
 #define _BITMASK_(_bits_)	\
 (((unsigned int)-1>>(31-((1)?_bits_)))&~((1U<<((0)?_bits_))-1))
+#undef MAX
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 #if MD_POWER_METER_ENABLE

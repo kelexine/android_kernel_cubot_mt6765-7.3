@@ -85,7 +85,7 @@ static void __iomem *csram_base;
 /* log_box_parsed[MAX_LOG_FETCH] is also used to save last log entry */
 static struct cpu_dvfs_log_box log_box_parsed[1 + MAX_LOG_FETCH];
 
-void parse_time_log_content(unsigned int time_stamp_l_log,
+static void parse_time_log_content(unsigned int time_stamp_l_log,
 	unsigned int time_stamp_h_log, unsigned int idx)
 {
 	if (idx > MAX_LOG_FETCH) {
@@ -102,7 +102,7 @@ void parse_time_log_content(unsigned int time_stamp_l_log,
 		(unsigned long long)(time_stamp_l_log);
 }
 
-void parse_log_content(unsigned int *local_buf, unsigned int idx)
+static void parse_log_content(unsigned int *local_buf, unsigned int idx)
 {
 	struct cpu_dvfs_log *log_box = (struct cpu_dvfs_log *)local_buf;
 	struct mt_cpu_dvfs *p;
@@ -128,7 +128,7 @@ spinlock_t cpudvfs_lock;
 static struct task_struct *Ripi_cpu_dvfs_task;
 struct ipi_action cpufreq_act;
 uint32_t cpufreq_buf[4];
-int Ripi_cpu_dvfs_thread(void *data)
+static int Ripi_cpu_dvfs_thread(void *data)
 {
 	int i, ret;
 	struct mt_cpu_dvfs *p;
@@ -512,9 +512,8 @@ static int _mt_dvfsp_pdrv_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int _mt_dvfsp_pdrv_remove(struct platform_device *pdev)
+static void _mt_dvfsp_pdrv_remove(struct platform_device *pdev)
 {
-	return 0;
 }
 
 #ifdef CONFIG_OF
@@ -534,7 +533,7 @@ static struct platform_driver _mt_dvfsp_pdrv = {
 	},
 };
 
-int __init cpuhvfs_set_init_ptbl(void)
+static int __init cpuhvfs_set_init_ptbl(void)
 {
 	struct cdvfs_data cdvfs_d;
 
@@ -852,7 +851,7 @@ int cpuhvfs_update_volt(unsigned int cluster_id, unsigned int *volt_tbl,
 }
 
 /* Module driver */
-void __init cpuhvfs_pvt_tbl_create(void)
+static void __init cpuhvfs_pvt_tbl_create(void)
 {
 	int i;
 	unsigned int lv = CPU_LEVEL_0;
@@ -861,7 +860,7 @@ void __init cpuhvfs_pvt_tbl_create(void)
 #endif
 
 	lv = _mt_cpufreq_get_cpu_level();
-	recordRef = ioremap_nocache(DBG_REPO_TBL_S, PVT_TBL_SIZE);
+	recordRef = ioremap(DBG_REPO_TBL_S, PVT_TBL_SIZE);
 	tag_pr_info("DVFS - @(Record)%s----->(%p)\n", __func__, recordRef);
 	memset_io((u8 *)recordRef, 0x00, PVT_TBL_SIZE);
 
@@ -958,7 +957,7 @@ void __init cpuhvfs_pvt_tbl_create(void)
 	mb(); /* SRAM writing */
 
 #ifdef CCI_MAP_TBL_SUPPORT
-	record_CCI_Ref = ioremap_nocache(DBG_REPO_CCI_TBL_S, PVT_CCI_TBL_SIZE);
+	record_CCI_Ref = ioremap(DBG_REPO_CCI_TBL_S, PVT_CCI_TBL_SIZE);
 	tag_pr_info("DVFS - @(Record)%s----->(%p)\n", __func__, record_CCI_Ref);
 	memset_io((u8 *)record_CCI_Ref, 0x00, PVT_CCI_TBL_SIZE);
 
@@ -1026,7 +1025,7 @@ static int create_cpuhvfs_debug_fs(void)
 
 	struct pentry {
 		const char *name;
-		const struct file_operations *fops;
+		const struct proc_ops *fops;
 		void *data;
 	};
 

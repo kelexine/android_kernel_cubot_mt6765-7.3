@@ -20,6 +20,7 @@ static const char * const pmic_reg_name[]
 static const char * const pmic_name[]
 = { "6357"};
 
+int write_pmic(int pmic_num, unsigned int addr, unsigned int mask, unsigned int reg_val);
 int write_pmic(int pmic_num, unsigned int addr,
 		unsigned int mask, unsigned int reg_val)
 {
@@ -57,6 +58,7 @@ ERROR:
 }
 
 
+void dump_pmic(int pmic_num, const char *scenario, const unsigned int *pmic_gs, unsigned int pmic_gs_len);
 void dump_pmic(int pmic_num, const char *scenario,
 	const unsigned int *pmic_gs, unsigned int pmic_gs_len)
 {

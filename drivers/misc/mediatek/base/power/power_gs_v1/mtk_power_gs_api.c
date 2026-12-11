@@ -86,10 +86,10 @@ static void __iomem *_golden_io_phys_to_virt(unsigned int addr)
 
 		_g.phy_base = base;
 		_g.io_base =
-			ioremap_nocache(_g.phy_base, REMAP_SIZE_MASK+1);
+			ioremap(_g.phy_base, REMAP_SIZE_MASK+1);
 
 		if (!_g.io_base)
-			pr_err("warning: ioremap_nocache(0x%x, 0x%x)\n",
+			pr_err("warning: ioremap(0x%x, 0x%x)\n",
 					base, REMAP_SIZE_MASK+1);
 	}
 
@@ -159,13 +159,12 @@ int _snapshot_golden_setting(struct golden *g, const char *func,
 		return single_open_size(file, name ## _proc_show, NULL, \
 				2 * PAGE_SIZE);	\
 	}								\
-	static const struct file_operations name ## _proc_fops = {	\
-		.owner          = THIS_MODULE,				\
-		.open           = name ## _proc_open,			\
-		.read           = seq_read,				\
-		.llseek         = seq_lseek,				\
-		.release        = single_release,			\
-		.write          = name ## _proc_write,			\
+	static const struct proc_ops name ## _proc_fops = {	\
+		.proc_open           = name ## _proc_open,			\
+		.proc_read           = seq_read,				\
+		.proc_lseek         = seq_lseek,				\
+		.proc_release        = single_release,			\
+		.proc_write          = name ## _proc_write,			\
 	}
 
 #define PROC_FOPS_RO(name)						\
@@ -173,12 +172,11 @@ int _snapshot_golden_setting(struct golden *g, const char *func,
 	{								\
 		return single_open(file, name ## _proc_show, NULL);	\
 	}								\
-	static const struct file_operations name ## _proc_fops = {	\
-		.owner          = THIS_MODULE,				\
-		.open           = name ## _proc_open,			\
-		.read           = seq_read,				\
-		.llseek         = seq_lseek,				\
-		.release        = single_release,			\
+	static const struct proc_ops name ## _proc_fops = {	\
+		.proc_open           = name ## _proc_open,			\
+		.proc_read           = seq_read,				\
+		.proc_lseek         = seq_lseek,				\
+		.proc_release        = single_release,			\
 	}
 
 #define PROC_ENTRY(name)	{__stringify(name), &name ## _proc_fops}
@@ -305,11 +303,11 @@ unsigned int mt_power_gs_base_remap_init(char *scenario, char *pmic_name,
 			if (!_is_exist_in_phys_to_virt_table(base)) {
 				table[br.table_pos].pa = base;
 				table[br.table_pos].va =
-					ioremap_nocache(base,
+					ioremap(base,
 							REMAP_SIZE_MASK + 1);
 
 				if (!table[br.table_pos].va)
-					pr_err("ioremap_nocache(0x%x, 0x%x)\n",
+					pr_err("ioremap(0x%x, 0x%x)\n",
 						base, REMAP_SIZE_MASK + 1);
 
 				if (br.table_pos < br.table_size)

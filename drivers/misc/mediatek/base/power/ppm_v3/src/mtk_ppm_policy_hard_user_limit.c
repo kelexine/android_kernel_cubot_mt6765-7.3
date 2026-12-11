@@ -90,6 +90,7 @@ static void ppm_hard_userlimit_status_change_cb(bool enable)
 	FUNC_EXIT(FUNC_LV_POLICY);
 }
 
+unsigned int mt_ppm_hard_userlimit_cpu_core(unsigned int cluster_num, struct ppm_limit_data *data);
 unsigned int mt_ppm_hard_userlimit_cpu_core(unsigned int cluster_num,
 	struct ppm_limit_data *data)
 {
@@ -170,7 +171,7 @@ unsigned int mt_ppm_hard_userlimit_cpu_freq(
 	return 0;
 }
 
-unsigned int mt_ppm_hard_userlimit_freq_limit_by_others(unsigned int cluster)
+static unsigned int mt_ppm_hard_userlimit_freq_limit_by_others(unsigned int cluster)
 {
 	struct ppm_data *p = &ppm_main_info;
 
@@ -418,7 +419,7 @@ static int __init ppm_hard_userlimit_policy_init(void)
 
 	struct pentry {
 		const char *name;
-		const struct file_operations *fops;
+		const struct proc_ops *fops;
 	};
 
 	const struct pentry entries[] = {

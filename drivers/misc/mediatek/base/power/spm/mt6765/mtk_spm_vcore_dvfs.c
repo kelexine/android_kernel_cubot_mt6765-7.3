@@ -31,11 +31,13 @@ int spm_dvfs_flag_init(int dvfsrc_en)
 }
 
 
+u32 spm_get_dvfs_level(void);
 u32 spm_get_dvfs_level(void)
 {
 	return spm_read(SPM_SW_RSV_9) & 0xFFFF;
 }
 
+u32 spm_get_dvfs_final_level(void);
 u32 spm_get_dvfs_final_level(void)
 {
 	int event_sta = spm_read(SPM_DVFS_EVENT_STA) & 0xFFFF;
@@ -47,16 +49,19 @@ u32 spm_get_dvfs_final_level(void)
 		return rsv9;
 }
 
+u32 spm_get_pcm_reg9_data(void);
 u32 spm_get_pcm_reg9_data(void)
 {
 	return spm_read(PCM_REG9_DATA);
 }
 
+u32 spm_vcorefs_get_MD_status(void);
 u32 spm_vcorefs_get_MD_status(void)
 {
 	return spm_read(MD2SPM_DVFS_CON);
 }
 
+u32 spm_vcorefs_get_md_srcclkena(void);
 u32 spm_vcorefs_get_md_srcclkena(void)
 {
 	return spm_read(PCM_REG13_DATA) & (1U << 8);
@@ -67,6 +72,7 @@ int is_spm_enabled(void)
 	return spm_read(PCM_REG15_DATA) != 0 ? 1 : 0;
 }
 
+void get_spm_reg(char *p);
 void get_spm_reg(char *p)
 {
 	p += sprintf(p, "%-24s: 0x%08x\n",
@@ -135,6 +141,7 @@ void get_spm_reg(char *p)
 			spm_read(PCM_IM_PTR), spm_read(PCM_IM_LEN));
 }
 
+void spm_freq_hopping_cmd(int gps_on);
 void spm_freq_hopping_cmd(int gps_on)
 {
 	unsigned long flags;

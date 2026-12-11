@@ -139,7 +139,7 @@ static int __init ppm_ptpod_policy_init(void)
 
 	struct pentry {
 		const char *name;
-		const struct file_operations *fops;
+		const struct proc_ops *fops;
 	};
 
 	const struct pentry entries[] = {

@@ -38,10 +38,10 @@ void upower_read_unlock(void)
 #ifdef UPOWER_PROFILE_API_TIME
 unsigned long long upower_get_current_time_us(void)
 {
-	struct timeval t;
+	struct timespec64 t;
 
-	do_gettimeofday(&t);
-	return (t.tv_sec & 0xFFF) * 1000000 + t.tv_usec;
+	ktime_get_real_ts64(&t);
+	return (t.tv_sec & 0xFFF) * 1000000 + t.tv_nsec / 1000;
 }
 
 void upower_get_start_time_us(unsigned int type)

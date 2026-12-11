@@ -16,6 +16,7 @@
 #include <linux/spinlock.h>
 #include <linux/kthread.h>
 #include <linux/hrtimer.h>
+#include <linux/sched/clock.h>
 #include <linux/sched/rt.h>
 #include <linux/atomic.h>
 #include <linux/clk.h>
@@ -109,6 +110,7 @@ static cm_mgr_value_handler_t cm_mgr_bw_dbg_handler;
 static cm_mgr_value_handler_t cm_mgr_valid_dbg_handler;
 
 #define CM_MGR_MET_REG_FN_VALUE(name)				\
+	void cm_mgr_register_##name(cm_mgr_value_handler_t handler); \
 	void cm_mgr_register_##name(cm_mgr_value_handler_t handler)	\
 {								\
 	name##_dbg_handler = handler;				\
@@ -1103,7 +1105,7 @@ cm_mgr_opp_end:
 					USE_TIMER_CHECK_TIME;
 				mod_timer(&cm_mgr_timer, expires);
 			} else {
-				del_timer(&cm_mgr_timer);
+				timer_delete(&cm_mgr_timer);
 			}
 		}
 #endif /* USE_TIMER_CHECK */
@@ -1147,6 +1149,7 @@ static void cm_mgr_update_dram_by_cpu_opp(int cpu_opp)
 	ret = schedule_delayed_work(&cm_mgr_work, 1);
 }
 
+void check_cm_mgr_status_mt6765(unsigned int cluster, unsigned int freq);
 void check_cm_mgr_status_mt6765(unsigned int cluster, unsigned int freq)
 {
 #ifdef CONFIG_MTK_CPU_FREQ
@@ -1182,8 +1185,8 @@ static void cm_mgr_add_cpu_opp_to_ddr_req(void)
 	mtk_pm_qos_add_request(&ddr_opp_req_by_cpu_opp, MTK_PM_QOS_DDR_OPP,
 			MTK_PM_QOS_DDR_OPP_DEFAULT_VALUE);
 
-	strncpy(ddr_opp_req_by_cpu_opp.owner,
-			owner, sizeof(ddr_opp_req_by_cpu_opp.owner) - 1);
+	strscpy(ddr_opp_req_by_cpu_opp.owner,
+			owner, sizeof(ddr_opp_req_by_cpu_opp.owner));
 
 	if (cm_mgr_use_cpu_to_dram_map_new)
 		cm_mgr_cpu_map_update_table();
@@ -1285,7 +1288,7 @@ ERROR:
 	return ret;
 }
 
-static int platform_cm_mgr_remove(struct platform_device *pdev)
+static void platform_cm_mgr_remove(struct platform_device *pdev)
 {
 	cm_mgr_work_ready = 0;
 
@@ -1294,8 +1297,6 @@ static int platform_cm_mgr_remove(struct platform_device *pdev)
 	kfree(cm_mgr_perfs);
 	kfree(cm_mgr_cpu_opp_to_dram);
 	kfree(cm_mgr_buf);
-
-	return 0;
 }
 
 static const struct of_device_id platform_cm_mgr_of_match[] = {

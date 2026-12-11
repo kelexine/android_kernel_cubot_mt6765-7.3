@@ -37,9 +37,11 @@ config MTK_ANDROID_DEFAULT_SETTING
 	bool "MTK Android default settings"
 	default y if MACH_MT6765
 
+source "drivers/misc/mediatek/base/power/Kconfig"
 source "drivers/misc/mediatek/boot/Kconfig"
 source "drivers/misc/mediatek/cache/Kconfig"
 source "drivers/misc/mediatek/cirq/Kconfig"
+source "drivers/misc/mediatek/cm_mgr/Kconfig"
 source "drivers/misc/mediatek/debug_latch/Kconfig"
 source "drivers/misc/mediatek/dramc/Kconfig"
 source "drivers/misc/mediatek/emi/Kconfig"

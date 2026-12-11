@@ -53,6 +53,7 @@ void mtk_idle_disp_is_ready(bool enable)
 }
 
 /* External weak function: implemented in disp driver */
+bool disp_pwm_is_osc(void);
 bool __attribute__((weak)) disp_pwm_is_osc(void) {return false; }
 
 
@@ -95,7 +96,7 @@ int soidle_enter(int cpu)
 	mtk_idle_enter(IDLE_TYPE_SO, cpu, op_cond, sodi_flag);
 	lockdep_on();
 
-	do_gettimeofday(&pre_dpidle_time);
+	ktime_get_real_ts64(&pre_dpidle_time);
 
 	return CPUIDLE_STATE_SO;
 }
@@ -216,7 +217,7 @@ int soidle3_enter(int cpu)
 	mtk_idle_enter(IDLE_TYPE_SO3, cpu, op_cond, sodi3_flag);
 	lockdep_on();
 
-	do_gettimeofday(&pre_dpidle_time);
+	ktime_get_real_ts64(&pre_dpidle_time);
 
 	return CPUIDLE_STATE_SO3;
 }

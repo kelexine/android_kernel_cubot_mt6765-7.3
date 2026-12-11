@@ -22,9 +22,9 @@
 #endif
 
 #define idle_get_current_time_us(x) do {\
-		struct timeval t;\
-		do_gettimeofday(&t);\
-		(x) = ((t.tv_sec & 0xFFF) * 1000000 + t.tv_usec);\
+		struct timespec64 t;\
+		ktime_get_real_ts64(&t);\
+		(x) = ((t.tv_sec & 0xFFF) * 1000000 + t.tv_nsec / 1000);\
 	} while (0)
 
 

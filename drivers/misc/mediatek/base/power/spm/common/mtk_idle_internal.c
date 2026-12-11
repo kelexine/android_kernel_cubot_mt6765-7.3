@@ -81,6 +81,7 @@ int __attribute__((weak)) mtk_idle_trigger_wfi(
 	return 0;
 }
 
+bool mtk_idle_resource_pre_process(void);
 bool __attribute__((weak)) mtk_idle_resource_pre_process(void)
 {
 	return false;
@@ -112,6 +113,7 @@ void __attribute__((weak)) mtk_idle_power_post_process_async_wait(
 
 
 /* External weak functions: implemented in clkbuf and thermal module */
+uint32_t clk_buf_bblpm_enter_cond(void);
 uint32_t __attribute__((weak)) clk_buf_bblpm_enter_cond(void) { return -1; }
 
 /***********************************************************

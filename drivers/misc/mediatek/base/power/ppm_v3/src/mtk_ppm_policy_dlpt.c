@@ -33,6 +33,7 @@ static struct ppm_policy_data dlpt_policy = {
 	.status_change_cb	= ppm_dlpt_status_change_cb,
 };
 
+void kicker_pbm_by_cpu( unsigned int loading, int core, int voltage);
 void __attribute__((weak)) kicker_pbm_by_cpu(
 	unsigned int loading, int core, int voltage)
 {
@@ -226,7 +227,7 @@ static int __init ppm_dlpt_policy_init(void)
 
 	struct pentry {
 		const char *name;
-		const struct file_operations *fops;
+		const struct proc_ops *fops;
 	};
 
 	const struct pentry entries[] = {

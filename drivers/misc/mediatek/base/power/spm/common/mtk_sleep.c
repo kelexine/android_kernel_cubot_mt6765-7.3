@@ -122,6 +122,7 @@ bool __attribute__((weak)) spm_is_enable_sleep(void)
 	return false;
 }
 
+void mtk_suspend_cond_info(void);
 void __attribute__((weak))
 mtk_suspend_cond_info(void)
 {
@@ -250,6 +251,7 @@ static const struct platform_suspend_ops slp_suspend_ops = {
 };
 
 __attribute__ ((weak))
+int spm_set_dpidle_wakesrc(u32 wakesrc, bool enable, bool replace);
 int spm_set_dpidle_wakesrc(u32 wakesrc, bool enable, bool replace)
 {
 	printk_deferred("[name:spm&]NO %s !!!\n", __func__);

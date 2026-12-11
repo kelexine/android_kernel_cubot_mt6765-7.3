@@ -11,7 +11,9 @@
 #include <linux/math64.h>
 #include <linux/debugfs.h>
 #include <linux/seq_file.h>
+#include <linux/of.h>
 #include <linux/of_platform.h>
+#include <linux/platform_device.h>
 #include <linux/nvmem-consumer.h>
 #include <linux/proc_fs.h>
 #include "mtk_spower_data.h"
@@ -35,6 +37,7 @@
 static struct sptab_s sptab[MTK_SPOWER_MAX];
 static char static_power_buf[128];
 
+int interpolate(int x1, int x2, int x3, int y1, int y2);
 int interpolate(int x1, int x2, int x3, int y1, int y2)
 {
 	if (x1 == x2)
@@ -49,7 +52,7 @@ int interpolate(int x1, int x2, int x3, int y1, int y2)
 #endif
 }
 
-int interpolate_2d(struct sptab_s *tab, int v1, int v2, int t1, int t2,
+static int interpolate_2d(struct sptab_s *tab, int v1, int v2, int t1, int t2,
 			int voltage, int degree)
 {
 	int c1, c2, p1, p2, p;
@@ -79,7 +82,7 @@ int interpolate_2d(struct sptab_s *tab, int v1, int v2, int t1, int t2,
 	return p;
 }
 
-void interpolate_table(struct sptab_s *spt, int c1, int c2, int c3,
+static void interpolate_table(struct sptab_s *spt, int c1, int c2, int c3,
 			struct sptab_s *tab1, struct sptab_s *tab2)
 {
 	int v, t;
@@ -109,7 +112,7 @@ void interpolate_table(struct sptab_s *spt, int c1, int c2, int c3,
 }
 
 
-int sptab_lookup(struct sptab_s *tab, int voltage, int degree)
+static int sptab_lookup(struct sptab_s *tab, int voltage, int degree)
 {
 	int x1, x2, y1, y2, i;
 	int mamper;
@@ -163,7 +166,7 @@ int sptab_lookup(struct sptab_s *tab, int voltage, int degree)
 	return mamper;
 }
 
-int mtk_spower_make_table(struct sptab_s *spt, int voltage, int degree,
+static int mtk_spower_make_table(struct sptab_s *spt, int voltage, int degree,
 			unsigned int id, struct sptab_list *all_tab[])
 {
 	int i, j;
@@ -410,14 +413,13 @@ static const struct file_operations static_power_operations = {
 		struct file *file)				\
 	{							\
 		return single_open(file, name ## _proc_show,	\
-			PDE_DATA(inode));			\
+			pde_data(inode));			\
 	}							\
-	static const struct file_operations name ## _proc_fops = {	\
-		.owner		  = THIS_MODULE,			\
-		.open		   = name ## _proc_open,		\
-		.read		   = seq_read,				\
-		.llseek		 = seq_lseek,				\
-		.release		= single_release,		\
+	static const struct proc_ops name ## _proc_fops = {	\
+		.proc_open		   = name ## _proc_open,		\
+		.proc_read		   = seq_read,				\
+		.proc_lseek		 = seq_lseek,				\
+		.proc_release		= single_release,		\
 	}
 
 #define PROC_ENTRY(name)	{__stringify(name), &name ## _proc_fops}
@@ -429,14 +431,14 @@ static int spower_test_proc_show(struct seq_file *m, void *v)
 }
 PROC_FOPS_RO(spower_test);
 
-int spower_procfs_init(void)
+static int spower_procfs_init(void)
 {
 	struct proc_dir_entry *dir = NULL;
 	int i;
 
 	struct pentry {
 		const char *name;
-		const struct file_operations *fops;
+		const struct proc_ops *fops;
 	};
 
 	const struct pentry entries[] = {
@@ -587,7 +589,7 @@ efuse_end:
 init_end:
 	if (err_flag != 1 && pdev != NULL) {
 		of_platform_device_destroy(&pdev->dev, NULL);
-		of_dev_put(pdev);
+		platform_device_put(pdev);
 	}
 	return 0;
 }

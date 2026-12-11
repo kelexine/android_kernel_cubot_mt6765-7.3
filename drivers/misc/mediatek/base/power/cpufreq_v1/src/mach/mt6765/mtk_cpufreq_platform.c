@@ -185,21 +185,25 @@ void prepare_pmic_config(struct mt_cpu_dvfs *p)
 {
 }
 
+int sync_dcm_set_mp0_freq(unsigned int mhz);
 int __attribute__((weak)) sync_dcm_set_mp0_freq(unsigned int mhz)
 {
 	return 0;
 }
 
+int sync_dcm_set_mp1_freq(unsigned int mhz);
 int __attribute__((weak)) sync_dcm_set_mp1_freq(unsigned int mhz)
 {
 	return 0;
 }
 
+int sync_dcm_set_mp2_freq(unsigned int mhz);
 int __attribute__((weak)) sync_dcm_set_mp2_freq(unsigned int mhz)
 {
 	return 0;
 }
 
+int sync_dcm_set_cci_freq(unsigned int mhz);
 int __attribute__((weak)) sync_dcm_set_cci_freq(unsigned int mhz)
 {
 	return 0;
@@ -504,6 +508,7 @@ struct hp_action_tbl cpu_dvfs_hp_action[4] = {
 
 unsigned int nr_hp_action = ARRAY_SIZE(cpu_dvfs_hp_action);
 static int can_turbo;
+void mt_cpufreq_turbo_action(unsigned long action, unsigned int *cpus, enum mt_cpu_dvfs_id cluster_id);
 void mt_cpufreq_turbo_action(unsigned long action,
 	unsigned int *cpus, enum mt_cpu_dvfs_id cluster_id)
 {
@@ -637,7 +642,7 @@ unsigned int _mt_cpufreq_get_cpu_level(void)
 	/* free pdev */
 	if (pdev != NULL) {
 		of_platform_device_destroy(&pdev->dev, NULL);
-		of_dev_put(pdev);
+		platform_device_put(pdev);
 	}
 
 	return lv;

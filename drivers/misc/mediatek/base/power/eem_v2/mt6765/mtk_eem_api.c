@@ -25,7 +25,7 @@ static struct eem_det *id_to_eem_det(enum eem_det_id id)
 		return NULL;
 }
 
-void drcc_offset_set(void)
+static void drcc_offset_set(void)
 {
 	enum eem_det_id id = EEM_DET_L;
 	struct eem_det *det = id_to_eem_det(id);
@@ -35,6 +35,7 @@ void drcc_offset_set(void)
 		det->volt_offset_drcc[i] = 7;
 }
 
+void drcc_fail_composite(void);
 void drcc_fail_composite(void)
 {
 	enum eem_det_id id = EEM_DET_L;

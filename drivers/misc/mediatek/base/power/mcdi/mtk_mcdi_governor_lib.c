@@ -139,7 +139,7 @@ static bool mcdi_cpu_cluster_on_off_stat_check(int cpu)
 	if (on_off_stat == check_mask)
 		ret = true;
 
-	/* trace_mcdi_cpu_cluster_stat_rcuidle(cpu, on_off_stat, check_mask); */
+	/* trace_mcdi_cpu_cluster_stat(cpu, on_off_stat, check_mask); */
 
 	return ret;
 }
@@ -264,18 +264,21 @@ static void dump_multi_core_state_ftrace(int cpu)
 
 	on_off_stat = mcdi_get_raw_pwr_sta();
 
-	/* trace_mcdi_multi_core_rcuidle(cpu, on_off_stat, check_mask); */
+	/* trace_mcdi_multi_core(cpu, on_off_stat, check_mask); */
 }
 
+void release_last_core_prot(void);
 void release_last_core_prot(void)
 {
 	_mcdi_task_pause(false);
 }
 
+void release_cluster_last_core_prot(void);
 void release_cluster_last_core_prot(void)
 {
 }
 
+int acquire_last_core_prot(int cpu);
 int acquire_last_core_prot(int cpu)
 {
 	bool token_get = false;
@@ -306,11 +309,13 @@ int acquire_last_core_prot(int cpu)
 	return -1;
 }
 
+int acquire_cluster_last_core_prot(int cpu);
 int acquire_cluster_last_core_prot(int cpu)
 {
 	return 0;
 }
 
+void mcdi_ap_ready(void);
 void mcdi_ap_ready(void)
 {
 }

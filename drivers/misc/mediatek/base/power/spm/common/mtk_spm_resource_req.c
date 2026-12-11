@@ -39,6 +39,7 @@ static struct mtk_idle_sysfs_handle spm_resource_req_file;
 /* Compulsory method for spm resource requirement.
  * This function's implementation depend on platform
  */
+int spm_resource_parse_req_console(struct device_node *np);
 int __attribute__((weak))
 	spm_resource_parse_req_console(struct device_node *np)
 {

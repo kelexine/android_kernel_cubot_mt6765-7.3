@@ -27,6 +27,7 @@
 #include <linux/irqchip/mtk-gic-extend.h>
 #endif /* CONFIG_MTK_GIC_V3_EXT */
 
+char *spm_vcorefs_dump_dvfs_regs(char *p);
 char __attribute__((weak)) *spm_vcorefs_dump_dvfs_regs(char *p)
 {
 	return NULL;

@@ -44,6 +44,8 @@
 #include "mtk_cpufreq_config.h"
 #include "mtk_cpufreq_struct.h"
 
+#undef MAX
+#undef MIN
 #define MAX(a, b) ((a) >= (b) ? (a) : (b))
 #define MIN(a, b) ((a) >= (b) ? (b) : (a))
 
@@ -128,28 +130,26 @@ do {						\
 #define PROC_FOPS_RW(name)						\
 	static int name ## _proc_open(struct inode *inode, struct file *file)\
 {									\
-	return single_open(file, name ## _proc_show, PDE_DATA(inode));	\
+	return single_open(file, name ## _proc_show, pde_data(inode));	\
 }									\
-static const struct file_operations name ## _proc_fops = {		\
-	.owner          = THIS_MODULE,					\
-	.open           = name ## _proc_open,				\
-	.read           = seq_read,					\
-	.llseek         = seq_lseek,					\
-	.release        = single_release,				\
-	.write          = name ## _proc_write,				\
+static const struct proc_ops name ## _proc_fops = {		\
+	.proc_open           = name ## _proc_open,				\
+	.proc_read           = seq_read,					\
+	.proc_lseek         = seq_lseek,					\
+	.proc_release        = single_release,				\
+	.proc_write          = name ## _proc_write,				\
 }
 
 #define PROC_FOPS_RO(name)						\
 	static int name ## _proc_open(struct inode *inode, struct file *file)\
 {									\
-	return single_open(file, name ## _proc_show, PDE_DATA(inode));	\
+	return single_open(file, name ## _proc_show, pde_data(inode));	\
 }									\
-static const struct file_operations name ## _proc_fops = {		\
-	.owner          = THIS_MODULE,					\
-	.open           = name ## _proc_open,				\
-	.read           = seq_read,					\
-	.llseek         = seq_lseek,					\
-	.release        = single_release,				\
+static const struct proc_ops name ## _proc_fops = {		\
+	.proc_open           = name ## _proc_open,				\
+	.proc_read           = seq_read,					\
+	.proc_lseek         = seq_lseek,					\
+	.proc_release        = single_release,				\
 }
 
 #define PROC_ENTRY(name)	{__stringify(name), &name ## _proc_fops}

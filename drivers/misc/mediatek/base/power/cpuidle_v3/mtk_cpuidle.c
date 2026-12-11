@@ -24,6 +24,7 @@
 
 static ulong dbg_data[40];
 static int mtk_cpuidle_initialized;
+static u32 mtk_psci_states[NR_CPUIDLE_MODE + 1];
 
 #define MTK_SIP_POWER_FLOW_DEBUG \
 	MTK_SIP_SMC_CMD(0X214)
@@ -66,7 +67,7 @@ static inline void cpuidle_ts(int cpu, int hotspot)
 {
 	u64 *p = percpu_ts(cpu);
 
-	p[hotspot] = arch_counter_get_cntvct();
+	p[hotspot] = __arch_counter_get_cntvct();
 }
 
 static unsigned int cpu_get_freq(int cpu)
@@ -276,7 +277,10 @@ int mtk_enter_idle_state(int mode)
 		 * call the CPU ops suspend protocol with idle index as a
 		 * parameter.
 		 */
-		ret = arm_cpuidle_suspend(mode);
+		if (mode < 1 || mode > NR_CPUIDLE_MODE)
+			ret = -EINVAL;
+		else
+			ret = psci_cpu_suspend_enter(mtk_psci_states[mode]);
 
 		cpuidle_fp(cpu, CPUIDLE_FP_AFTER_ATF);
 		cpuidle_ts(cpu, CPUIDLE_TS_AFTER_ATF);
@@ -296,8 +300,24 @@ int mtk_enter_idle_state(int mode)
 
 int mtk_cpuidle_init(void)
 {
+	struct device_node *cpu_np, *state_np;
+	int i;
+
 	if (mtk_cpuidle_initialized == 1)
 		return 0;
+
+	cpu_np = of_get_cpu_node(0, NULL);
+	if (cpu_np) {
+		for (i = 0; i < NR_CPUIDLE_MODE; i++) {
+			state_np = of_parse_phandle(cpu_np, "cpu-idle-states", i);
+			if (!state_np)
+				break;
+			of_property_read_u32(state_np, "arm,psci-suspend-param",
+					     &mtk_psci_states[i + 1]);
+			of_node_put(state_np);
+		}
+		of_node_put(cpu_np);
+	}
 
 	/* cpuidle footprint init */
 	cpuidle_fp_init();

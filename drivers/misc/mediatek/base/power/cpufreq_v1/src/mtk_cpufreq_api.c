@@ -74,6 +74,7 @@ unsigned int mt_cpufreq_find_close_freq(unsigned int cluster_id,
 }
 EXPORT_SYMBOL(mt_cpufreq_find_close_freq);
 
+unsigned int mt_cpufreq_find_Vboot_idx(unsigned int cluster_id);
 unsigned int mt_cpufreq_find_Vboot_idx(unsigned int cluster_id)
 {
 #ifdef VBOOT_VOLT
@@ -92,6 +93,7 @@ unsigned int mt_cpufreq_find_Vboot_idx(unsigned int cluster_id)
 #endif
 }
 
+void mt_cpufreq_ctrl_cci_volt(unsigned int volt);
 void mt_cpufreq_ctrl_cci_volt(unsigned int volt)
 {
 #ifdef CONFIG_HYBRID_CPU_DVFS
@@ -150,6 +152,7 @@ int mt_cpufreq_update_volt(enum mt_cpu_dvfs_id id, unsigned int *volt_tbl,
 }
 EXPORT_SYMBOL(mt_cpufreq_update_volt);
 
+void mt_cpufreq_update_cci_map_tbl(unsigned int idx_1, unsigned int idx_2, unsigned char result, unsigned int mode, unsigned int use_id);
 void mt_cpufreq_update_cci_map_tbl(unsigned int idx_1, unsigned int idx_2,
 	unsigned char result, unsigned int mode, unsigned int use_id)
 {
@@ -159,6 +162,7 @@ void mt_cpufreq_update_cci_map_tbl(unsigned int idx_1, unsigned int idx_2,
 }
 EXPORT_SYMBOL(mt_cpufreq_update_cci_map_tbl);
 
+void mt_cpufreq_update_cci_mode(unsigned int mode, unsigned int use_id);
 void mt_cpufreq_update_cci_mode(unsigned int mode, unsigned int use_id)
 {
 #if defined(CONFIG_HYBRID_CPU_DVFS) && defined(CCI_MAP_TBL_SUPPORT)

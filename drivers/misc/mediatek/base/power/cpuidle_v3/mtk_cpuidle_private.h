@@ -10,6 +10,10 @@ unsigned long *aee_rr_rec_mtk_cpuidle_footprint_va(void);
 unsigned long *aee_rr_rec_mtk_cpuidle_footprint_pa(void);
 int request_uart_to_wakeup(void);
 
+unsigned long *mt_save_dbg_regs(unsigned long *p, unsigned int cpuid);
+void mt_restore_dbg_regs(unsigned long *p, unsigned int cpuid);
+void dpm_mcsi_mtcmos_on_flow(int on);
+
 unsigned long * __weak mt_save_dbg_regs(unsigned long *p, unsigned int cpuid)
 {
 	return 0;

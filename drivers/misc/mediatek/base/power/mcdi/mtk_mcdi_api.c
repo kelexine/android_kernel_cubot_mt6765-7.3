@@ -9,6 +9,7 @@
 #include <mtk_mcdi_governor.h>
 #include <mtk_mcdi_governor_hint.h>
 
+void mcdi_cpu_iso_mask(unsigned int iso_mask);
 void mcdi_cpu_iso_mask(unsigned int iso_mask)
 {
 	if (mcdi_is_cpc_mode())
@@ -17,6 +18,7 @@ void mcdi_cpu_iso_mask(unsigned int iso_mask)
 		mcdi_set_cpu_iso_mbox(iso_mask);
 }
 
+bool mcdi_task_pause(bool paused);
 bool mcdi_task_pause(bool paused)
 {
 	if (mcdi_is_cpc_mode())
@@ -25,11 +27,13 @@ bool mcdi_task_pause(bool paused)
 	return _mcdi_task_pause(paused);
 }
 
+bool system_idle_hint_request(unsigned int id, bool value);
 bool system_idle_hint_request(unsigned int id, bool value)
 {
 	return _system_idle_hint_request(id, value);
 }
 
+void mcdi_pause(unsigned int id, bool paused);
 void mcdi_pause(unsigned int id, bool paused)
 {
 	__mcdi_pause(id, paused);

@@ -164,7 +164,7 @@ static int cpufreq_oppidx_proc_show(struct seq_file *m, void *v)
 static ssize_t cpufreq_oppidx_proc_write(struct file *file,
 	const char __user *buffer, size_t count, loff_t *pos)
 {
-	struct mt_cpu_dvfs *p = PDE_DATA(file_inode(file));
+	struct mt_cpu_dvfs *p = pde_data(file_inode(file));
 	int oppidx;
 	int rc;
 
@@ -216,7 +216,7 @@ static int cpufreq_freq_proc_show(struct seq_file *m, void *v)
 static ssize_t cpufreq_freq_proc_write(struct file *file,
 	const char __user *buffer, size_t count, loff_t *pos)
 {
-	struct mt_cpu_dvfs *p = PDE_DATA(file_inode(file));
+	struct mt_cpu_dvfs *p = pde_data(file_inode(file));
 	int freq, i, found = 0;
 	int rc;
 
@@ -303,7 +303,7 @@ static ssize_t cpufreq_volt_proc_write(struct file *file,
 	const char __user *buffer, size_t count, loff_t *pos)
 {
 	unsigned long flags;
-	struct mt_cpu_dvfs *p = PDE_DATA(file_inode(file));
+	struct mt_cpu_dvfs *p = pde_data(file_inode(file));
 #ifndef CONFIG_HYBRID_CPU_DVFS
 	struct buck_ctrl_t *vproc_p = id_to_buck_ctrl(p->Vproc_buck_id);
 	int ret = 0;
@@ -360,7 +360,7 @@ static int cpufreq_turbo_mode_proc_show(struct seq_file *m, void *v)
 static ssize_t cpufreq_turbo_mode_proc_write(struct file *file,
 	const char __user *buffer, size_t count, loff_t *pos)
 {
-	struct mt_cpu_dvfs *p = PDE_DATA(file_inode(file));
+	struct mt_cpu_dvfs *p = pde_data(file_inode(file));
 	unsigned int turbo_mode;
 	int rc;
 
@@ -591,7 +591,7 @@ int cpufreq_procfs_init(void)
 
 	struct pentry {
 		const char *name;
-		const struct file_operations *fops;
+		const struct proc_ops *fops;
 	};
 
 	const struct pentry entries[] = {

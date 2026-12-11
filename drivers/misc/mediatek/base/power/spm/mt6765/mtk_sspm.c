@@ -15,7 +15,7 @@
 #include <mtk_sspm.h>
 #include <mtk_spm_internal.h>
 
-#define mtk_timer_src_count(...)    arch_counter_get_cntvct(__VA_ARGS__)
+#define mtk_timer_src_count(...)    __arch_counter_get_cntvct(__VA_ARGS__)
 #define SPM_D_LEN   (8) /* # of cmd + arg0 + arg1 + ... */
 
 int spm_to_sspm_command_async(u32 cmd, struct spm_data *spm_d)

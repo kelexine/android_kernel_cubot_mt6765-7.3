@@ -69,7 +69,7 @@ int dpidle_enter(int cpu)
 	mtk_idle_enter(IDLE_TYPE_DP, cpu, op_cond, dpidle_flag);
 	lockdep_on();
 
-	do_gettimeofday(&pre_dpidle_time);
+	ktime_get_real_ts64(&pre_dpidle_time);
 
 	return CPUIDLE_STATE_RG;
 }

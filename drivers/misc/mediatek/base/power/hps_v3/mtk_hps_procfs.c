@@ -154,13 +154,12 @@ static ssize_t hps_proc_uint_write_with_lock_reset(struct file *file,
 }
 
 #define RPOC_FOPS_OPEN_WRITE(_name, _open, _write)			\
-	static const struct file_operations _name = {			\
-		.owner		= THIS_MODULE,				\
-		.open		= _open,				\
-		.read		= seq_read,				\
-		.llseek		= seq_lseek,				\
-		.release	= single_release,			\
-		.write		= _write,				\
+	static const struct proc_ops _name = {				\
+		.proc_open	= _open,				\
+		.proc_read	= seq_read,				\
+		.proc_lseek	= seq_lseek,				\
+		.proc_release	= single_release,			\
+		.proc_write	= _write,				\
 	}
 
 #define PROC_FOPS_RW_UINT(name, var, _write)				\
@@ -179,7 +178,7 @@ static ssize_t hps_proc_uint_write_with_lock_reset(struct file *file,
 		struct inode *inode, struct file *file)			\
 	{								\
 		return single_open(file, hps_##name##_proc_show,	\
-				PDE_DATA(inode));			\
+				pde_data(inode));			\
 	}								\
 	RPOC_FOPS_OPEN_WRITE(						\
 		hps_##name##_proc_fops,					\
@@ -867,7 +866,7 @@ int hps_procfs_init(void)
 
 	struct pentry {
 		const char *name;
-		const struct file_operations *fops;
+		const struct proc_ops *fops;
 	};
 
 	const struct pentry entries[] = {

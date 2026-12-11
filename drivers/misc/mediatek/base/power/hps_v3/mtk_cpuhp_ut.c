@@ -42,15 +42,15 @@ static ssize_t proc_write(struct file *f, const char *data, size_t len,
 
 	if (data[0] == '0') {
 		if (!cpu_online(0) && cpu_is_hotpluggable(0))
-			cpu_up(0);
+			add_cpu(0);
 		while (infinity) {
 			for (i = 1; i < CONFIG_NR_CPUS; i++) {
 				if (!cpu_online(i) && cpu_is_hotpluggable(i))
-					cpu_up(i);
+					add_cpu(i);
 			}
 			for (i = CONFIG_NR_CPUS - 1; i > 0; i--) {
 				if (cpu_online(i) && cpu_is_hotpluggable(i))
-					cpu_down(i);
+					remove_cpu(i);
 			}
 		}
 	} else if (data[0] == '1') {
@@ -63,13 +63,13 @@ static ssize_t proc_write(struct file *f, const char *data, size_t len,
 			for (i = 0; i < CONFIG_NR_CPUS - 2; i++) {
 				if (cpu_online(random_cpuhp_stress[i]) &&
 				cpu_is_hotpluggable(random_cpuhp_stress[i]))
-					cpu_down(random_cpuhp_stress[i]);
+					remove_cpu(random_cpuhp_stress[i]);
 			}
 
 			for (i = CONFIG_NR_CPUS - 2; i >= 0; i--) {
 				if (!cpu_online(random_cpuhp_stress[i]) &&
 				cpu_is_hotpluggable(random_cpuhp_stress[i]))
-					cpu_up(random_cpuhp_stress[i]);
+					add_cpu(random_cpuhp_stress[i]);
 			}
 		};
 	}
@@ -108,13 +108,12 @@ static int proc_open(struct inode *inode, struct  file *file)
 	return ret;
 }
 
-static const struct file_operations proc_fops = {
-	.owner = THIS_MODULE,
-	.open = proc_open,
-	.read = seq_read,
-	.write = proc_write,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops proc_fops = {
+	.proc_open = proc_open,
+	.proc_read = seq_read,
+	.proc_write = proc_write,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 
 static int __init proc_init(void)

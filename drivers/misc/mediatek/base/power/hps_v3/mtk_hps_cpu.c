@@ -134,9 +134,11 @@ int hps_cpu_init(void)
 
 	for (i = setup_max_cpus; i < num_possible_cpus(); i++) {
 #ifdef CONFIG_ARM64
-		if (!cpu_ops[i])
+		const struct cpu_operations *ops = get_cpu_ops(i);
+
+		if (!ops)
 			WARN_ON(1);
-		if (cpu_ops[i]->cpu_prepare(i))
+		else if (ops->cpu_prepare && ops->cpu_prepare(i))
 			WARN_ON(1);
 #endif
 		set_cpu_present(i, true);

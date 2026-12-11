@@ -25,11 +25,14 @@ struct mtk_lp_kernfs_info {
 
 static const struct sysfs_ops *mtk_lp_file_ops(struct kernfs_node *kn)
 {
-	struct kobject *kobj = kn->parent->priv;
+	struct kernfs_node *parent = kernfs_get_parent(kn);
+	struct kobject *kobj = parent ? parent->priv : NULL;
+	const struct sysfs_ops *ops = (kobj && kobj->ktype) ? kobj->ktype->sysfs_ops : NULL;
 
 	if (kn->flags & KERNFS_LOCKDEP)
 		lockdep_assert_held(kn);
-	return kobj->ktype ? kobj->ktype->sysfs_ops : NULL;
+	kernfs_put(parent);
+	return ops;
 }
 
 static int __mtk_lp_kernfs_seq_show(struct seq_file *sf,
@@ -37,7 +40,8 @@ static int __mtk_lp_kernfs_seq_show(struct seq_file *sf,
 {
 	if (v && (v->status & LP_SYSFS_STATUS_READY)) {
 		struct kernfs_open_file *of = sf->private;
-		struct kobject *kobj = of->kn->parent->priv;
+		struct kernfs_node *parent = kernfs_get_parent(of->kn);
+		struct kobject *kobj = parent ? parent->priv : NULL;
 
 		size_t out_sz = 0, buf_sz = 0;
 		char *buf;
@@ -68,12 +72,13 @@ static int __mtk_lp_kernfs_seq_show(struct seq_file *sf,
 		mutex_lock(&v->locker);
 		v->status &= ~LP_SYSFS_STATUS_READ_MORE;
 		mutex_unlock(&v->locker);
+		kernfs_put(parent);
 	}
 
 	return 0;
 }
 
-void *mtk_lp_kernfs_seq_start(struct seq_file *sf, loff_t *ppos)
+static void *mtk_lp_kernfs_seq_start(struct seq_file *sf, loff_t *ppos)
 {
 	void *bRet = NULL;
 
@@ -94,7 +99,7 @@ void *mtk_lp_kernfs_seq_start(struct seq_file *sf, loff_t *ppos)
 	return bRet;
 }
 
-void *mtk_lp_kernfs_seq_next(struct seq_file *sf, void *v, loff_t *ppos)
+static void *mtk_lp_kernfs_seq_next(struct seq_file *sf, void *v, loff_t *ppos)
 {
 	void *bRet = NULL;
 	struct mtk_lp_kernfs_info *lp =
@@ -114,7 +119,7 @@ static int mtk_lp_kernfs_seq_show(struct seq_file *sf, void *v)
 			(struct mtk_lp_kernfs_info *)v);
 }
 
-void mtk_lp_kernfs_seq_stop(struct seq_file *sf, void *v)
+static void mtk_lp_kernfs_seq_stop(struct seq_file *sf, void *v)
 {
 	kfree(v);
 	v = NULL;
@@ -124,12 +129,18 @@ static ssize_t mtk_lp_kernfs_write(struct kernfs_open_file *of, char *buf,
 			      size_t count, loff_t pos)
 {
 	const struct sysfs_ops *ops = mtk_lp_file_ops(of->kn);
-	struct kobject *kobj = of->kn->parent->priv;
+	struct kernfs_node *parent = kernfs_get_parent(of->kn);
+	struct kobject *kobj = parent ? parent->priv : NULL;
+	ssize_t ret;
 
-	if (!ops || !count)
+	if (!ops || !kobj || !count) {
+		kernfs_put(parent);
 		return 0;
+	}
 
-	return ops->store(kobj, of->kn->priv, buf, count);
+	ret = ops->store(kobj, of->kn->priv, buf, count);
+	kernfs_put(parent);
+	return ret;
 }
 
 static int mtk_lp_kernfs_idio_seq_show(struct seq_file *sf, void *v)
@@ -214,7 +225,7 @@ int mtk_lp_kernfs_remove_file(struct kernfs_node *node)
 }
 EXPORT_SYMBOL(mtk_lp_kernfs_remove_file);
 
-struct kernfs_node *
+static struct kernfs_node *
 mtk_lp_kernfs_create_dir(struct kobject *kobj,
 			      const char *name, umode_t mode)
 {

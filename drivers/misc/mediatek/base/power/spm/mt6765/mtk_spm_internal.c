@@ -279,12 +279,13 @@ unsigned int __spm_output_wake_reason(
 
 long spm_get_current_time_ms(void)
 {
-	struct timeval t;
+	struct timespec64 t;
 
-	do_gettimeofday(&t);
-	return ((t.tv_sec & 0xFFF) * 1000000 + t.tv_usec) / 1000;
+	ktime_get_real_ts64(&t);
+	return ((t.tv_sec & 0xFFF) * 1000000 + t.tv_nsec / 1000) / 1000;
 }
 
+int get_dynamic_period( int first_use, int first_wakeup_time, int battery_capacity_level);
 int __attribute__ ((weak)) get_dynamic_period(
 	int first_use, int first_wakeup_time, int battery_capacity_level)
 {

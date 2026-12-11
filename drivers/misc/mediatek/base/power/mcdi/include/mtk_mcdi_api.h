@@ -20,26 +20,8 @@ enum {
 	NF_MCDI_PAUSE
 };
 
-void __attribute__((weak))
-mcdi_cpu_iso_mask(unsigned int iso_mask)
-{
-
-}
-
-bool __attribute__((weak))
-mcdi_task_pause(bool paused)
-{
-	return true;
-}
-
-bool __attribute__((weak))
-system_idle_hint_request(unsigned int id, bool value)
-{
-	return false;
-}
-
-void __attribute__((weak))
-mcdi_pause(unsigned int id, bool paused)
-{
-}
+extern void mcdi_cpu_iso_mask(unsigned int iso_mask);
+extern bool mcdi_task_pause(bool paused);
+extern bool system_idle_hint_request(unsigned int id, bool value);
+extern void mcdi_pause(unsigned int id, bool paused);
 #endif /* __MTK_MCDI_COMMON_H__ */
