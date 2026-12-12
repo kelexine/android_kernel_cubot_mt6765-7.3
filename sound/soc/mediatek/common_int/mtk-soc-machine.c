@@ -70,7 +70,7 @@
 #include <linux/uaccess.h>
 #include <linux/vmalloc.h>
 #include <linux/wait.h>
-#include <stdarg.h>
+#include <linux/stdarg.h>
 
 #include "mtk-soc-codec-63xx.h"
 #include <linux/clk.h>
@@ -326,301 +326,415 @@ static struct snd_soc_ops mt_machine_audio_ops = {
 	.trigger = mt_machine_trigger,
 };
 
+SND_SOC_DAILINK_DEFS(multimedia1,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_DL1DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_NAME, MT_SOC_CODEC_TXDAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_DL1_PCM)));
+
+SND_SOC_DAILINK_DEFS(multimedia2,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_UL1DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_NAME, MT_SOC_CODEC_RXDAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_UL1_PCM)));
+
+SND_SOC_DAILINK_DEFS(voice_md1,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_VOICE_MD1_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_NAME, MT_SOC_CODEC_VOICE_MD1DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_VOICE_MD1)));
+
+#ifdef CONFIG_MTK_HDMI_TDM
+SND_SOC_DAILINK_DEFS(hdmi_out,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_HDMI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_DUMMY_NAME, MT_SOC_CODEC_HDMI_DUMMY_DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_HDMI_PCM)));
+#endif
+
+SND_SOC_DAILINK_DEFS(uldlloopback,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_ULDLLOOPBACK_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_NAME, MT_SOC_CODEC_ULDLLOOPBACK_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_ULDLLOOPBACK_PCM)));
+
+SND_SOC_DAILINK_DEFS(i2s0output,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_I2S0_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_DUMMY_NAME, MT_SOC_CODEC_I2S0_DUMMY_DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_I2S0_PCM)));
+
+SND_SOC_DAILINK_DEFS(mrgrx,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_MRGRX_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_NAME, MT_SOC_CODEC_MRGRX_DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_MRGRX_PCM)));
+
+SND_SOC_DAILINK_DEFS(mrgrxcapture,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_MRGRX_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_DUMMY_NAME, MT_SOC_CODEC_MRGRX_DUMMY_DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_MRGRX_AWB_PCM)));
+
+SND_SOC_DAILINK_DEFS(i2s0dl1output,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_I2S0DL1_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_NAME, MT_SOC_CODEC_I2S0TXDAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_I2S0DL1_PCM)));
+
+SND_SOC_DAILINK_DEFS(deep_buffer_dl,
+	DAILINK_COMP_ARRAY(COMP_CPU("snd-soc-dummy-dai")),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_NAME, MT_SOC_CODEC_DEEPBUFFER_TX_DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_DEEP_BUFFER_DL_PCM)));
+
+SND_SOC_DAILINK_DEFS(dl1awbcapture,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_DL1AWB_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_DUMMY_NAME, MT_SOC_CODEC_DL1AWBDAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_DL1_AWB_PCM)));
+
+SND_SOC_DAILINK_DEFS(voice_md1_bt,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_VOICE_MD1_BT_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_DUMMY_NAME, MT_SOC_CODEC_VOICE_MD1_BTDAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_VOICE_MD1_BT)));
+
+SND_SOC_DAILINK_DEFS(voip_bt_out,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_VOIP_CALL_BT_OUT_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_DUMMY_NAME, MT_SOC_CODEC_VOIPCALLBTOUTDAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_VOIP_BT_OUT)));
+
+SND_SOC_DAILINK_DEFS(voip_bt_in,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_VOIP_CALL_BT_IN_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_DUMMY_NAME, MT_SOC_CODEC_VOIPCALLBTINDAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_VOIP_BT_IN)));
+
+SND_SOC_DAILINK_DEFS(tdm_debug_capture,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_TDMRX_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_DUMMY_NAME, MT_SOC_CODEC_TDMRX_DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_TDMRX_PCM)));
+
+SND_SOC_DAILINK_DEFS(fm_mrg_tx,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_FM_MRGTX_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_DUMMY_NAME, MT_SOC_CODEC_FMMRGTXDAI_DUMMY_DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_FM_MRGTX_PCM)));
+
+SND_SOC_DAILINK_DEFS(multimedia3,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_UL2DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_NAME, MT_SOC_CODEC_RXDAI2_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_UL2_PCM)));
+
+SND_SOC_DAILINK_DEFS(i2s0_awb_capture,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_I2S0AWBDAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_DUMMY_NAME, MT_SOC_CODEC_I2S0AWB_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_I2S0_AWB_PCM)));
+
+SND_SOC_DAILINK_DEFS(voice_md2,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_VOICE_MD2_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_NAME, MT_SOC_CODEC_VOICE_MD2DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_VOICE_MD2)));
+
+SND_SOC_DAILINK_DEFS(platform_control,
+	DAILINK_COMP_ARRAY(COMP_CPU("snd-soc-dummy-dai")),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_DUMMY_NAME, MT_SOC_CODEC_DUMMY_DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_ROUTING_PCM)));
+
+SND_SOC_DAILINK_DEFS(voice_md2_bt,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_VOICE_MD2_BT_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_DUMMY_NAME, MT_SOC_CODEC_VOICE_MD2_BTDAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_VOICE_MD2_BT)));
+
+SND_SOC_DAILINK_DEFS(hp_impedance,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_HP_IMPEDANCE_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_NAME, MT_SOC_CODEC_HP_IMPEDANCE_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_HP_IMPEDANCE_PCM)));
+
+SND_SOC_DAILINK_DEFS(fm_i2s_rx_playback,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_FM_I2S_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_NAME, MT_SOC_CODEC_FM_I2S_DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_FM_I2S_PCM)));
+
+SND_SOC_DAILINK_DEFS(fm_i2s_rx_capture,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_FM_I2S_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_DUMMY_NAME, MT_SOC_CODEC_FM_I2S_DUMMY_DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_FM_I2S_AWB_PCM)));
+
+SND_SOC_DAILINK_DEFS(multimedia_dl2,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_DL2DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_NAME, MT_SOC_CODEC_TXDAI2_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_DL2_PCM)));
+
+SND_SOC_DAILINK_DEFS(multimedia_dl3,
+	DAILINK_COMP_ARRAY(COMP_CPU("snd-soc-dummy-dai")),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_NAME, MT_SOC_CODEC_OFFLOAD_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM("snd-soc-dummy")));
+
+#ifdef _NON_COMMON_FEATURE_READY
+SND_SOC_DAILINK_DEFS(mod_dai_capture,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_MOD_DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_DUMMY_NAME, MT_SOC_CODEC_MOD_DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_MOD_DAI_PCM)));
+#endif
+
+#ifdef CONFIG_MTK_AUDIO_TUNNELING_SUPPORT
+SND_SOC_DAILINK_DEFS(offload,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_OFFLOAD_PLAYBACK_DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_NAME, MT_SOC_CODEC_OFFLOAD_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_PLAYBACK_OFFLOAD)));
+#endif
+
+#ifdef _NON_COMMON_FEATURE_READY
+SND_SOC_DAILINK_DEFS(pcm_anc,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_ANC_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_NAME, MT_SOC_CODEC_ANC_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_ANC_PCM)));
+#endif
+
+SND_SOC_DAILINK_DEFS(anc_record,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_ANC_RECORD_DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_DUMMY_NAME, MT_SOC_CODEC_DUMMY_DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_I2S2_ADC2_PCM)));
+
+#ifdef _NON_COMMON_FEATURE_READY
+SND_SOC_DAILINK_DEFS(voice_ultrasound,
+	DAILINK_COMP_ARRAY(COMP_CPU("snd-soc-dummy-dai")),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_NAME, MT_SOC_CODEC_VOICE_ULTRADAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_VOICE_ULTRA)));
+#endif
+
+SND_SOC_DAILINK_DEFS(voice_usb,
+	DAILINK_COMP_ARRAY(COMP_CPU("snd-soc-dummy-dai")),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_NAME, MT_SOC_CODEC_VOICE_USBDAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_VOICE_USB)));
+
+SND_SOC_DAILINK_DEFS(voice_usb_echoref,
+	DAILINK_COMP_ARRAY(COMP_CPU("snd-soc-dummy-dai")),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_NAME, MT_SOC_CODEC_VOICE_USB_ECHOREF_DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_VOICE_USB_ECHOREF)));
+
+#ifdef CONFIG_MTK_AUDIO_SCP_SPKPROTECT_SUPPORT
+SND_SOC_DAILINK_DEFS(dl1scpspk,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_DL1SCPSPK_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_NAME, MT_SOC_CODEC_SPKSCPTXDAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_DL1SCPSPK_PCM)));
+
+SND_SOC_DAILINK_DEFS(voice_scp,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_SCPVOICE_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC("snd-soc-dummy", "snd-soc-dummy-dai")),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_SCP_VOICE_PCM)));
+#endif
+
+#ifdef CONFIG_SND_SOC_MTK_BTCVSD
+SND_SOC_DAILINK_DEFS(btcvsd,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_BTCVSD_DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC(MT_SOC_CODEC_DUMMY_NAME, MT_SOC_CODEC_BTCVSD_DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_EMPTY()));
+#endif
+
+SND_SOC_DAILINK_DEFS(exthp,
+	DAILINK_COMP_ARRAY(COMP_CPU("snd-soc-dummy-dai")),
+#ifdef CONFIG_SND_SOC_CS43130
+	DAILINK_COMP_ARRAY(COMP_CODEC("cs43130.2-0030", "cs43130-hifi")),
+#else
+	DAILINK_COMP_ARRAY(COMP_CODEC("snd-soc-dummy", "snd-soc-dummy-dai")),
+#endif
+	DAILINK_COMP_ARRAY(COMP_PLATFORM("snd-soc-dummy")));
+
+SND_SOC_DAILINK_DEFS(extspk,
+	DAILINK_COMP_ARRAY(COMP_CPU("snd-soc-dummy-dai")),
+#ifdef CONFIG_SND_SOC_MAX98926
+	DAILINK_COMP_ARRAY(COMP_CODEC("MAX98926_MT", "max98926-aif1")),
+#elif defined(CONFIG_SND_SOC_CS35L35)
+	DAILINK_COMP_ARRAY(COMP_CODEC("cs35l35.2-0040", "cs35l35-pcm")),
+#else
+	DAILINK_COMP_ARRAY(COMP_CODEC("snd-soc-dummy", "snd-soc-dummy-dai")),
+#endif
+	DAILINK_COMP_ARRAY(COMP_PLATFORM("snd-soc-dummy")));
+
+SND_SOC_DAILINK_DEFS(i2s1_awb_capture,
+	DAILINK_COMP_ARRAY(COMP_CPU(MT_SOC_I2S2ADC2DAI_NAME)),
+	DAILINK_COMP_ARRAY(COMP_CODEC("snd-soc-dummy", "snd-soc-dummy-dai")),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM(MT_SOC_I2S2_ADC2_PCM)));
+
 /* Digital audio interface glue - connects codec <---> CPU */
 static struct snd_soc_dai_link mt_soc_dai_common[] = {
 	/* FrontEnd DAI Links */
 	{
 		.name = "MultiMedia1",
 		.stream_name = MT_SOC_DL1_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_DL1DAI_NAME,
-		.platform_name = MT_SOC_DL1_PCM,
-		.codec_dai_name = MT_SOC_CODEC_TXDAI_NAME,
-		.codec_name = MT_SOC_CODEC_NAME,
+		SND_SOC_DAILINK_REG(multimedia1),
 	},
 	{
 		.name = "MultiMedia2",
 		.stream_name = MT_SOC_UL1_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_UL1DAI_NAME,
-		.platform_name = MT_SOC_UL1_PCM,
-		.codec_dai_name = MT_SOC_CODEC_RXDAI_NAME,
-		.codec_name = MT_SOC_CODEC_NAME,
+		SND_SOC_DAILINK_REG(multimedia2),
 	},
 	{
 		.name = "Voice_MD1",
 		.stream_name = MT_SOC_VOICE_MD1_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_VOICE_MD1_NAME,
-		.platform_name = MT_SOC_VOICE_MD1,
-		.codec_dai_name = MT_SOC_CODEC_VOICE_MD1DAI_NAME,
-		.codec_name = MT_SOC_CODEC_NAME,
+		SND_SOC_DAILINK_REG(voice_md1),
 	},
 #ifdef CONFIG_MTK_HDMI_TDM
 	{
 		.name = "HDMI_OUT",
 		.stream_name = MT_SOC_HDMI_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_HDMI_NAME,
-		.platform_name = MT_SOC_HDMI_PCM,
-		.codec_dai_name = MT_SOC_CODEC_HDMI_DUMMY_DAI_NAME,
-		.codec_name = MT_SOC_CODEC_DUMMY_NAME,
+		SND_SOC_DAILINK_REG(hdmi_out),
 	},
 #endif
 	{
 		.name = "ULDLOOPBACK",
 		.stream_name = MT_SOC_ULDLLOOPBACK_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_ULDLLOOPBACK_NAME,
-		.platform_name = MT_SOC_ULDLLOOPBACK_PCM,
-		.codec_dai_name = MT_SOC_CODEC_ULDLLOOPBACK_NAME,
-		.codec_name = MT_SOC_CODEC_NAME,
+		SND_SOC_DAILINK_REG(uldlloopback),
 	},
 	{
 		.name = "I2S0OUTPUT",
 		.stream_name = MT_SOC_I2S0_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_I2S0_NAME,
-		.platform_name = MT_SOC_I2S0_PCM,
-		.codec_dai_name = MT_SOC_CODEC_I2S0_DUMMY_DAI_NAME,
-		.codec_name = MT_SOC_CODEC_DUMMY_NAME,
+		SND_SOC_DAILINK_REG(i2s0output),
 	},
 	{
 		.name = "MRGRX",
 		.stream_name = MT_SOC_MRGRX_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_MRGRX_NAME,
-		.platform_name = MT_SOC_MRGRX_PCM,
-		.codec_dai_name = MT_SOC_CODEC_MRGRX_DAI_NAME,
-		.codec_name = MT_SOC_CODEC_NAME,
+		SND_SOC_DAILINK_REG(mrgrx),
 	},
 	{
 		.name = "MRGRXCAPTURE",
 		.stream_name = MT_SOC_MRGRX_CAPTURE_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_MRGRX_NAME,
-		.platform_name = MT_SOC_MRGRX_AWB_PCM,
-		.codec_dai_name = MT_SOC_CODEC_MRGRX_DUMMY_DAI_NAME,
-		.codec_name = MT_SOC_CODEC_DUMMY_NAME,
+		SND_SOC_DAILINK_REG(mrgrxcapture),
 	},
 	{
 		.name = "I2S0DL1OUTPUT",
 		.stream_name = MT_SOC_I2SDL1_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_I2S0DL1_NAME,
-		.platform_name = MT_SOC_I2S0DL1_PCM,
-		.codec_dai_name = MT_SOC_CODEC_I2S0TXDAI_NAME,
-		.codec_name = MT_SOC_CODEC_NAME,
+		SND_SOC_DAILINK_REG(i2s0dl1output),
 	},
 	{
 		.name = "DEEP_BUFFER_DL_OUTPUT",
 		.stream_name = MT_SOC_DEEP_BUFFER_DL_STREAM_NAME,
-		.cpu_dai_name = "snd-soc-dummy-dai",
-		.platform_name = MT_SOC_DEEP_BUFFER_DL_PCM,
-		.codec_dai_name = MT_SOC_CODEC_DEEPBUFFER_TX_DAI_NAME,
-		.codec_name = MT_SOC_CODEC_NAME,
+		SND_SOC_DAILINK_REG(deep_buffer_dl),
 	},
 	{
 		.name = "DL1AWBCAPTURE",
 		.stream_name = MT_SOC_DL1_AWB_RECORD_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_DL1AWB_NAME,
-		.platform_name = MT_SOC_DL1_AWB_PCM,
-		.codec_dai_name = MT_SOC_CODEC_DL1AWBDAI_NAME,
-		.codec_name = MT_SOC_CODEC_DUMMY_NAME,
+		SND_SOC_DAILINK_REG(dl1awbcapture),
 	},
 	{
 		.name = "Voice_MD1_BT",
 		.stream_name = MT_SOC_VOICE_MD1_BT_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_VOICE_MD1_BT_NAME,
-		.platform_name = MT_SOC_VOICE_MD1_BT,
-		.codec_dai_name = MT_SOC_CODEC_VOICE_MD1_BTDAI_NAME,
-		.codec_name = MT_SOC_CODEC_DUMMY_NAME,
+		SND_SOC_DAILINK_REG(voice_md1_bt),
 	},
 	{
 		.name = "VOIP_CALL_BT_PLAYBACK",
 		.stream_name = MT_SOC_VOIP_BT_OUT_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_VOIP_CALL_BT_OUT_NAME,
-		.platform_name = MT_SOC_VOIP_BT_OUT,
-		.codec_dai_name = MT_SOC_CODEC_VOIPCALLBTOUTDAI_NAME,
-		.codec_name = MT_SOC_CODEC_DUMMY_NAME,
+		SND_SOC_DAILINK_REG(voip_bt_out),
 	},
 	{
 		.name = "VOIP_CALL_BT_CAPTURE",
 		.stream_name = MT_SOC_VOIP_BT_IN_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_VOIP_CALL_BT_IN_NAME,
-		.platform_name = MT_SOC_VOIP_BT_IN,
-		.codec_dai_name = MT_SOC_CODEC_VOIPCALLBTINDAI_NAME,
-		.codec_name = MT_SOC_CODEC_DUMMY_NAME,
+		SND_SOC_DAILINK_REG(voip_bt_in),
 	},
 	{
 		.name = "TDM_Debug_CAPTURE",
 		.stream_name = MT_SOC_TDM_CAPTURE_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_TDMRX_NAME,
-		.platform_name = MT_SOC_TDMRX_PCM,
-		.codec_dai_name = MT_SOC_CODEC_TDMRX_DAI_NAME,
-		.codec_name = MT_SOC_CODEC_DUMMY_NAME,
+		SND_SOC_DAILINK_REG(tdm_debug_capture),
 	},
 	{
 		.name = "FM_MRG_TX",
 		.stream_name = MT_SOC_FM_MRGTX_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_FM_MRGTX_NAME,
-		.platform_name = MT_SOC_FM_MRGTX_PCM,
-		.codec_dai_name = MT_SOC_CODEC_FMMRGTXDAI_DUMMY_DAI_NAME,
-		.codec_name = MT_SOC_CODEC_DUMMY_NAME,
+		SND_SOC_DAILINK_REG(fm_mrg_tx),
 	},
 	{
 		.name = "MultiMedia3",
 		.stream_name = MT_SOC_UL1DATA2_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_UL2DAI_NAME,
-		.platform_name = MT_SOC_UL2_PCM,
-		.codec_dai_name = MT_SOC_CODEC_RXDAI2_NAME,
-		.codec_name = MT_SOC_CODEC_NAME,
+		SND_SOC_DAILINK_REG(multimedia3),
 	},
 	{
 		.name = "I2S0_AWB_CAPTURE",
 		.stream_name = MT_SOC_I2S0AWB_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_I2S0AWBDAI_NAME,
-		.platform_name = MT_SOC_I2S0_AWB_PCM,
-		.codec_dai_name = MT_SOC_CODEC_I2S0AWB_NAME,
-		.codec_name = MT_SOC_CODEC_DUMMY_NAME,
+		SND_SOC_DAILINK_REG(i2s0_awb_capture),
 	},
 	{
 		.name = "Voice_MD2",
 		.stream_name = MT_SOC_VOICE_MD2_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_VOICE_MD2_NAME,
-		.platform_name = MT_SOC_VOICE_MD2,
-		.codec_dai_name = MT_SOC_CODEC_VOICE_MD2DAI_NAME,
-		.codec_name = MT_SOC_CODEC_NAME,
+		SND_SOC_DAILINK_REG(voice_md2),
 	},
 	{
 		.name = "PLATOFRM_CONTROL",
 		.stream_name = MT_SOC_ROUTING_STREAM_NAME,
-		.cpu_dai_name = "snd-soc-dummy-dai",
-		.platform_name = MT_SOC_ROUTING_PCM,
-		.codec_dai_name = MT_SOC_CODEC_DUMMY_DAI_NAME,
-		.codec_name = MT_SOC_CODEC_DUMMY_NAME,
+		SND_SOC_DAILINK_REG(platform_control),
 	},
 	{
 		.name = "Voice_MD2_BT",
 		.stream_name = MT_SOC_VOICE_MD2_BT_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_VOICE_MD2_BT_NAME,
-		.platform_name = MT_SOC_VOICE_MD2_BT,
-		.codec_dai_name = MT_SOC_CODEC_VOICE_MD2_BTDAI_NAME,
-		.codec_name = MT_SOC_CODEC_DUMMY_NAME,
+		SND_SOC_DAILINK_REG(voice_md2_bt),
 	},
 	{
 		.name = "HP_IMPEDANCE",
 		.stream_name = MT_SOC_HP_IMPEDANCE_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_HP_IMPEDANCE_NAME,
-		.platform_name = MT_SOC_HP_IMPEDANCE_PCM,
-		.codec_dai_name = MT_SOC_CODEC_HP_IMPEDANCE_NAME,
-		.codec_name = MT_SOC_CODEC_NAME,
+		SND_SOC_DAILINK_REG(hp_impedance),
 	},
 	{
 		.name = "FM_I2S_RX_Playback",
 		.stream_name = MT_SOC_FM_I2S_PLAYBACK_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_FM_I2S_NAME,
-		.platform_name = MT_SOC_FM_I2S_PCM,
-		.codec_dai_name = MT_SOC_CODEC_FM_I2S_DAI_NAME,
-		.codec_name = MT_SOC_CODEC_NAME,
+		SND_SOC_DAILINK_REG(fm_i2s_rx_playback),
 	},
 	{
 		.name = "FM_I2S_RX_Capture",
 		.stream_name = MT_SOC_FM_I2S_CAPTURE_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_FM_I2S_NAME,
-		.platform_name = MT_SOC_FM_I2S_AWB_PCM,
-		.codec_dai_name = MT_SOC_CODEC_FM_I2S_DUMMY_DAI_NAME,
-		.codec_name = MT_SOC_CODEC_DUMMY_NAME,
+		SND_SOC_DAILINK_REG(fm_i2s_rx_capture),
 	},
 	{
 		.name = "MultiMedia_DL2",
 		.stream_name = MT_SOC_DL2_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_DL2DAI_NAME,
-		.platform_name = MT_SOC_DL2_PCM,
-		.codec_dai_name = MT_SOC_CODEC_TXDAI2_NAME,
-		.codec_name = MT_SOC_CODEC_NAME,
+		SND_SOC_DAILINK_REG(multimedia_dl2),
 	},
 	{
 		.name = "MultiMedia_DL3",
 		.stream_name = MT_SOC_DL3_STREAM_NAME,
-		.cpu_dai_name = "snd-soc-dummy-dai",
-		.platform_name = "snd-soc-dummy",
-		.codec_dai_name = MT_SOC_CODEC_OFFLOAD_NAME,
-		.codec_name = MT_SOC_CODEC_NAME,
+		SND_SOC_DAILINK_REG(multimedia_dl3),
 	},
 #ifdef _NON_COMMON_FEATURE_READY
 	{
 		.name = "MOD_DAI_CAPTURE",
 		.stream_name = MT_SOC_MODDAI_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_MOD_DAI_NAME,
-		.platform_name = MT_SOC_MOD_DAI_PCM,
-		.codec_dai_name = MT_SOC_CODEC_MOD_DAI_NAME,
-		.codec_name = MT_SOC_CODEC_DUMMY_NAME,
+		SND_SOC_DAILINK_REG(mod_dai_capture),
 	},
 #endif
 #ifdef CONFIG_MTK_AUDIO_TUNNELING_SUPPORT
 	{
 		.name = "OFFLOAD",
 		.stream_name = MT_SOC_OFFLOAD_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_OFFLOAD_PLAYBACK_DAI_NAME,
-		.platform_name = MT_SOC_PLAYBACK_OFFLOAD,
-		.codec_dai_name = MT_SOC_CODEC_OFFLOAD_NAME,
-		.codec_name = MT_SOC_CODEC_NAME,
+		SND_SOC_DAILINK_REG(offload),
 	},
 #endif
 #ifdef _NON_COMMON_FEATURE_READY
 	{
 		.name = "PCM_ANC",
 		.stream_name = MT_SOC_ANC_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_ANC_NAME,
-		.platform_name = MT_SOC_ANC_PCM,
-		.codec_dai_name = MT_SOC_CODEC_ANC_NAME,
-		.codec_name = MT_SOC_CODEC_NAME,
+		SND_SOC_DAILINK_REG(pcm_anc),
 	},
 #endif
 	{
 		.name = "ANC_RECORD",
 		.stream_name = MT_SOC_ANC_RECORD_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_ANC_RECORD_DAI_NAME,
-		.platform_name = MT_SOC_I2S2_ADC2_PCM,
-		.codec_dai_name = MT_SOC_CODEC_DUMMY_DAI_NAME,
-		.codec_name = MT_SOC_CODEC_DUMMY_NAME,
 		.ops = &mt_machine_audio_ops,
+		SND_SOC_DAILINK_REG(anc_record),
 	},
 #ifdef _NON_COMMON_FEATURE_READY
 	{
 		.name = "Voice_Ultrasound",
 		.stream_name = MT_SOC_VOICE_ULTRA_STREAM_NAME,
-		.cpu_dai_name = "snd-soc-dummy-dai",
-		.platform_name = MT_SOC_VOICE_ULTRA,
-		.codec_dai_name = MT_SOC_CODEC_VOICE_ULTRADAI_NAME,
-		.codec_name = MT_SOC_CODEC_NAME,
+		SND_SOC_DAILINK_REG(voice_ultrasound),
 	},
 #endif
 	{
 		.name = "Voice_USB",
 		.stream_name = MT_SOC_VOICE_USB_STREAM_NAME,
-		.cpu_dai_name = "snd-soc-dummy-dai",
-		.platform_name = MT_SOC_VOICE_USB,
-		.codec_dai_name = MT_SOC_CODEC_VOICE_USBDAI_NAME,
-		.codec_name = MT_SOC_CODEC_NAME,
+		SND_SOC_DAILINK_REG(voice_usb),
 	},
 	{
 		.name = "Voice_USB_ECHOREF",
 		.stream_name = MT_SOC_VOICE_USB_ECHOREF_STREAM_NAME,
-		.cpu_dai_name = "snd-soc-dummy-dai",
-		.platform_name = MT_SOC_VOICE_USB_ECHOREF,
-		.codec_dai_name = MT_SOC_CODEC_VOICE_USB_ECHOREF_DAI_NAME,
-		.codec_name = MT_SOC_CODEC_NAME,
 		.playback_only = true,
+		SND_SOC_DAILINK_REG(voice_usb_echoref),
 	},
 #ifdef CONFIG_MTK_AUDIO_SCP_SPKPROTECT_SUPPORT
 	{
 		.name = "DL1SCPSPKOUTPUT",
 		.stream_name = MT_SOC_DL1SCPSPK_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_DL1SCPSPK_NAME,
-		.platform_name = MT_SOC_DL1SCPSPK_PCM,
-		.codec_dai_name = MT_SOC_CODEC_SPKSCPTXDAI_NAME,
-		.codec_name = MT_SOC_CODEC_NAME,
+		SND_SOC_DAILINK_REG(dl1scpspk),
 	},
 	{
 		.name = "VOICE_SCP",
 		.stream_name = MT_SOC_SCPVOICE_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_SCPVOICE_NAME,
-		.platform_name = MT_SOC_SCP_VOICE_PCM,
-		.codec_dai_name = "snd-soc-dummy-dai",
-		.codec_name = "snd-soc-dummy",
+		SND_SOC_DAILINK_REG(voice_scp),
 	},
 #endif
 };
@@ -630,9 +744,7 @@ static struct snd_soc_dai_link mt_soc_btcvsd_dai[] = {
 	{
 		.name = "BTCVSD",
 		.stream_name = "BTCVSD",
-		.cpu_dai_name   = MT_SOC_BTCVSD_DAI_NAME,
-		.codec_dai_name = MT_SOC_CODEC_BTCVSD_DAI_NAME,
-		.codec_name = MT_SOC_CODEC_DUMMY_NAME,
+		SND_SOC_DAILINK_REG(btcvsd),
 	},
 };
 #endif
@@ -641,20 +753,14 @@ static struct snd_soc_dai_link mt_soc_exthp_dai[] = {
 	{
 		.name = "ext_Headphone_Multimedia",
 		.stream_name = MT_SOC_HEADPHONE_STREAM_NAME,
-		.cpu_dai_name = "snd-soc-dummy-dai",
-		.platform_name = "snd-soc-dummy",
 #ifdef CONFIG_SND_SOC_CS43130
-		.codec_dai_name = "cs43130-hifi",
-		.codec_name = "cs43130.2-0030",
 		.ignore_suspend = 1,
 		.ignore_pmdown_time = true,
 		.dai_fmt = SND_SOC_DAIFMT_I2S | SND_SOC_DAIFMT_CBS_CFS |
 			   SND_SOC_DAIFMT_NB_NF,
 		.ops = &cs43130_ops,
-#else
-		.codec_dai_name = "snd-soc-dummy-dai",
-		.codec_name = "snd-soc-dummy",
 #endif
+		SND_SOC_DAILINK_REG(exthp),
 	},
 };
 
@@ -662,32 +768,20 @@ static struct snd_soc_dai_link mt_soc_extspk_dai[] = {
 	{
 		.name = "ext_Speaker_Multimedia",
 		.stream_name = MT_SOC_SPEAKER_STREAM_NAME,
-		.cpu_dai_name = "snd-soc-dummy-dai",
-		.platform_name = "snd-soc-dummy",
-#ifdef CONFIG_SND_SOC_MAX98926
-		.codec_dai_name = "max98926-aif1",
-		.codec_name = "MAX98926_MT",
-#elif defined(CONFIG_SND_SOC_CS35L35)
-		.codec_dai_name = "cs35l35-pcm",
-		.codec_name = "cs35l35.2-0040",
+#if defined(CONFIG_SND_SOC_CS35L35)
 		.ignore_suspend = 1,
 		.ignore_pmdown_time = true,
 		.dai_fmt = SND_SOC_DAIFMT_I2S | SND_SOC_DAIFMT_CBS_CFS |
 			   SND_SOC_DAIFMT_NB_NF,
 		.ops = &cs35l35_ops,
-#else
-		.codec_dai_name = "snd-soc-dummy-dai",
-		.codec_name = "snd-soc-dummy",
 #endif
+		SND_SOC_DAILINK_REG(extspk),
 	},
 	{
 		.name = "I2S1_AWB_CAPTURE",
 		.stream_name = MT_SOC_I2S2ADC2_STREAM_NAME,
-		.cpu_dai_name = MT_SOC_I2S2ADC2DAI_NAME,
-		.platform_name = MT_SOC_I2S2_ADC2_PCM,
-		.codec_dai_name = "snd-soc-dummy-dai",
-		.codec_name = "snd-soc-dummy",
 		.ops = &mt_machine_audio_ops,
+		SND_SOC_DAILINK_REG(i2s1_awb_capture),
 	},
 };
 
@@ -863,7 +957,7 @@ static int mt_soc_snd_probe(struct platform_device *pdev)
 		dev_err(&pdev->dev, "Property 'btcvsd_snd' missing or invalid\n");
 		return -EINVAL;
 	}
-	mt_soc_btcvsd_dai[0].platform_of_node = btcvsd_node;
+	mt_soc_btcvsd_dai[0].platforms->of_node = btcvsd_node;
 
 	memcpy(mt_soc_dai_component + daiLinkNum,
 	mt_soc_btcvsd_dai, sizeof(mt_soc_btcvsd_dai));
@@ -925,11 +1019,10 @@ static int mt_soc_snd_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int mt_soc_snd_remove(struct platform_device *pdev)
+static void mt_soc_snd_remove(struct platform_device *pdev)
 {
 	pr_debug("%s\n", __func__);
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
 }
 
 #ifdef CONFIG_OF

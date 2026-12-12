@@ -5,6 +5,8 @@
  */
 
 #include <linux/of_gpio.h>
+#include <linux/gpio/consumer.h>
+#include <linux/pinctrl/consumer.h>
 #include <linux/of.h>
 #include <linux/of_irq.h>
 #include <linux/of_device.h>
@@ -30,7 +32,7 @@
 #include <linux/mfd/mt6397/core.h>
 #include <linux/mfd/mt6357/core.h>
 #include "mt6357-accdet.h"
-#include "mt6357.h"
+#include "mt6357-accdet-regs.h"
 /* grobal variable definitions */
 #define REGISTER_VAL(x)	(x - 1)
 #define HAS_CAP(_c, _x)	(((_c) & (_x)) == (_x))
@@ -851,7 +853,7 @@ static void send_status_event(u32 cable_type, u32 status)
 		 * it check AB=00(because keep to press key) then disable
 		 * micbias, it will cause key no response
 		 */
-		del_timer_sync(&micbias_timer);
+		timer_delete_sync(&micbias_timer);
 		break;
 	case LINE_OUT_DEVICE:
 		if (status)
@@ -1162,7 +1164,7 @@ static void eint_work_callback(struct work_struct *work)
 		accdet->eint_sync_flag = false;
 		accdet->thing_in_flag = false;
 		mutex_unlock(&accdet->res_lock);
-		del_timer_sync(&micbias_timer);
+		timer_delete_sync(&micbias_timer);
 
 		/* disable accdet_sw_en=0
 		 */
@@ -1568,7 +1570,7 @@ static u32 moisture_detect(void)
 	return moisture_vol;
 
 }
-void accdet_irq_handle(void)
+static void accdet_irq_handle(void)
 {
 	u32 eintID = 0;
 	u32 irq_status = 0, acc_sts = 0, eint_sts = 0;
@@ -1651,7 +1653,7 @@ static irqreturn_t ex_eint_handler(int irq, void *data)
 			irq_set_irq_type(accdet->gpioirq, IRQ_TYPE_LEVEL_HIGH);
 		else
 			irq_set_irq_type(accdet->gpioirq, IRQ_TYPE_LEVEL_LOW);
-		gpio_set_debounce(accdet->gpiopin, accdet->gpio_hp_deb);
+		gpiod_set_debounce(gpio_to_desc(accdet->gpiopin), accdet->gpio_hp_deb);
 
 		accdet->cur_eint_state = EINT_PLUG_OUT;
 	} else {
@@ -1663,7 +1665,7 @@ static irqreturn_t ex_eint_handler(int irq, void *data)
 		else
 			irq_set_irq_type(accdet->gpioirq, IRQ_TYPE_LEVEL_HIGH);
 
-		gpio_set_debounce(accdet->gpiopin,
+		gpiod_set_debounce(gpio_to_desc(accdet->gpiopin),
 				accdet_dts.plugout_deb * 1000);
 
 		accdet->cur_eint_state = EINT_PLUG_IN;
@@ -1718,7 +1720,7 @@ static inline int ext_eint_setup(struct platform_device *platform_device)
 	if (ret < 0)
 		return ret;
 
-	gpio_set_debounce(accdet->gpiopin, accdet->gpio_hp_deb);
+	gpiod_set_debounce(gpio_to_desc(accdet->gpiopin), accdet->gpio_hp_deb);
 
 	accdet->gpioirq = irq_of_parse_and_map(node, 0);
 	ret = of_property_read_u32_array(node, "interrupts", ints,
@@ -2029,7 +2031,7 @@ void accdet_late_init(unsigned long data)
 {
 	pr_info("%s()  now init accdet!\n", __func__);
 	if (atomic_cmpxchg(&accdet_first, 1, 0)) {
-		del_timer_sync(&accdet_init_timer);
+		timer_delete_sync(&accdet_init_timer);
 		accdet_init();
 		accdet_init_debounce();
 		accdet_init_once();
@@ -2109,7 +2111,7 @@ static int accdet_probe(struct platform_device *pdev)
 		return ret;
 	}
 	accdet->data->snd_card = accdet->card.snd_card;
-	ret = snd_soc_card_jack_new(&accdet->card,
+	ret = snd_soc_card_jack_new_pins(&accdet->card,
 			accdet_jack_pins[0].pin,
 			accdet_jack_pins[0].mask,
 			&accdet->jack, accdet_jack_pins, 1);
@@ -2259,7 +2261,7 @@ static int accdet_probe(struct platform_device *pdev)
 	/* create class in sysfs, "sys/class/", so udev in userspace can create
 	 * device node, when device_create is called
 	 */
-	accdet->accdet_class = class_create(THIS_MODULE, ACCDET_DEVNAME);
+	accdet->accdet_class = class_create(ACCDET_DEVNAME);
 	if (!accdet->accdet_class) {
 		dev_dbg(&pdev->dev,
 			"Error: Create class failed (%d)\n", ret);
@@ -2340,7 +2342,7 @@ err_chrdevregion:
 	return ret;
 }
 
-static int accdet_remove(struct platform_device *pdev)
+static void accdet_remove(struct platform_device *pdev)
 {
 #ifdef CONFIG_MT6357_ACCDET_DEBOUNCE
 	cancel_delayed_work_sync(&accdet->hp_detect_work);
@@ -2352,7 +2354,6 @@ static int accdet_remove(struct platform_device *pdev)
 	class_destroy(accdet->accdet_class);
 	unregister_chrdev_region(accdet->accdet_devno, 1);
 	devm_kfree(&pdev->dev, accdet);
-	return 0;
 }
 
 static long mt_accdet_unlocked_ioctl(struct file *file, unsigned int cmd,

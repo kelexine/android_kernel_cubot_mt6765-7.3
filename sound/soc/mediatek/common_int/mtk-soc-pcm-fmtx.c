@@ -60,7 +60,7 @@ static struct device *mDev;
  */
 
 static int mtk_fmtx_probe(struct platform_device *pdev);
-static int mtk_pcm_fmtx_close(struct snd_pcm_substream *substream);
+static int mtk_pcm_fmtx_close(struct snd_soc_component *component,struct snd_pcm_substream *substream);
 static int mtk_afe_fmtx_component_probe(struct snd_soc_component *component);
 
 static int fmtx_hdoutput_control = true;
@@ -177,13 +177,13 @@ static int mtk_pcm_fmtx_stop(struct snd_pcm_substream *substream)
 }
 
 static snd_pcm_uframes_t
-mtk_pcm_fmtx_pointer(struct snd_pcm_substream *substream)
+mtk_pcm_fmtx_pointer(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	return get_mem_frame_index(substream, pMemControl,
 				   Soc_Aud_Digital_Block_MEM_DL1);
 }
 
-static int mtk_pcm_fmtx_hw_params(struct snd_pcm_substream *substream,
+static int mtk_pcm_fmtx_hw_params(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 				  struct snd_pcm_hw_params *hw_params)
 {
 	int ret = 0;
@@ -217,7 +217,7 @@ static int mtk_pcm_fmtx_hw_params(struct snd_pcm_substream *substream,
 	return ret;
 }
 
-static int mtk_pcm_fmtx_hw_free(struct snd_pcm_substream *substream)
+static int mtk_pcm_fmtx_hw_free(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	pr_debug("%s substream = %p\n", __func__, substream);
 	if (mPlaybackDramState == true) {
@@ -234,7 +234,7 @@ static struct snd_pcm_hw_constraint_list constraints_fmtx_sample_rates = {
 	.mask = 0,
 };
 
-static int mtk_pcm_fmtx_open(struct snd_pcm_substream *substream)
+static int mtk_pcm_fmtx_open(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	int ret = 0;
 	struct snd_pcm_runtime *runtime = substream->runtime;
@@ -259,13 +259,13 @@ static int mtk_pcm_fmtx_open(struct snd_pcm_substream *substream)
 
 	if (ret < 0) {
 		pr_err("ret < 0 mtkalsa_fmtx_playback close\n");
-		mtk_pcm_fmtx_close(substream);
+		mtk_pcm_fmtx_close(component, substream);
 		return ret;
 	}
 	return 0;
 }
 
-static int mtk_pcm_fmtx_close(struct snd_pcm_substream *substream)
+static int mtk_pcm_fmtx_close(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 #if defined(FMTX_DEBUG_LOG)
 	pr_debug("%s\n", __func__);
@@ -276,7 +276,7 @@ static int mtk_pcm_fmtx_close(struct snd_pcm_substream *substream)
 	return 0;
 }
 
-static int mtk_pcm_fmtx_prepare(struct snd_pcm_substream *substream)
+static int mtk_pcm_fmtx_prepare(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	return 0;
 }
@@ -334,7 +334,7 @@ static int mtk_pcm_fmtx_start(struct snd_pcm_substream *substream)
 	return 0;
 }
 
-static int mtk_pcm_fmtx_trigger(struct snd_pcm_substream *substream, int cmd)
+static int mtk_pcm_fmtx_trigger(struct snd_soc_component *component,struct snd_pcm_substream *substream, int cmd)
 {
 	pr_debug("mtk_pcm_fmtx_trigger cmd = %d\n", cmd);
 	switch (cmd) {
@@ -348,10 +348,10 @@ static int mtk_pcm_fmtx_trigger(struct snd_pcm_substream *substream, int cmd)
 	return -EINVAL;
 }
 
-static int mtk_pcm_fmtx_copy(struct snd_pcm_substream *substream,
+static int mtk_pcm_fmtx_copy(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 			     int channel,
 			     unsigned long pos,
-			     void __user *buf,
+			     struct iov_iter *buf,
 			     unsigned long bytes)
 {
 	return mtk_memblk_copy(substream,
@@ -363,20 +363,9 @@ static int mtk_pcm_fmtx_copy(struct snd_pcm_substream *substream,
 			       Soc_Aud_Digital_Block_MEM_DL1);
 }
 
-static int mtk_pcm_fmtx_silence(struct snd_pcm_substream *substream,
-				int channel,
-				unsigned long pos,
-				unsigned long bytes)
-{
-#if defined(FMTX_DEBUG_LOG)
-	pr_debug("%s\n", __func__);
-#endif
-	return 0; /* do nothing */
-}
-
 static void *dummy_page[2];
 
-static struct page *mtk_pcm_fmtx_page(struct snd_pcm_substream *substream,
+static struct page *mtk_pcm_fmtx_page(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 				      unsigned long offset)
 {
 #if defined(FMTX_DEBUG_LOG)
@@ -385,23 +374,17 @@ static struct page *mtk_pcm_fmtx_page(struct snd_pcm_substream *substream,
 	return virt_to_page(dummy_page[substream->stream]); /* the same page */
 }
 
-static struct snd_pcm_ops mtk_fmtx_ops = {
+static struct snd_soc_component_driver mtk_fmtx_soc_component = {
+	.name = AFE_PCM_NAME,
 	.open = mtk_pcm_fmtx_open,
 	.close = mtk_pcm_fmtx_close,
-	.ioctl = snd_pcm_lib_ioctl,
 	.hw_params = mtk_pcm_fmtx_hw_params,
 	.hw_free = mtk_pcm_fmtx_hw_free,
 	.prepare = mtk_pcm_fmtx_prepare,
 	.trigger = mtk_pcm_fmtx_trigger,
 	.pointer = mtk_pcm_fmtx_pointer,
-	.copy_user = mtk_pcm_fmtx_copy,
-	.fill_silence = mtk_pcm_fmtx_silence,
+	.copy = mtk_pcm_fmtx_copy,
 	.page = mtk_pcm_fmtx_page,
-};
-
-static struct snd_soc_component_driver mtk_fmtx_soc_component = {
-	.name = AFE_PCM_NAME,
-	.ops = &mtk_fmtx_ops,
 	.probe = mtk_afe_fmtx_component_probe,
 };
 
@@ -443,13 +426,12 @@ static int mtk_afe_fmtx_component_probe(struct snd_soc_component *component)
 	return 0;
 }
 
-static int mtk_fmtx_remove(struct platform_device *pdev)
+static void mtk_fmtx_remove(struct platform_device *pdev)
 {
 #if defined(FMTX_DEBUG_LOG)
 	pr_debug("%s\n", __func__);
 #endif
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
 }
 
 #ifdef CONFIG_OF

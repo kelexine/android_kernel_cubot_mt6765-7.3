@@ -70,7 +70,7 @@ static bool mCaptureUseSram;
 static void StartAudioCaptureHardware(struct snd_pcm_substream *substream);
 static void StopAudioCaptureHardware(struct snd_pcm_substream *substream);
 static int mtk_capture_probe(struct platform_device *pdev);
-static int mtk_capture_pcm_close(struct snd_pcm_substream *substream);
+static int mtk_capture_pcm_close(struct snd_soc_component *component,struct snd_pcm_substream *substream);
 static int mtk_afe_capture_component_probe(struct snd_soc_component *component);
 
 static struct snd_pcm_hardware mtk_capture_hardware = {
@@ -168,7 +168,7 @@ static void StartAudioCaptureHardware(struct snd_pcm_substream *substream)
 	EnableAfe(true);
 }
 
-static int mtk_capture_pcm_prepare(struct snd_pcm_substream *substream)
+static int mtk_capture_pcm_prepare(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	pr_debug(
 		"mtk_capture_pcm_prepare substream->rate = %d  substream->channels = %d\n",
@@ -190,13 +190,13 @@ static int mtk_capture_alsa_stop(struct snd_pcm_substream *substream)
 }
 
 static snd_pcm_uframes_t
-mtk_capture_pcm_pointer(struct snd_pcm_substream *substream)
+mtk_capture_pcm_pointer(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	return get_mem_frame_index(substream, TDM_VUL_Control_context,
 				   Soc_Aud_Digital_Block_MEM_VUL);
 }
 
-static int mtk_capture_pcm_hw_params(struct snd_pcm_substream *substream,
+static int mtk_capture_pcm_hw_params(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 				     struct snd_pcm_hw_params *hw_params)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
@@ -247,7 +247,7 @@ static int mtk_capture_pcm_hw_params(struct snd_pcm_substream *substream,
 	return ret;
 }
 
-static int mtk_capture_pcm_hw_free(struct snd_pcm_substream *substream)
+static int mtk_capture_pcm_hw_free(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	pr_debug("mtk_capture_pcm_hw_free\n");
 	if (Capture_dma_buf->area) {
@@ -271,7 +271,7 @@ static struct snd_pcm_hw_constraint_list constraints_sample_rates = {
 	.list = Vul1_supported_sample_rates,
 };
 
-static int mtk_capture_pcm_open(struct snd_pcm_substream *substream)
+static int mtk_capture_pcm_open(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
 	int ret = 0;
@@ -300,14 +300,14 @@ static int mtk_capture_pcm_open(struct snd_pcm_substream *substream)
 
 	if (ret < 0) {
 		pr_err("mtk_capture_pcm_close\n");
-		mtk_capture_pcm_close(substream);
+		mtk_capture_pcm_close(component, substream);
 		return ret;
 	}
 	pr_debug("mtk_capture_pcm_open return\n");
 	return 0;
 }
 
-static int mtk_capture_pcm_close(struct snd_pcm_substream *substream)
+static int mtk_capture_pcm_close(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	AudDrv_Clk_Off();
 	return 0;
@@ -321,7 +321,7 @@ static int mtk_capture_alsa_start(struct snd_pcm_substream *substream)
 	return 0;
 }
 
-static int mtk_capture_pcm_trigger(struct snd_pcm_substream *substream, int cmd)
+static int mtk_capture_pcm_trigger(struct snd_soc_component *component,struct snd_pcm_substream *substream, int cmd)
 {
 	pr_debug("mtk_capture_pcm_trigger cmd = %d\n", cmd);
 
@@ -336,10 +336,10 @@ static int mtk_capture_pcm_trigger(struct snd_pcm_substream *substream, int cmd)
 	return -EINVAL;
 }
 
-static int mtk_capture_pcm_copy(struct snd_pcm_substream *substream,
+static int mtk_capture_pcm_copy(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 				int channel,
 				unsigned long pos,
-				void __user *buf,
+				struct iov_iter *buf,
 				unsigned long bytes)
 {
 	return mtk_memblk_copy(substream, channel, pos, buf, bytes,
@@ -347,39 +347,25 @@ static int mtk_capture_pcm_copy(struct snd_pcm_substream *substream,
 			       Soc_Aud_Digital_Block_MEM_VUL);
 }
 
-static int mtk_capture_pcm_silence(struct snd_pcm_substream *substream,
-				   int channel,
-				   unsigned long pos,
-				   unsigned long bytes)
-{
-	return 0; /* do nothing */
-}
-
 static void *dummy_page[2];
 
-static struct page *mtk_capture_pcm_page(struct snd_pcm_substream *substream,
+static struct page *mtk_capture_pcm_page(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 					 unsigned long offset)
 {
 	return virt_to_page(dummy_page[substream->stream]); /* the same page */
 }
 
-static struct snd_pcm_ops mtk_afe_capture_ops = {
+static struct snd_soc_component_driver mtk_soc_component = {
+	.name = AFE_PCM_NAME,
 	.open = mtk_capture_pcm_open,
 	.close = mtk_capture_pcm_close,
-	.ioctl = snd_pcm_lib_ioctl,
 	.hw_params = mtk_capture_pcm_hw_params,
 	.hw_free = mtk_capture_pcm_hw_free,
 	.prepare = mtk_capture_pcm_prepare,
 	.trigger = mtk_capture_pcm_trigger,
 	.pointer = mtk_capture_pcm_pointer,
-	.copy_user = mtk_capture_pcm_copy,
-	.fill_silence = mtk_capture_pcm_silence,
+	.copy = mtk_capture_pcm_copy,
 	.page = mtk_capture_pcm_page,
-};
-
-static struct snd_soc_component_driver mtk_soc_component = {
-	.name = AFE_PCM_NAME,
-	.ops = &mtk_afe_capture_ops,
 	.probe = mtk_afe_capture_component_probe,
 };
 
@@ -413,11 +399,10 @@ static int mtk_afe_capture_component_probe(struct snd_soc_component *component)
 	return 0;
 }
 
-static int mtk_capture_remove(struct platform_device *pdev)
+static void mtk_capture_remove(struct platform_device *pdev)
 {
 	pr_debug("%s\n", __func__);
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
 }
 
 #ifdef CONFIG_OF

@@ -128,15 +128,15 @@ int Auddrv_Reg_map(struct device *pdev)
 		return -ENODEV;
 	}
 #else
-	AFE_BASE_ADDRESS = ioremap_nocache(AUDIO_HW_PHYSICAL_BASE, 0x1000);
-	AFE_SRAM_ADDRESS = ioremap_nocache(AFE_INTERNAL_SRAM_PHY_BASE,
-					   AFE_INTERNAL_SRAM_SIZE);
+	AFE_BASE_ADDRESS = ioremap(AUDIO_HW_PHYSICAL_BASE, 0x1000);
+	AFE_SRAM_ADDRESS = ioremap(AFE_INTERNAL_SRAM_PHY_BASE,
+				   AFE_INTERNAL_SRAM_SIZE);
 #endif
 
 	/* temp for hardawre code  set 0x1000629c = 0xd */
-	AFE_TOP_ADDRESS = ioremap_nocache(AUDIO_POWER_TOP, 0x1000);
-	APMIXEDSYS_ADDRESS = ioremap_nocache(APMIXEDSYS_BASE, 0x1000);
-	CLKSYS_ADDRESS = ioremap_nocache(AUDIO_CLKCFG_PHYSICAL_BASE, 0x1000);
+	AFE_TOP_ADDRESS = ioremap(AUDIO_POWER_TOP, 0x1000);
+	APMIXEDSYS_ADDRESS = ioremap(APMIXEDSYS_BASE, 0x1000);
+	CLKSYS_ADDRESS = ioremap(AUDIO_CLKCFG_PHYSICAL_BASE, 0x1000);
 
 	return ret;
 }

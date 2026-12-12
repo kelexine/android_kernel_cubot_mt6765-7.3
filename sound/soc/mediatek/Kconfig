@@ -393,4 +393,47 @@ config SND_SOC_MT8196_NAU8825
 	  Select Y if you have such device.
 	  If unsure select "N".
 
+config MTK_SND_SOC_CODEC
+	string "String for Mediatek audio codec"
+	help
+	  Specify Mediatek audio codec.
+	  It depends on the string to choose the audio codec (e.g. "mt6357").
+
+config MTK_SND_SOC_NEW_ARCH
+	bool "Support new audio architecture"
+	select REGMAP_MMIO
+	help
+	  Enable MediaTek refactored audio driver architecture for MT6765.
+
+config MTK_SPEAKER
+	bool "MTK SPEAKER AMP"
+	help
+	  Enable MediaTek internal speaker amp support.
+
+config MTK_SPKGPIO_REWORK
+	bool "MTK SPEAKER GPIO REWORK"
+	help
+	  Enable SPKGPIO REWORK check functionality.
+
+config MTK_HP_ANASWITCH
+	bool "MTK HEADPHONE ANALOG SWITCH"
+	help
+	  Enable headphone analog switch control for de-pop functionality.
+
+config MTK_HDMI_TDM
+	bool "MTK HDMI MULTI CHANNEL"
+	help
+	  Enable HDMI multi-channel function with TDM hardware.
+
+config MTK_AUDIO_TUNNELING_SUPPORT
+	bool "Audio playback through dsp"
+	select SND_SOC_COMPRESS
+	help
+	  Enable audio playback offloading through DSP.
+
+config MTK_AUDIO_SCP_SPKPROTECT_SUPPORT
+	bool "speaker protection through dsp"
+	help
+	  Enable speaker protection processing from DSP side.
+
 endmenu

@@ -136,6 +136,7 @@ struct mtk_btcvsd_snd {
 	struct mtk_btcvsd_snd_stream *rx;
 	u8 tx_packet_buf[BTCVSD_TX_BUF_SIZE];
 	u8 rx_packet_buf[BTCVSD_RX_BUF_SIZE];
+	u8 disable_write_silence;
 
 	enum BT_SCO_BAND band;
 };
@@ -918,7 +919,8 @@ static int mtk_pcm_btcvsd_hw_free(struct snd_soc_component *component,
 {
 	struct mtk_btcvsd_snd *bt = snd_soc_component_get_drvdata(component);
 
-	if (substream->stream == SNDRV_PCM_STREAM_PLAYBACK)
+	if (substream->stream == SNDRV_PCM_STREAM_PLAYBACK &&
+	    !bt->disable_write_silence)
 		btcvsd_tx_clean_buffer(bt);
 
 	return 0;
@@ -1350,6 +1352,13 @@ static int mtk_btcvsd_snd_probe(struct platform_device *pdev)
 			       btcvsd->cvsd_mcu_write_offset;
 	btcvsd->bt_reg_ctl = btcvsd->bt_pkv_base +
 			     btcvsd->cvsd_packet_indicator;
+	{
+		u32 disable_write_silence = 0;
+
+		if (!of_property_read_u32(dev->of_node, "disable_write_silence",
+					  &disable_write_silence))
+			btcvsd->disable_write_silence = (u8)disable_write_silence;
+	}
 
 	/* init state */
 	mtk_btcvsd_snd_set_state(btcvsd, btcvsd->tx, BT_SCO_STATE_IDLE);

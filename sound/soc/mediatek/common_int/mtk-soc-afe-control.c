@@ -35,6 +35,7 @@
  *                E X T E R N A L   R E F E R E N C E S
  *****************************************************************************/
 
+#include <linux/uio.h>
 #include "mtk-soc-afe-control.h"
 #include "mtk-auddrv-afe.h"
 #include "mtk-auddrv-ana.h"
@@ -1433,7 +1434,7 @@ bool SetModemPcmEnable(int modem_index, bool modem_pcm_on)
 	return ret;
 }
 
-bool SetMemoryPathEnableReg(unsigned int Aud_block, bool bEnable)
+static bool SetMemoryPathEnableReg(unsigned int Aud_block, bool bEnable)
 {
 	unsigned int offset = GetEnableAudioBlockRegOffset(Aud_block);
 	unsigned int reg = GetEnableAudioBlockRegAddr(Aud_block);
@@ -4232,22 +4233,14 @@ void set_screen_state(bool state)
 EXPORT_SYMBOL(set_screen_state);
 /* VCORE DVFS END*/
 
-struct timeval ext_time;
-struct timeval ext_time_prev;
-struct timeval ext_time_diff;
+struct timespec64 ext_time;
+struct timespec64 ext_time_prev;
+struct timespec64 ext_time_diff;
 
-static struct timeval ext_diff(struct timeval start, struct timeval end)
+static struct timespec64 ext_diff(struct timespec64 start,
+				  struct timespec64 end)
 {
-	struct timeval temp;
-
-	if ((end.tv_usec - start.tv_usec) < 0) {
-		temp.tv_sec = end.tv_sec - start.tv_sec - 1;
-		temp.tv_usec = 1000000 + end.tv_usec - start.tv_usec;
-	} else {
-		temp.tv_sec = end.tv_sec - start.tv_sec;
-		temp.tv_usec = end.tv_usec - start.tv_usec;
-	}
-	return temp;
+	return timespec64_sub(end, start);
 }
 
 int start_ext_sync_signal(void)
@@ -4258,16 +4251,8 @@ int start_ext_sync_signal(void)
 
 	dl1_state = GetMemoryPathEnable(Soc_Aud_Digital_Block_MEM_DL1);
 
-	do_gettimeofday(&ext_time);
+	ktime_get_real_ts64(&ext_time);
 	ext_time_prev = ext_time;
-	/*
-	pr_debug("%s(), irq_from_ext_module = %d, dl1_state = %d, time = %ld, %ld\n",
-		__func__,
-		irq_from_ext_module,
-		dl1_state,
-		ext_time.tv_sec,
-		ext_time.tv_usec);
-	*/
 	irq_from_ext_module++;
 
 	if (dl1_state == true)
@@ -4286,13 +4271,14 @@ int stop_ext_sync_signal(void)
 
 	dl1_state = GetMemoryPathEnable(Soc_Aud_Digital_Block_MEM_DL1);
 
-	do_gettimeofday(&ext_time);
+	ktime_get_real_ts64(&ext_time);
 
 	ext_time_diff = ext_diff(ext_time_prev, ext_time);
 	ext_time_prev = ext_time;
-	pr_debug("%s(), irq_from_ext_module = %d, dl1_state = %d, time diff= %ld, %ld\n",
-		__func__, irq_from_ext_module, dl1_state, ext_time_diff.tv_sec,
-		ext_time_diff.tv_usec);
+	pr_debug("%s(), irq_from_ext_module = %d, dl1_state = %d, time diff= %lld, %ld\n",
+		__func__, irq_from_ext_module, dl1_state,
+		(long long)ext_time_diff.tv_sec,
+		ext_time_diff.tv_nsec / NSEC_PER_USEC);
 
 	if (irq_from_ext_module > 0) {
 		irq_from_ext_module--;
@@ -4318,13 +4304,14 @@ int ext_sync_signal(void)
 
 	dl1_state = GetMemoryPathEnable(Soc_Aud_Digital_Block_MEM_DL1);
 
-	do_gettimeofday(&ext_time);
+	ktime_get_real_ts64(&ext_time);
 
 	ext_time_diff = ext_diff(ext_time_prev, ext_time);
 	ext_time_prev = ext_time;
-	pr_debug("%s(), irq_from_ext_module = %d, dl1_state = %d, time diff= %ld, %ld\n",
-		__func__, irq_from_ext_module, dl1_state, ext_time_diff.tv_sec,
-		ext_time_diff.tv_usec);
+	pr_debug("%s(), irq_from_ext_module = %d, dl1_state = %d, time diff= %lld, %ld\n",
+		__func__, irq_from_ext_module, dl1_state,
+		(long long)ext_time_diff.tv_sec,
+		ext_time_diff.tv_nsec / NSEC_PER_USEC);
 
 	if (irq_from_ext_module && dl1_state == true)
 		Auddrv_DL1_Interrupt_Handler();
@@ -4744,14 +4731,13 @@ void mem_blk_spinunlock(enum soc_aud_digital_block mem_blk)
 }
 
 static int mtk_mem_dlblk_copy(struct snd_pcm_substream *substream, int channel,
-			      unsigned long pos, void __user *dst,
+			      unsigned long pos, struct iov_iter *iter,
 			      unsigned long count,
 			      struct afe_mem_control_t *pMemControl,
 			      enum soc_aud_digital_block mem_blk)
 {
 	struct afe_block_t *Afe_Block = NULL;
 	int copy_size = 0, Afe_WriteIdx_tmp;
-	char *data_w_ptr = (char *)dst;
 
 	/* check which memif nned to be write */
 	Afe_Block = &pMemControl->rBlock;
@@ -4790,25 +4776,11 @@ static int mtk_mem_dlblk_copy(struct snd_pcm_substream *substream, int channel,
 
 		if (Afe_WriteIdx_tmp + copy_size <
 		    Afe_Block->u4BufferSize) { /* copy once */
-			if (!access_ok(VERIFY_READ, data_w_ptr, copy_size)) {
-				pr_warn("0 w_ptr=%p, size=%d Size=%d,left=%d",
-					data_w_ptr, copy_size,
-					Afe_Block->u4BufferSize,
-					Afe_Block->u4DataRemained);
-			} else {
-#ifdef AFE_CONTROL_DEBUG_LOG
-				pr_debug(
-					"memcpy Idx= %p data_w_ptr = %p copy_size = 0x%x\n",
-					Afe_Block->pucVirtBufAddr +
-						Afe_WriteIdx_tmp,
-					data_w_ptr, copy_size);
-#endif
-				if (copy_from_user((Afe_Block->pucVirtBufAddr +
-						    Afe_WriteIdx_tmp),
-						   data_w_ptr, copy_size)) {
-					pr_warn("[AudioWarn] Fail copy from user\n");
-					return -1;
-				}
+			if (copy_from_iter((Afe_Block->pucVirtBufAddr +
+					    Afe_WriteIdx_tmp),
+					   copy_size, iter) != copy_size) {
+				pr_warn("[AudioWarn] Fail copy from user\n");
+				return -EFAULT;
 			}
 
 			mem_blk_spinlock(mem_blk);
@@ -4816,7 +4788,6 @@ static int mtk_mem_dlblk_copy(struct snd_pcm_substream *substream, int channel,
 			Afe_Block->u4WriteIdx = Afe_WriteIdx_tmp + copy_size;
 			Afe_Block->u4WriteIdx %= Afe_Block->u4BufferSize;
 			mem_blk_spinunlock(mem_blk);
-			data_w_ptr += copy_size;
 			count -= copy_size;
 #ifdef AFE_CONTROL_DEBUG_LOG
 			pr_debug("finish1, copy_size:%d, WriteIdx:%d, ReadIdx=%d, Remained:%d, count=%u \r\n",
@@ -4834,25 +4805,11 @@ static int mtk_mem_dlblk_copy(struct snd_pcm_substream *substream, int channel,
 			pr_debug("size_1=0x%x, size_2=0x%x\n", size_1,
 				       size_2);
 #endif
-			if (!access_ok(VERIFY_READ, data_w_ptr, size_1)) {
-				pr_warn("1 w_ptr=%p, size_1=%d bSize=%d,left=%d",
-					data_w_ptr, size_1,
-					Afe_Block->u4BufferSize,
-					Afe_Block->u4DataRemained);
-			} else {
-#ifdef AFE_CONTROL_DEBUG_LOG
-				pr_debug(
-					"mcmcpy Idx= %p data_w_ptr = %p size_1 = %x\n",
-					Afe_Block->pucVirtBufAddr +
-						Afe_WriteIdx_tmp,
-					data_w_ptr, size_1);
-#endif
-				if ((copy_from_user((Afe_Block->pucVirtBufAddr +
-						     Afe_WriteIdx_tmp),
-						    data_w_ptr, size_1))) {
-					pr_warn(" Fail 1 copy from user");
-					return -1;
-				}
+			if (copy_from_iter((Afe_Block->pucVirtBufAddr +
+					    Afe_WriteIdx_tmp),
+					   size_1, iter) != size_1) {
+				pr_warn(" Fail 1 copy from user");
+				return -EFAULT;
 			}
 			mem_blk_spinlock(mem_blk);
 			Afe_Block->u4DataRemained += size_1;
@@ -4861,28 +4818,11 @@ static int mtk_mem_dlblk_copy(struct snd_pcm_substream *substream, int channel,
 			Afe_WriteIdx_tmp = Afe_Block->u4WriteIdx;
 			mem_blk_spinunlock(mem_blk);
 
-			if (!access_ok(VERIFY_READ, data_w_ptr + size_1,
-				       size_2)) {
-				pr_warn("2ptr invalid data_w_ptr=%p, size_1=%d, size_2=%d u4BufferSize=%d, u4DataRemained=%d",
-					data_w_ptr, size_1, size_2,
-					Afe_Block->u4BufferSize,
-					Afe_Block->u4DataRemained
-					);
-			} else {
-#ifdef AFE_CONTROL_DEBUG_LOG
-				pr_debug(
-					"mcmcpy Idx= %p data_w_ptr+size_1 = %p size_2 = %x\n",
-					Afe_Block->pucVirtBufAddr +
-						Afe_WriteIdx_tmp,
-					data_w_ptr + size_1, size_2);
-#endif
-				if ((copy_from_user((Afe_Block->pucVirtBufAddr +
-						     Afe_WriteIdx_tmp),
-						    (data_w_ptr + size_1),
-						    size_2))) {
-					pr_warn("AudDrv_write Fail 2  copy from user");
-					return -1;
-				}
+			if (copy_from_iter((Afe_Block->pucVirtBufAddr +
+					    Afe_WriteIdx_tmp),
+					   size_2, iter) != size_2) {
+				pr_warn("AudDrv_write Fail 2  copy from user");
+				return -EFAULT;
 			}
 			mem_blk_spinlock(mem_blk);
 			Afe_Block->u4DataRemained += size_2;
@@ -4891,7 +4831,6 @@ static int mtk_mem_dlblk_copy(struct snd_pcm_substream *substream, int channel,
 			mem_blk_spinunlock(mem_blk);
 
 			count -= copy_size;
-			data_w_ptr += copy_size;
 #ifdef AFE_CONTROL_DEBUG_LOG
 			pr_debug("finish2, copy size:%d, WriteIdx:%d,ReadIdx=%d DataRemained:%d \r\n",
 				copy_size, Afe_Block->u4WriteIdx,
@@ -4927,14 +4866,13 @@ static bool CheckNullPointer(void *pointer)
 }
 
 static int mtk_mem_ulblk_copy(struct snd_pcm_substream *substream, int channel,
-			      unsigned long pos, void __user *dst,
+			      unsigned long pos, struct iov_iter *iter,
 			      unsigned long count,
 			      struct afe_mem_control_t *pMemControl,
 			      enum soc_aud_digital_block mem_blk)
 {
 	struct afe_mem_control_t *pVUL_MEM_ConTrol = NULL;
 	struct afe_block_t *Vul_Block = NULL;
-	char *Read_Data_Ptr = (char *)dst;
 	ssize_t DMA_Read_Ptr = 0, read_size = 0, read_count = 0;
 	struct snd_pcm_runtime *runtime = substream->runtime;
 #ifdef AFE_CONTROL_DEBUG_LOG
@@ -4995,12 +4933,11 @@ static int mtk_mem_ulblk_copy(struct snd_pcm_substream *substream, int channel,
 				DMA_Read_Ptr, Vul_Block->u4DMAReadIdx);
 		}
 
-		if (copy_to_user((void __user *)Read_Data_Ptr,
-				 (Vul_Block->pucVirtBufAddr + DMA_Read_Ptr),
-				 read_size)) {
+		if (copy_to_iter((Vul_Block->pucVirtBufAddr + DMA_Read_Ptr),
+				 read_size, iter) != read_size) {
 
-			pr_err("%s Fail 1 copy to user Ptr:%p, Addr:%p, ReadIdx:0x%x, Read_Ptr:%zu,size:%zu",
-			       __func__, Read_Data_Ptr,
+			pr_err("%s Fail 1 copy to user Addr:%p, ReadIdx:0x%x, Read_Ptr:%zu,size:%zu",
+			       __func__,
 			       Vul_Block->pucVirtBufAddr,
 			       Vul_Block->u4DMAReadIdx, DMA_Read_Ptr,
 			       read_size);
@@ -5015,7 +4952,6 @@ static int mtk_mem_ulblk_copy(struct snd_pcm_substream *substream, int channel,
 		DMA_Read_Ptr = Vul_Block->u4DMAReadIdx;
 		mem_blk_spinunlock(mem_blk);
 
-		Read_Data_Ptr += read_size;
 		count -= read_size;
 #ifdef AFE_CONTROL_DEBUG_LOG
 		pr_debug(
@@ -5036,12 +4972,11 @@ static int mtk_mem_ulblk_copy(struct snd_pcm_substream *substream, int channel,
 				__func__, size_1, Vul_Block->u4DataRemained,
 				DMA_Read_Ptr, Vul_Block->u4DMAReadIdx);
 		}
-		if (copy_to_user((void __user *)Read_Data_Ptr,
-				 (Vul_Block->pucVirtBufAddr + DMA_Read_Ptr),
-				 (unsigned int)size_1)) {
+		if (copy_to_iter((Vul_Block->pucVirtBufAddr + DMA_Read_Ptr),
+				 (unsigned int)size_1, iter) != size_1) {
 
-			pr_err("%s Fail 2 copy to user Ptr:%p, Addr:%p, ReadIdx:0x%x, Read_Ptr:%zu,read_size:%zu",
-			       __func__, Read_Data_Ptr,
+			pr_err("%s Fail 2 copy to user Addr:%p, ReadIdx:0x%x, Read_Ptr:%zu,read_size:%zu",
+			       __func__,
 			       Vul_Block->pucVirtBufAddr,
 			       Vul_Block->u4DMAReadIdx, DMA_Read_Ptr,
 			       read_size);
@@ -5067,12 +5002,11 @@ static int mtk_mem_ulblk_copy(struct snd_pcm_substream *substream, int channel,
 				__func__, size_2, Vul_Block->u4DataRemained,
 				DMA_Read_Ptr, Vul_Block->u4DMAReadIdx);
 		}
-		if (copy_to_user((void __user *)(Read_Data_Ptr + size_1),
-				 (Vul_Block->pucVirtBufAddr + DMA_Read_Ptr),
-				 size_2)) {
+		if (copy_to_iter((Vul_Block->pucVirtBufAddr + DMA_Read_Ptr),
+				 size_2, iter) != size_2) {
 
-			pr_err("%s Fail 3 copy to user Ptr:%p, Addr:%p, ReadIdx:0x%x , Read_Ptr:%zu, read_size:%zu",
-			       __func__, Read_Data_Ptr,
+			pr_err("%s Fail 3 copy to user Addr:%p, ReadIdx:0x%x , Read_Ptr:%zu, read_size:%zu",
+			       __func__,
 			       Vul_Block->pucVirtBufAddr,
 			       Vul_Block->u4DMAReadIdx, DMA_Read_Ptr,
 			       read_size);
@@ -5086,7 +5020,6 @@ static int mtk_mem_ulblk_copy(struct snd_pcm_substream *substream, int channel,
 		DMA_Read_Ptr = Vul_Block->u4DMAReadIdx;
 		mem_blk_spinunlock(mem_blk);
 		count -= read_size;
-		Read_Data_Ptr += read_size;
 #ifdef AFE_CONTROL_DEBUG_LOG
 		pr_debug(
 			"%s finish3, copy size_2:%x, u4DMAReadIdx:0x%x, u4WriteIdx:0x%x u4DataRemained:%x \r\n",
@@ -5099,7 +5032,7 @@ static int mtk_mem_ulblk_copy(struct snd_pcm_substream *substream, int channel,
 }
 
 int mtk_memblk_copy(struct snd_pcm_substream *substream, int channel,
-		    unsigned long pos, void __user *dst,
+		    unsigned long pos, struct iov_iter *iter,
 		    unsigned long count,
 		    struct afe_mem_control_t *pMemControl,
 		    enum soc_aud_digital_block mem_blk)
@@ -5111,16 +5044,15 @@ int mtk_memblk_copy(struct snd_pcm_substream *substream, int channel,
 	case Soc_Aud_Digital_Block_MEM_DL1:
 	case Soc_Aud_Digital_Block_MEM_DL2:
 	case Soc_Aud_Digital_Block_MEM_DL3:
-		mtk_mem_dlblk_copy(substream, channel, pos, dst, count,
-				   pMemControl, mem_blk);
-		break;
+		return mtk_mem_dlblk_copy(substream, channel, pos, iter, count,
+					  pMemControl, mem_blk);
 	case Soc_Aud_Digital_Block_MEM_VUL:
 	case Soc_Aud_Digital_Block_MEM_DAI:
 	case Soc_Aud_Digital_Block_MEM_AWB:
 	case Soc_Aud_Digital_Block_MEM_MOD_DAI:
 	case Soc_Aud_Digital_Block_MEM_VUL_DATA2:
 	case Soc_Aud_Digital_Block_MEM_VUL2:
-		mtk_mem_ulblk_copy(substream, channel, pos, dst, count,
+		mtk_mem_ulblk_copy(substream, channel, pos, iter, count,
 				   pMemControl, mem_blk);
 		break;
 	default:
@@ -5248,7 +5180,8 @@ void set_LowLatencyDebug(unsigned int bFlag)
 	pr_debug("%s LowLatencyDebug = %d\n", __func__, LowLatencyDebug);
 }
 
-int mtk_pcm_mmap(struct snd_pcm_substream *substream,
+int mtk_pcm_mmap(struct snd_soc_component *component,
+		 struct snd_pcm_substream *substream,
 		 struct vm_area_struct *vma)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;

@@ -45,6 +45,8 @@
 #include "mtk-soc-pcm-common.h"
 #include "mtk-soc-pcm-platform.h"
 #include <linux/ftrace.h>
+#include <linux/sched/clock.h>
+#include <linux/uio.h>
 
 static int fast_dl_hdoutput;
 static struct afe_mem_control_t *pMemControl;
@@ -117,7 +119,7 @@ enum DEBUG_DL2 {
 /* void StartAudioPcmHardware(void); */
 /* void StopAudioPcmHardware(void); */
 static int mtk_soc_dl2_probe(struct platform_device *pdev);
-static int mtk_soc_pcm_dl2_close(struct snd_pcm_substream *substream);
+static int mtk_soc_pcm_dl2_close(struct snd_soc_component *component,struct snd_pcm_substream *substream);
 static int mtk_asoc_dl2_component_probe(struct snd_soc_component *component);
 
 static bool mPrepareDone;
@@ -188,7 +190,7 @@ static int mtk_pcm_dl2_stop(struct snd_pcm_substream *substream)
 }
 
 static snd_pcm_uframes_t
-mtk_pcm_dl2_pointer(struct snd_pcm_substream *substream)
+mtk_pcm_dl2_pointer(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	kal_int32 HW_memory_index = 0;
 	kal_int32 HW_Cur_ReadIdx = 0;
@@ -259,7 +261,7 @@ mtk_pcm_dl2_pointer(struct snd_pcm_substream *substream)
 	return Frameidx;
 }
 
-static int mtk_pcm_dl2_params(struct snd_pcm_substream *substream,
+static int mtk_pcm_dl2_params(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 			      struct snd_pcm_hw_params *hw_params)
 {
 	/* struct snd_dma_buffer *dma_buf = &substream->dma_buffer; */
@@ -285,7 +287,7 @@ static int mtk_pcm_dl2_params(struct snd_pcm_substream *substream,
 	return ret;
 }
 
-static int mtk_pcm_dl2_hw_free(struct snd_pcm_substream *substream)
+static int mtk_pcm_dl2_hw_free(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 #if defined(DL2_DEBUG_LOG)
 	pr_debug("%s()\n", __func__);
@@ -299,7 +301,7 @@ static struct snd_pcm_hw_constraint_list constraints_sample_rates = {
 	.mask = 0,
 };
 
-static int mtk_pcm_dl2_open(struct snd_pcm_substream *substream)
+static int mtk_pcm_dl2_open(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	int ret = 0;
 	struct snd_pcm_runtime *runtime = substream->runtime;
@@ -326,7 +328,7 @@ static int mtk_pcm_dl2_open(struct snd_pcm_substream *substream)
 
 	if (ret < 0) {
 		pr_err("ret < 0 mtk_soc_pcm_dl2_close\n");
-		mtk_soc_pcm_dl2_close(substream);
+		mtk_soc_pcm_dl2_close(component, substream);
 		return ret;
 	}
 
@@ -344,7 +346,7 @@ static int mtk_pcm_dl2_open(struct snd_pcm_substream *substream)
 	return 0;
 }
 
-static int mtk_soc_pcm_dl2_close(struct snd_pcm_substream *substream)
+static int mtk_soc_pcm_dl2_close(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	pr_debug("%s, mPrepareDone = %d, fast_dl_hdoutput = %d\n",
 		 __func__, mPrepareDone, fast_dl_hdoutput);
@@ -388,7 +390,7 @@ static int mtk_soc_pcm_dl2_close(struct snd_pcm_substream *substream)
 	return 0;
 }
 
-static int mtk_pcm_dl2_prepare(struct snd_pcm_substream *substream)
+static int mtk_pcm_dl2_prepare(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	bool mI2SWLen = Soc_Aud_I2S_WLEN_WLEN_16BITS;
 	struct snd_pcm_runtime *runtime = substream->runtime;
@@ -530,7 +532,7 @@ static int mtk_pcm_dl2_start(struct snd_pcm_substream *substream)
 	return 0;
 }
 
-static int mtk_pcm_dl2_trigger(struct snd_pcm_substream *substream, int cmd)
+static int mtk_pcm_dl2_trigger(struct snd_soc_component *component,struct snd_pcm_substream *substream, int cmd)
 {
 #if defined(DL2_DEBUG_LOG)
 	pr_debug("mtk_pcm_trigger cmd = %d\n", cmd);
@@ -790,8 +792,8 @@ void mtk_dl2_copy_l(void)
 	ISRCopyBuffer.u4IsrConsumeSize += count;
 }
 
-static int mtk_pcm_dl2_copy(struct snd_pcm_substream *substream, int channel,
-			    unsigned long pos, void __user *dst,
+static int mtk_pcm_dl2_copy(struct snd_soc_component *component,struct snd_pcm_substream *substream, int channel,
+			    unsigned long pos, struct iov_iter *dst,
 			    unsigned long count)
 {
 	struct afe_block_t *Afe_Block = &pMemControl->rBlock;
@@ -905,10 +907,10 @@ static int dataTransfer(void *dest, const void *src, uint32_t size)
 	return ret;
 }
 
-static int mtk_pcm_dl2_copy(struct snd_pcm_substream *substream,
+static int mtk_pcm_dl2_copy(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 			    int channel,
 			    unsigned long pos,
-			    void __user *buf,
+			    struct iov_iter *buf,
 			    unsigned long bytes)
 {
 	struct afe_block_t *Afe_Block = &pMemControl->rBlock;
@@ -923,40 +925,26 @@ static int mtk_pcm_dl2_copy(struct snd_pcm_substream *substream,
 
 #endif
 
-static int mtk_pcm_dl2_silence(struct snd_pcm_substream *substream,
-			       int channel,
-			       unsigned long pos,
-			       unsigned long bytes)
-{
-	return 0; /* do nothing */
-}
-
 static void *dummy_page[2];
 
-static struct page *mtk_pcm_dl2_page(struct snd_pcm_substream *substream,
+static struct page *mtk_pcm_dl2_page(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 				     unsigned long offset)
 {
 	return virt_to_page(dummy_page[substream->stream]); /* the same page */
 }
 
-static struct snd_pcm_ops mtk_dl2_ops = {
+static const struct snd_soc_component_driver mtk_soc_component = {
+	.name = AFE_PCM_NAME,
 	.open = mtk_pcm_dl2_open,
 	.close = mtk_soc_pcm_dl2_close,
-	.ioctl = snd_pcm_lib_ioctl,
 	.hw_params = mtk_pcm_dl2_params,
 	.hw_free = mtk_pcm_dl2_hw_free,
 	.prepare = mtk_pcm_dl2_prepare,
 	.trigger = mtk_pcm_dl2_trigger,
 	.pointer = mtk_pcm_dl2_pointer,
-	.copy_user = mtk_pcm_dl2_copy,
-	.fill_silence = mtk_pcm_dl2_silence,
+	.copy = mtk_pcm_dl2_copy,
 	.page = mtk_pcm_dl2_page,
 	.mmap = mtk_pcm_mmap,
-};
-
-static const struct snd_soc_component_driver mtk_soc_component = {
-	.name = AFE_PCM_NAME,
-	.ops = &mtk_dl2_ops,
 	.probe = mtk_asoc_dl2_component_probe,
 };
 
@@ -1012,11 +1000,10 @@ static int mtk_asoc_dl2_component_probe(struct snd_soc_component *component)
 	return 0;
 }
 
-static int mtk_soc_dl2_remove(struct platform_device *pdev)
+static void mtk_soc_dl2_remove(struct platform_device *pdev)
 {
 	AudDrv_Clk_Deinit(&pdev->dev);
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
 }
 
 static struct platform_driver mtk_dl2_driver = {

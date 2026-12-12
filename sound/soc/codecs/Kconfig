@@ -2853,6 +2853,23 @@ config SND_SOC_MT6359
 	  Enable support for the platform which uses MT6359 as
 	  external codec device.
 
+config SND_SOC_MT6357_ACCDET
+	tristate "MediaTek MT6357 ACCDET driver"
+	depends on MTK_PMIC_WRAP
+	help
+	  ACCDET means Accessory Detection technology, MediaTek develop it
+	  for ASoC codec soc-jack detection mechanism.
+	  Select N if you don't have jack on board.
+
+config MT6357_ACCDET_DEBOUNCE
+	bool "MT6357 accdet delayed headset debounce"
+	depends on SND_SOC_MT6357_ACCDET
+	default y
+	help
+	  Debounce 3.5mm headset insertion by 500ms via delayed work to
+	  suppress false detection and electrical popping. Plug-out is
+	  processed immediately and supersedes any pending insertion work.
+
 config SND_SOC_MT6359_ACCDET
 	tristate "MediaTek MT6359 ACCDET driver"
 	depends on MTK_PMIC_WRAP

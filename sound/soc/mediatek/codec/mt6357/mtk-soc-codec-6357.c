@@ -48,6 +48,7 @@
 #include <mt-plat/mtk_auxadc_intf.h>
 #include <mach/mtk_pmic.h>
 #endif
+#include "mtk-auddrv-common-func.h"
 #include "mtk-auddrv-def.h"
 #include "mtk-auddrv-ana.h"
 #include "mtk-auddrv-gpio.h"
@@ -454,12 +455,12 @@ static void set_capture_gpio(bool enable)
 		Ana_Set_Reg(GPIO_DIR0, 0x0, 0xf << 12);
 	}
 }
-bool hasHpDepopHw(void)
+static __maybe_unused bool hasHpDepopHw(void)
 {
 	return mUseHpDepopFlow == HP_DEPOP_FLOW_DEPOP_HW ||
 	       mUseHpDepopFlow == HP_DEPOP_FLOW_DEPOP_HW_33OHM;
 }
-bool hasHp33Ohm(void)
+static __maybe_unused bool hasHp33Ohm(void)
 {
 	return mUseHpDepopFlow == HP_DEPOP_FLOW_33OHM ||
 	       mUseHpDepopFlow == HP_DEPOP_FLOW_DEPOP_HW_33OHM;
@@ -1844,7 +1845,7 @@ static int get_spk_trim_offset(int channel)
 #define HPFINETRIM_R_MASK (0x3 << HPFINETRIM_R_SHIFT)
 #define HPTRIM_EN_MASK (0x1 << HPTRIM_EN_SHIFT)
 
-void set_anaoffset_value(struct ana_trim_offset *offset, int trimcodel,
+static void set_anaoffset_value(struct ana_trim_offset *offset, int trimcodel,
 			 int trimcoder, int finetriml, int finetrimr)
 {
 	offset->hpl_trimecode = trimcodel;
@@ -1853,7 +1854,7 @@ void set_anaoffset_value(struct ana_trim_offset *offset, int trimcodel,
 	offset->hpr_finetrim =  finetrimr;
 }
 
-unsigned int get_anaoffset_value(struct ana_trim_offset *offset)
+static unsigned int get_anaoffset_value(struct ana_trim_offset *offset)
 {
 	unsigned int ret = (offset->hpr_finetrim << HPFINETRIM_R_SHIFT) |
 			   (offset->hpl_finetrim << HPFINETRIM_L_SHIFT) |
@@ -4635,7 +4636,7 @@ static const struct snd_kcontrol_new mt6357_snd_controls[] = {
 },
 #endif /* OPLUS_ARCH_EXTENDS */
 };
-void SetMicPGAGain(void)
+static void SetMicPGAGain(void)
 {
 	int index = 0;
 
@@ -6051,7 +6052,7 @@ static void mt6357_codec_init_reg(struct snd_soc_component *component)
 	set_capture_gpio(false);
 	audckbufEnable(false);
 }
-void InitCodecDefault(void)
+static void InitCodecDefault(void)
 {
 	pr_info("%s\n", __func__);
 	mCodec_data->mAudio_Ana_Volume[AUDIO_ANALOG_VOLUME_MICAMP1] = 3;
@@ -6139,10 +6140,9 @@ static int mt6357_component_probe(struct snd_soc_component *component)
 	return 0;
 }
 
-static int mt6357_component_remove(struct snd_soc_component *component)
+static void mt6357_component_remove(struct snd_soc_component *component)
 {
 	pr_debug("%s()\n", __func__);
-	return 0;
 }
 
 static unsigned int mt6357_component_read(struct snd_soc_component *component,

@@ -54,12 +54,8 @@ void Auddrv_Devtree_Init(void)
 	if (bAuddrv_Dev_Tree_Init == false) {
 		/* do some init routine */
 		bAuddrv_Dev_Tree_Init = true;
-		memset(&Auddrv_I2S_Setting[0][0], 0,
-		       sizeof(struct auddrv_i2s_attribute) * Auddrv_I2S_Num *
-			       Auddrv_I2S_Attribute_Num);
-		memset(&Auddrv_CLK_Setting[0], 0,
-		       sizeof(struct auddrv_i2s_attribute) *
-			       Auddrv_Attribute_num);
+		memset(Auddrv_I2S_Setting, 0, sizeof(Auddrv_I2S_Setting));
+		memset(Auddrv_CLK_Setting, 0, sizeof(Auddrv_CLK_Setting));
 		Auddrv_DevTree_I2S_Setting("mediatek,mt_soc_pcm_routing");
 		Auddrv_Devtree_PinSet();
 		Auddrv_Devtree_Dump();

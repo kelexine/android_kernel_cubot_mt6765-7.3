@@ -70,7 +70,7 @@
  */
 
 static int mtk_afe_routing_probe(struct platform_device *pdev);
-static int mtk_routing_pcm_close(struct snd_pcm_substream *substream);
+static int mtk_routing_pcm_close(struct snd_soc_component *component,struct snd_pcm_substream *substream);
 static int mtk_afe_routing_component_probe(struct snd_soc_component *component);
 
 static int mDac_Sinegen = 27; /* "OFF" */
@@ -116,7 +116,7 @@ static bool AudioI2S1Setting;
 static bool AudDrvSuspend_ipoh_Status;
 static int audio_dpd_switch;
 
-int Get_Audio_Mode(void)
+static __maybe_unused int Get_Audio_Mode(void)
 {
 	return mAudio_Mode;
 }
@@ -779,7 +779,7 @@ static const struct snd_kcontrol_new Audio_snd_routing_controls[] = {
 		     Audio_Routing_Enum[9], spk_type_get, NULL),
 };
 
-void EnAble_Anc_Path(int state)
+static void EnAble_Anc_Path(int state)
 {
 
 	pr_debug("%s not supported in 6752!!!\n ", __func__);
@@ -820,7 +820,7 @@ static struct snd_pcm_hw_constraint_list constraints_sample_rates = {
 	.mask = 0,
 };
 
-static int mtk_routing_pcm_open(struct snd_pcm_substream *substream)
+static int mtk_routing_pcm_open(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
 	int ret = 0;
@@ -843,19 +843,19 @@ static int mtk_routing_pcm_open(struct snd_pcm_substream *substream)
 
 	if (ret < 0) {
 		pr_debug("mtk_routing_pcm_close\n");
-		mtk_routing_pcm_close(substream);
+		mtk_routing_pcm_close(component, substream);
 		return ret;
 	}
 	pr_debug("mtk_routing_pcm_open return\n");
 	return 0;
 }
 
-static int mtk_routing_pcm_close(struct snd_pcm_substream *substream)
+static int mtk_routing_pcm_close(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	return 0;
 }
 
-static int mtk_routing_pcm_trigger(struct snd_pcm_substream *substream, int cmd)
+static int mtk_routing_pcm_trigger(struct snd_soc_component *component,struct snd_pcm_substream *substream, int cmd)
 {
 	pr_debug("%s cmd = %d\n", __func__, cmd);
 	switch (cmd) {
@@ -868,38 +868,30 @@ static int mtk_routing_pcm_trigger(struct snd_pcm_substream *substream, int cmd)
 	return -EINVAL;
 }
 
-static int mtk_routing_pcm_copy(struct snd_pcm_substream *substream,
+static int mtk_routing_pcm_copy(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 				int channel,
 				unsigned long pos,
-				void __user *buf,
+				struct iov_iter *buf,
 				unsigned long bytes)
 {
 	return 0;
 }
 
-static int mtk_routing_pcm_silence(struct snd_pcm_substream *substream,
-				   int channel,
-				   unsigned long pos,
-				   unsigned long bytes)
-{
-	return 0; /* do nothing */
-}
-
 static void *dummy_page[2];
 
-static struct page *mtk_routing_pcm_page(struct snd_pcm_substream *substream,
+static struct page *mtk_routing_pcm_page(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 					 unsigned long offset)
 {
 	return virt_to_page(dummy_page[substream->stream]); /* the same page */
 }
 
-static int mtk_routing_pcm_prepare(struct snd_pcm_substream *substream)
+static int mtk_routing_pcm_prepare(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	pr_debug("mtk_alsa_prepare\n");
 	return 0;
 }
 
-static int mtk_routing_pcm_hw_params(struct snd_pcm_substream *substream,
+static int mtk_routing_pcm_hw_params(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 				     struct snd_pcm_hw_params *hw_params)
 {
 	int ret = 0;
@@ -908,28 +900,22 @@ static int mtk_routing_pcm_hw_params(struct snd_pcm_substream *substream,
 	return ret;
 }
 
-static int mtk_routing_pcm_hw_free(struct snd_pcm_substream *substream)
+static int mtk_routing_pcm_hw_free(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	pr_debug("mtk_routing_pcm_hw_free\n");
 	return snd_pcm_lib_free_pages(substream);
 }
 
-static struct snd_pcm_ops mtk_afe_ops = {
+static struct snd_soc_component_driver mtk_soc_routing_component = {
+	.name = AFE_PCM_NAME,
 	.open = mtk_routing_pcm_open,
 	.close = mtk_routing_pcm_close,
-	.ioctl = snd_pcm_lib_ioctl,
 	.hw_params = mtk_routing_pcm_hw_params,
 	.hw_free = mtk_routing_pcm_hw_free,
 	.prepare = mtk_routing_pcm_prepare,
 	.trigger = mtk_routing_pcm_trigger,
-	.copy_user = mtk_routing_pcm_copy,
-	.fill_silence = mtk_routing_pcm_silence,
+	.copy = mtk_routing_pcm_copy,
 	.page = mtk_routing_pcm_page,
-};
-
-static struct snd_soc_component_driver mtk_soc_routing_component = {
-	.name = AFE_PCM_NAME,
-	.ops = &mtk_afe_ops,
 	.probe = mtk_afe_routing_component_probe,
 };
 
@@ -965,11 +951,10 @@ static int mtk_afe_routing_component_probe(struct snd_soc_component *component)
 	return 0;
 }
 
-static int mtk_afe_routing_remove(struct platform_device *pdev)
+static void mtk_afe_routing_remove(struct platform_device *pdev)
 {
 	pr_debug("%s\n", __func__);
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
 }
 
 /* supend and resume function */

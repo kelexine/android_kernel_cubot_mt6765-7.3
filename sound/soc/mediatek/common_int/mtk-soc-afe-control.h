@@ -293,8 +293,8 @@ GetIRQCtrlReg(enum Soc_Aud_IRQ_MCU_MODE irqIndex);
 const struct Aud_RegBitsInfo *
 GetIRQPurposeReg(enum Soc_Aud_IRQ_PURPOSE sIrqPurpose);
 
-const unsigned int GetBufferCtrlReg(enum soc_aud_afe_io_block memif_type,
-				    enum aud_buffer_ctrl_info buffer_ctrl);
+unsigned int GetBufferCtrlReg(enum soc_aud_afe_io_block memif_type,
+			      enum aud_buffer_ctrl_info buffer_ctrl);
 
 bool SetHighAddr(enum soc_aud_digital_block MemBlock, bool usingdram,
 		 dma_addr_t addr);
@@ -373,7 +373,7 @@ snd_pcm_uframes_t get_mem_frame_index(struct snd_pcm_substream *substream,
 void mem_blk_spinlock(enum soc_aud_digital_block mem_blk);
 void mem_blk_spinunlock(enum soc_aud_digital_block mem_blk);
 int mtk_memblk_copy(struct snd_pcm_substream *substream, int channel,
-		    unsigned long pos, void __user *dst,
+		    unsigned long pos, struct iov_iter *iter,
 		    unsigned long count,
 		    struct afe_mem_control_t *pMemControl,
 		    enum soc_aud_digital_block mem_blk);
@@ -400,7 +400,10 @@ bool handle_suspend(bool suspend);
 
 int get_usage_digital_block(enum audio_usage_id id);
 int get_usage_digital_block_io(enum audio_usage_id id);
-int mtk_pcm_mmap(struct snd_pcm_substream *substream,
+struct snd_soc_component;
+
+int mtk_pcm_mmap(struct snd_soc_component *component,
+		 struct snd_pcm_substream *substream,
 		 struct vm_area_struct *vma);
 
 #endif

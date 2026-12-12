@@ -90,7 +90,7 @@ static DEFINE_SPINLOCK(auddrv_Clk_lock);
 
 /* amp mutex lock */
 static DEFINE_MUTEX(auddrv_pmic_mutex);
-static DEFINE_MUTEX(audEMI_Clk_mutex);
+static __maybe_unused DEFINE_MUTEX(audEMI_Clk_mutex);
 static DEFINE_MUTEX(auddrv_clk_mutex);
 
 /* AUDIO_APLL_DIVIDER_GROUP may vary by chip!!! */
@@ -949,7 +949,7 @@ EXIT:
  *
  ****************************************************************************
  */
-void aud_top_con_pdn_i2s(bool _pdn)
+static void aud_top_con_pdn_i2s(bool _pdn)
 {
 	if (_pdn)
 		Afe_Set_Reg(AUDIO_TOP_CON0, 0x1 << 6,
@@ -999,7 +999,7 @@ EXPORT_SYMBOL(AudDrv_I2S_Clk_Off);
  *
  ****************************************************************************
  */
-void aud_top_con_pdn_tdm_ck(bool _pdn)
+static void aud_top_con_pdn_tdm_ck(bool _pdn)
 {
 	Afe_Set_Reg(AUDIO_TOP_CON0, _pdn << 20,
 		    0x1 << 20); /* power on I2S clock */
@@ -1263,7 +1263,7 @@ unsigned int GetApllbySampleRate(unsigned int SampleRate)
 		return Soc_Aud_APLL2;
 }
 
-void SetckSel(unsigned int I2snum, unsigned int SampleRate)
+static void SetckSel(unsigned int I2snum, unsigned int SampleRate)
 {
 	/* always from APLL1 */
 	unsigned int ApllSource;

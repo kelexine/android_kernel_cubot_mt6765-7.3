@@ -745,7 +745,7 @@ void Afe_Log_Print(void)
 /* export symbols for other module using */
 EXPORT_SYMBOL(Afe_Log_Print);
 
-void Enable4pin_I2S0_I2S3(unsigned int SampleRate, unsigned int wLenBit)
+static __maybe_unused void Enable4pin_I2S0_I2S3(unsigned int SampleRate, unsigned int wLenBit)
 {
 	/* wLenBit : 0:Soc_Aud_I2S_WLEN_WLEN_32BITS
 	 * /1:Soc_Aud_I2S_WLEN_WLEN_16BITS
@@ -1258,7 +1258,7 @@ bool SetDLSrc2(unsigned int rate)
 	return true;
 }
 
-unsigned int SampleRateTransformI2s(unsigned int SampleRate)
+static __maybe_unused unsigned int SampleRateTransformI2s(unsigned int SampleRate)
 {
 	switch (SampleRate) {
 	case 8000:
@@ -1457,7 +1457,7 @@ bool SetMemDuplicateWrite(unsigned int InterfaceType, int dupwrite)
 	return true;
 }
 
-unsigned int GetEnableAudioBlockRegInfo(unsigned int Aud_block, int index)
+static unsigned int GetEnableAudioBlockRegInfo(unsigned int Aud_block, int index)
 {
 	int i = 0;
 
@@ -2240,8 +2240,8 @@ const struct Aud_RegBitsInfo *
 	return &mIRQPurposeRegs[irqPurpose];
 }
 
-const unsigned int GetBufferCtrlReg(enum soc_aud_afe_io_block memif_type,
-				    enum aud_buffer_ctrl_info buffer_ctrl)
+unsigned int GetBufferCtrlReg(enum soc_aud_afe_io_block memif_type,
+			      enum aud_buffer_ctrl_info buffer_ctrl)
 {
 	if (!afe_buffer_regs[memif_type][buffer_ctrl])
 		pr_debug("%s, invalid afe_buffer_regs, memif: %d, buffer_ctrl: %d",
@@ -2324,7 +2324,7 @@ irq_request_number(enum soc_aud_digital_block mem_block)
 	}
 }
 
-bool IsNeedToSetHighAddr(bool usingdram, dma_addr_t addr)
+static __maybe_unused bool IsNeedToSetHighAddr(bool usingdram, dma_addr_t addr)
 {
 	return false;
 }
@@ -2477,8 +2477,8 @@ static int set_hp_impedance_ctl(bool enable)
 	return 0;
 }
 
-bool set_chip_sine_gen_enable(unsigned int connection, bool direction,
-			      bool Enable)
+static bool set_chip_sine_gen_enable(unsigned int connection, bool direction,
+				     bool Enable)
 {
 	pr_debug("+%s(), connection = %d, direction = %d, Enable= %d\n",
 		 __func__, connection, direction, Enable);
@@ -2507,6 +2507,7 @@ bool set_chip_sine_gen_enable(unsigned int connection, bool direction,
 			break;
 		case Soc_Aud_InterConnectionInput_I09:
 			Afe_Set_Reg(AFE_SGEN_CON2, 0x5, 0x3f);
+			break;
 		case Soc_Aud_InterConnectionInput_I10:
 		case Soc_Aud_InterConnectionInput_I11:
 			Afe_Set_Reg(AFE_SGEN_CON2, 0x6, 0x3f);

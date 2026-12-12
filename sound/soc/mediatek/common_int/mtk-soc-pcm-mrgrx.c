@@ -55,7 +55,7 @@
  */
 
 static int mtk_mrgrx_probe(struct platform_device *pdev);
-static int mtk_pcm_mrgrx_close(struct snd_pcm_substream *substream);
+static int mtk_pcm_mrgrx_close(struct snd_soc_component *component,struct snd_pcm_substream *substream);
 static int mtk_afe_mrgrx_component_probe(struct snd_soc_component *component);
 
 static unsigned int mmrgrx_Volume = 0x10000;
@@ -144,7 +144,7 @@ static int mtk_pcm_mrgrx_stop(struct snd_pcm_substream *substream)
 
 static kal_int32 Previous_Hw_cur;
 static snd_pcm_uframes_t
-mtk_pcm_mrgrx_pointer(struct snd_pcm_substream *substream)
+mtk_pcm_mrgrx_pointer(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	snd_pcm_uframes_t return_frames;
 
@@ -152,7 +152,7 @@ mtk_pcm_mrgrx_pointer(struct snd_pcm_substream *substream)
 	return return_frames;
 }
 
-static int mtk_pcm_mrgrx_hw_params(struct snd_pcm_substream *substream,
+static int mtk_pcm_mrgrx_hw_params(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 				   struct snd_pcm_hw_params *hw_params)
 {
 	int ret = 0;
@@ -161,7 +161,7 @@ static int mtk_pcm_mrgrx_hw_params(struct snd_pcm_substream *substream,
 	return ret;
 }
 
-static int mtk_pcm_mrgrx_hw_free(struct snd_pcm_substream *substream)
+static int mtk_pcm_mrgrx_hw_free(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	pr_debug("mtk_pcm_mrgrx_hw_free\n");
 	return snd_pcm_lib_free_pages(substream);
@@ -173,7 +173,7 @@ static struct snd_pcm_hw_constraint_list mrgrx_constraints_sample_rates = {
 	.mask = 0,
 };
 
-static int mtk_pcm_mrgrx_open(struct snd_pcm_substream *substream)
+static int mtk_pcm_mrgrx_open(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 
 	struct snd_pcm_runtime *runtime = substream->runtime;
@@ -195,7 +195,7 @@ static int mtk_pcm_mrgrx_open(struct snd_pcm_substream *substream)
 
 	if (ret < 0) {
 		pr_debug("mtk_pcm_mrgrx_close\n");
-		mtk_pcm_mrgrx_close(substream);
+		mtk_pcm_mrgrx_close(component, substream);
 		return ret;
 	}
 	SetFMEnableFlag(true);
@@ -204,7 +204,7 @@ static int mtk_pcm_mrgrx_open(struct snd_pcm_substream *substream)
 	return 0;
 }
 
-static int mtk_pcm_mrgrx_close(struct snd_pcm_substream *substream)
+static int mtk_pcm_mrgrx_close(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
 
@@ -246,7 +246,7 @@ static int mtk_pcm_mrgrx_close(struct snd_pcm_substream *substream)
 	return 0;
 }
 
-static int mtk_pcm_mrgrx_prepare(struct snd_pcm_substream *substream)
+static int mtk_pcm_mrgrx_prepare(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
 
@@ -314,7 +314,7 @@ static int mtk_pcm_mrgrx_start(struct snd_pcm_substream *substream)
 	return 0;
 }
 
-static int mtk_pcm_mrgrx_trigger(struct snd_pcm_substream *substream, int cmd)
+static int mtk_pcm_mrgrx_trigger(struct snd_soc_component *component,struct snd_pcm_substream *substream, int cmd)
 {
 	pr_debug("mtk_pcm_mrgrx_trigger cmd = %d\n", cmd);
 
@@ -329,48 +329,34 @@ static int mtk_pcm_mrgrx_trigger(struct snd_pcm_substream *substream, int cmd)
 	return -EINVAL;
 }
 
-static int mtk_pcm_mrgrx_copy(struct snd_pcm_substream *substream,
+static int mtk_pcm_mrgrx_copy(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 			      int channel,
 			      unsigned long pos,
-			      void __user *buf,
+			      struct iov_iter *buf,
 			      unsigned long bytes)
 {
 	return bytes;
 }
 
-static int mtk_pcm_mrgrx_silence(struct snd_pcm_substream *substream,
-				 int channel,
-				 unsigned long pos,
-				 unsigned long bytes)
-{
-	return 0; /* do nothing */
-}
-
 static void *dummy_page[2];
 
-static struct page *mtk_mrgrx_pcm_page(struct snd_pcm_substream *substream,
+static struct page *mtk_mrgrx_pcm_page(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 				       unsigned long offset)
 {
 	return virt_to_page(dummy_page[substream->stream]); /* the same page */
 }
 
-static struct snd_pcm_ops mtk_mrgrx_ops = {
+static struct snd_soc_component_driver mtk_mrgrx_soc_component = {
+	.name = AFE_PCM_NAME,
 	.open = mtk_pcm_mrgrx_open,
 	.close = mtk_pcm_mrgrx_close,
-	.ioctl = snd_pcm_lib_ioctl,
 	.hw_params = mtk_pcm_mrgrx_hw_params,
 	.hw_free = mtk_pcm_mrgrx_hw_free,
 	.prepare = mtk_pcm_mrgrx_prepare,
 	.trigger = mtk_pcm_mrgrx_trigger,
 	.pointer = mtk_pcm_mrgrx_pointer,
-	.copy_user = mtk_pcm_mrgrx_copy,
-	.fill_silence = mtk_pcm_mrgrx_silence,
+	.copy = mtk_pcm_mrgrx_copy,
 	.page = mtk_mrgrx_pcm_page,
-};
-
-static struct snd_soc_component_driver mtk_mrgrx_soc_component = {
-	.name = AFE_PCM_NAME,
-	.ops = &mtk_mrgrx_ops,
 	.probe = mtk_afe_mrgrx_component_probe,
 };
 
@@ -401,11 +387,10 @@ static int mtk_afe_mrgrx_component_probe(struct snd_soc_component *component)
 	return 0;
 }
 
-static int mtk_mrgrx_remove(struct platform_device *pdev)
+static void mtk_mrgrx_remove(struct platform_device *pdev)
 {
 	pr_debug("%s\n", __func__);
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
 }
 
 #ifdef CONFIG_OF

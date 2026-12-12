@@ -101,7 +101,7 @@ static const struct snd_kcontrol_new mtk_dl1bt_control[] = {
  */
 
 static int mtk_dl1bt_probe(struct platform_device *pdev);
-static int mtk_Dl1Bt_close(struct snd_pcm_substream *substream);
+static int mtk_Dl1Bt_close(struct snd_soc_component *component,struct snd_pcm_substream *substream);
 static int mtk_asoc_dl1bt_component_probe(struct snd_soc_component *component);
 
 static struct snd_pcm_hardware mtk_dl1bt_pcm_hardware = {
@@ -144,12 +144,12 @@ static int mtk_pcm_dl1Bt_stop(struct snd_pcm_substream *substream)
 }
 
 static snd_pcm_uframes_t
-mtk_dl1bt_pcm_pointer(struct snd_pcm_substream *substream)
+mtk_dl1bt_pcm_pointer(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	return get_mem_frame_index(substream, pdl1btMemControl, bt_dl_mem_blk);
 }
 
-static int mtk_pcm_dl1bt_hw_params(struct snd_pcm_substream *substream,
+static int mtk_pcm_dl1bt_hw_params(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 				   struct snd_pcm_hw_params *hw_params)
 {
 	int ret = 0;
@@ -187,7 +187,7 @@ static int mtk_pcm_dl1bt_hw_params(struct snd_pcm_substream *substream,
 	return ret;
 }
 
-static int mtk_pcm_dl1bt_hw_free(struct snd_pcm_substream *substream)
+static int mtk_pcm_dl1bt_hw_free(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	pr_debug("%s substream = %p\n", __func__, substream);
 	if (mPlaybackDramState == true) {
@@ -204,7 +204,7 @@ static struct snd_pcm_hw_constraint_list constraints_dl1_sample_rates = {
 	.mask = 0,
 };
 
-static int mtk_dl1bt_pcm_open(struct snd_pcm_substream *substream)
+static int mtk_dl1bt_pcm_open(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	int ret = 0;
 	struct snd_pcm_runtime *runtime = substream->runtime;
@@ -240,20 +240,20 @@ static int mtk_dl1bt_pcm_open(struct snd_pcm_substream *substream)
 #if defined(AUD_DEBUG_LOG)
 		pr_debug("mtk_Dl1Bt_close\n");
 #endif
-		mtk_Dl1Bt_close(substream);
+		mtk_Dl1Bt_close(component, substream);
 		return ret;
 	}
 	return 0;
 }
 
-static int mtk_Dl1Bt_close(struct snd_pcm_substream *substream)
+static int mtk_Dl1Bt_close(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	pr_debug("%s\n", __func__);
 	AudDrv_Clk_Off();
 	return 0;
 }
 
-static int mtk_dl1bt_pcm_prepare(struct snd_pcm_substream *substream)
+static int mtk_dl1bt_pcm_prepare(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	return 0;
 }
@@ -332,7 +332,7 @@ static int mtk_pcm_dl1bt_start(struct snd_pcm_substream *substream)
 	return 0;
 }
 
-static int mtk_pcm_trigger(struct snd_pcm_substream *substream, int cmd)
+static int mtk_pcm_trigger(struct snd_soc_component *component,struct snd_pcm_substream *substream, int cmd)
 {
 	pr_debug("mtk_pcm_trigger cmd = %d\n", cmd);
 	switch (cmd) {
@@ -346,50 +346,33 @@ static int mtk_pcm_trigger(struct snd_pcm_substream *substream, int cmd)
 	return -EINVAL;
 }
 
-static int mtk_pcm_dl1bt_copy(struct snd_pcm_substream *substream, int channel,
-			      unsigned long pos, void __user *dst,
+static int mtk_pcm_dl1bt_copy(struct snd_soc_component *component,struct snd_pcm_substream *substream, int channel,
+			      unsigned long pos, struct iov_iter *dst,
 			      unsigned long count)
 {
 	return mtk_memblk_copy(substream, channel, pos, dst, count,
 			       pdl1btMemControl, bt_dl_mem_blk);
 }
 
-static int mtk_pcm_dl1bt_silence(struct snd_pcm_substream *substream,
-				 int channel,
-				 unsigned long pos,
-				 unsigned long bytes)
-{
-#if defined(AUD_DEBUG_LOG)
-	pr_debug("%s\n", __func__);
-#endif
-	return 0; /* do nothing */
-}
-
 static void *dummy_page[2];
 
-static struct page *mtk_pcm_page(struct snd_pcm_substream *substream,
+static struct page *mtk_pcm_page(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 				 unsigned long offset)
 {
 	return virt_to_page(dummy_page[substream->stream]); /* the same page */
 }
 
-static struct snd_pcm_ops mtk_d1lbt_ops = {
+static struct snd_soc_component_driver mtk_soc_dl1bt_component = {
+	.name = AFE_PCM_NAME,
 	.open = mtk_dl1bt_pcm_open,
 	.close = mtk_Dl1Bt_close,
-	.ioctl = snd_pcm_lib_ioctl,
 	.hw_params = mtk_pcm_dl1bt_hw_params,
 	.hw_free = mtk_pcm_dl1bt_hw_free,
 	.prepare = mtk_dl1bt_pcm_prepare,
 	.trigger = mtk_pcm_trigger,
 	.pointer = mtk_dl1bt_pcm_pointer,
-	.copy_user = mtk_pcm_dl1bt_copy,
-	.fill_silence = mtk_pcm_dl1bt_silence,
+	.copy = mtk_pcm_dl1bt_copy,
 	.page = mtk_pcm_page,
-};
-
-static struct snd_soc_component_driver mtk_soc_dl1bt_component = {
-	.name = AFE_PCM_NAME,
-	.ops = &mtk_d1lbt_ops,
 	.probe = mtk_asoc_dl1bt_component_probe,
 };
 
@@ -430,10 +413,9 @@ static int mtk_asoc_dl1bt_component_probe(struct snd_soc_component *component)
 	return 0;
 }
 
-static int mtk_asoc_dl1bt_remove(struct platform_device *pdev)
+static void mtk_asoc_dl1bt_remove(struct platform_device *pdev)
 {
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
 }
 
 #ifdef CONFIG_OF

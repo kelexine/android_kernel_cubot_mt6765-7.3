@@ -399,7 +399,7 @@ int AudDrv_GPIO_TDM_Select(int mode)
 	return retval;
 }
 
-int AudDrv_GPIO_PMIC_Select(int bEnable)
+static __maybe_unused int AudDrv_GPIO_PMIC_Select(int bEnable)
 {
 	int retval = 0;
 

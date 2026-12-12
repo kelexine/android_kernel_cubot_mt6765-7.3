@@ -451,10 +451,8 @@ static int dummy_codec_probe(struct snd_soc_component *component)
 	return 0;
 }
 
-static int dummy_codec_remove(struct snd_soc_component *component)
+static void dummy_codec_remove(struct snd_soc_component *component)
 {
-
-	return 0;
 }
 
 static const struct snd_soc_component_driver soc_mtk_codec = {
@@ -479,11 +477,10 @@ static int mtk_dummy_codec_dev_probe(struct platform_device *pdev)
 				      ARRAY_SIZE(dummy_6323_dai_codecs));
 }
 
-static int mtk_dummy_codec_dev_remove(struct platform_device *pdev)
+static void mtk_dummy_codec_dev_remove(struct platform_device *pdev)
 {
 	pr_debug("%s:\n", __func__);
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
 }
 
 #ifdef CONFIG_OF

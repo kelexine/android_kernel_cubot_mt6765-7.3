@@ -56,7 +56,7 @@ static struct snd_dma_buffer *Awb_Capture_dma_buf;
 static void StartAudioI2sInAWBHardware(struct snd_pcm_substream *substream);
 static void StopAudioI2sInAWBHardware(struct snd_pcm_substream *substream);
 static int mtk_i2s0_awb_probe(struct platform_device *pdev);
-static int mtk_i2s0_awb_pcm_close(struct snd_pcm_substream *substream);
+static int mtk_i2s0_awb_pcm_close(struct snd_soc_component *component,struct snd_pcm_substream *substream);
 static int mtk_i2s0_dl1_awb_component_probe(struct snd_soc_component *component);
 
 static struct snd_pcm_hardware mtk_I2S0_awb_hardware = {
@@ -112,7 +112,7 @@ static void StartAudioI2sInAWBHardware(struct snd_pcm_substream *substream)
 	EnableAfe(true);
 }
 
-static int mtk_i2s0_awb_pcm_prepare(struct snd_pcm_substream *substream)
+static int mtk_i2s0_awb_pcm_prepare(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	pr_debug("%s  substream->rate = %d  channels = %d\n",
 		 __func__, substream->runtime->rate,
@@ -131,13 +131,13 @@ static int mtk_i2s0_awb_alsa_stop(struct snd_pcm_substream *substream)
 }
 
 static snd_pcm_uframes_t
-mtk_i2s0_awb_pcm_pointer(struct snd_pcm_substream *substream)
+mtk_i2s0_awb_pcm_pointer(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	return get_mem_frame_index(substream, I2S0_AWB_Control_context,
 				   Soc_Aud_Digital_Block_MEM_AWB);
 }
 
-static int mtk_i2s0_awb_pcm_hw_params(struct snd_pcm_substream *substream,
+static int mtk_i2s0_awb_pcm_hw_params(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 				      struct snd_pcm_hw_params *hw_params)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
@@ -171,7 +171,7 @@ static int mtk_i2s0_awb_pcm_hw_params(struct snd_pcm_substream *substream,
 	return ret;
 }
 
-static int mtk_i2s0_capture_pcm_hw_free(struct snd_pcm_substream *substream)
+static int mtk_i2s0_capture_pcm_hw_free(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	pr_debug("mtk_i2s0_capture_pcm_hw_free\n");
 
@@ -188,7 +188,7 @@ static struct snd_pcm_hw_constraint_list dl1_awb_constraints_sample_rates = {
 	.list = soc_high_supported_sample_rates,
 };
 
-static int mtk_i2s0_awb_pcm_open(struct snd_pcm_substream *substream)
+static int mtk_i2s0_awb_pcm_open(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
 	int ret = 0;
@@ -222,14 +222,14 @@ static int mtk_i2s0_awb_pcm_open(struct snd_pcm_substream *substream)
 
 	if (ret < 0) {
 		pr_err("mtk_i2s0_awb_pcm_close\n");
-		mtk_i2s0_awb_pcm_close(substream);
+		mtk_i2s0_awb_pcm_close(component, substream);
 		return ret;
 	}
 	pr_debug("mtk_i2s0_awb_pcm_open return\n");
 	return 0;
 }
 
-static int mtk_i2s0_awb_pcm_close(struct snd_pcm_substream *substream)
+static int mtk_i2s0_awb_pcm_close(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	AudDrv_Clk_Off();
 	return 0;
@@ -243,7 +243,7 @@ static int mtk_i2s0_awb_alsa_start(struct snd_pcm_substream *substream)
 	return 0;
 }
 
-static int mtk_i2s0_awb_pcm_trigger(struct snd_pcm_substream *substream,
+static int mtk_i2s0_awb_pcm_trigger(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 				    int cmd)
 {
 	pr_debug("mtk_i2s0_awb_pcm_trigger cmd = %d\n", cmd);
@@ -259,10 +259,10 @@ static int mtk_i2s0_awb_pcm_trigger(struct snd_pcm_substream *substream,
 	return -EINVAL;
 }
 
-static int mtk_i2s0_awb_pcm_copy(struct snd_pcm_substream *substream,
+static int mtk_i2s0_awb_pcm_copy(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 				 int channel,
 				 unsigned long pos,
-				 void __user *buf,
+				 struct iov_iter *buf,
 				 unsigned long bytes)
 {
 	return mtk_memblk_copy(substream, channel, pos, buf, bytes,
@@ -270,40 +270,26 @@ static int mtk_i2s0_awb_pcm_copy(struct snd_pcm_substream *substream,
 			       Soc_Aud_Digital_Block_MEM_AWB);
 }
 
-static int mtk_capture_pcm_silence(struct snd_pcm_substream *substream,
-				   int channel,
-				   unsigned long pos,
-				   unsigned long bytes)
-{
-	return 0; /* do nothing */
-}
-
 static void *dummy_page[2];
 
 static struct page *
-mtk_i2s0_capture_pcm_page(struct snd_pcm_substream *substream,
+mtk_i2s0_capture_pcm_page(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 			  unsigned long offset)
 {
 	return virt_to_page(dummy_page[substream->stream]); /* the same page */
 }
 
-static struct snd_pcm_ops mtk_i2s0_awb_ops = {
+static struct snd_soc_component_driver mtk_soc_component = {
+	.name = AFE_PCM_NAME,
 	.open = mtk_i2s0_awb_pcm_open,
 	.close = mtk_i2s0_awb_pcm_close,
-	.ioctl = snd_pcm_lib_ioctl,
 	.hw_params = mtk_i2s0_awb_pcm_hw_params,
 	.hw_free = mtk_i2s0_capture_pcm_hw_free,
 	.prepare = mtk_i2s0_awb_pcm_prepare,
 	.trigger = mtk_i2s0_awb_pcm_trigger,
 	.pointer = mtk_i2s0_awb_pcm_pointer,
-	.copy_user = mtk_i2s0_awb_pcm_copy,
-	.fill_silence = mtk_capture_pcm_silence,
+	.copy = mtk_i2s0_awb_pcm_copy,
 	.page = mtk_i2s0_capture_pcm_page,
-};
-
-static struct snd_soc_component_driver mtk_soc_component = {
-	.name = AFE_PCM_NAME,
-	.ops = &mtk_i2s0_awb_ops,
 	.probe = mtk_i2s0_dl1_awb_component_probe,
 };
 
@@ -335,11 +321,10 @@ static int mtk_i2s0_dl1_awb_component_probe(struct snd_soc_component *component)
 	return 0;
 }
 
-static int mtk_dl1_awb_remove(struct platform_device *pdev)
+static void mtk_dl1_awb_remove(struct platform_device *pdev)
 {
 	pr_debug("%s\n", __func__);
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
 }
 
 #ifdef CONFIG_OF

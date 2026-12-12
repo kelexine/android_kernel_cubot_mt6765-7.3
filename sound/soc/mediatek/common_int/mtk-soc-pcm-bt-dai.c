@@ -38,6 +38,7 @@
 #include "mtk-soc-pcm-common.h"
 #include "mtk-soc-pcm-platform.h"
 #include <linux/dma-mapping.h>
+#include <linux/uio.h>
 
 /* information about */
 static struct afe_mem_control_t *Bt_Dai_Control_context;
@@ -51,7 +52,7 @@ static DEFINE_SPINLOCK(auddrv_BTDaiInCtl_lock);
 static void StartAudioBtDaiHardware(struct snd_pcm_substream *substream);
 static void StopAudioBtDaiHardware(struct snd_pcm_substream *substream);
 static int mtk_bt_dai_probe(struct platform_device *pdev);
-static int mtk_bt_dai_pcm_close(struct snd_pcm_substream *substream);
+static int mtk_bt_dai_pcm_close(struct snd_soc_component *component,struct snd_pcm_substream *substream);
 static int mtk_asoc_bt_dai_component_probe(struct snd_soc_component *component);
 
 static struct snd_pcm_hardware mtk_btdai_hardware = {
@@ -139,7 +140,7 @@ static void StartAudioBtDaiHardware(struct snd_pcm_substream *substream)
 	EnableAfe(true);
 }
 
-static int mtk_bt_dai_pcm_prepare(struct snd_pcm_substream *substream)
+static int mtk_bt_dai_pcm_prepare(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	pr_debug("mtk_bt_dai_pcm_prepare substream->rate = %d  substream->channels = %d\n",
 		substream->runtime->rate, substream->runtime->channels);
@@ -163,7 +164,7 @@ static int mtk_bt_dai_alsa_stop(struct snd_pcm_substream *substream)
 }
 
 static snd_pcm_uframes_t
-mtk_bt_dai_pcm_pointer(struct snd_pcm_substream *substream)
+mtk_bt_dai_pcm_pointer(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	struct afe_block_t *Dai_Block = &(Bt_Dai_Control_context->rBlock);
 	kal_uint32 Frameidx = 0;
@@ -178,7 +179,7 @@ mtk_bt_dai_pcm_pointer(struct snd_pcm_substream *substream)
 	return Frameidx;
 }
 
-static int mtk_bt_dai_pcm_hw_params(struct snd_pcm_substream *substream,
+static int mtk_bt_dai_pcm_hw_params(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 				    struct snd_pcm_hw_params *hw_params)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
@@ -214,7 +215,7 @@ static int mtk_bt_dai_pcm_hw_params(struct snd_pcm_substream *substream,
 	return ret;
 }
 
-static int mtk_bt_dai_capture_pcm_hw_free(struct snd_pcm_substream *substream)
+static int mtk_bt_dai_capture_pcm_hw_free(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	pr_debug("mtk_bt_dai_capture_pcm_hw_free\n");
 	AudDrv_Emi_Clk_Off();
@@ -230,7 +231,7 @@ static struct snd_pcm_hw_constraint_list bt_dai_constraints_sample_rates = {
 	.list = soc_voice_supported_sample_rates,
 };
 
-static int mtk_bt_dai_pcm_open(struct snd_pcm_substream *substream)
+static int mtk_bt_dai_pcm_open(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
 	int ret = 0;
@@ -258,14 +259,14 @@ static int mtk_bt_dai_pcm_open(struct snd_pcm_substream *substream)
 
 	if (ret < 0) {
 		pr_err("mtk_bt_dai_pcm_close\n");
-		mtk_bt_dai_pcm_close(substream);
+		mtk_bt_dai_pcm_close(component, substream);
 		return ret;
 	}
 	pr_debug("mtk_bt_dai_pcm_open return\n");
 	return 0;
 }
 
-static int mtk_bt_dai_pcm_close(struct snd_pcm_substream *substream)
+static int mtk_bt_dai_pcm_close(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	AudDrv_Clk_Off();
 	return 0;
@@ -279,7 +280,7 @@ static int mtk_bt_dai_alsa_start(struct snd_pcm_substream *substream)
 	return 0;
 }
 
-static int mtk_bt_dai_pcm_trigger(struct snd_pcm_substream *substream, int cmd)
+static int mtk_bt_dai_pcm_trigger(struct snd_soc_component *component,struct snd_pcm_substream *substream, int cmd)
 {
 	switch (cmd) {
 	case SNDRV_PCM_TRIGGER_START:
@@ -301,13 +302,12 @@ static bool CheckNullPointer(void *pointer)
 	return false;
 }
 
-static int mtk_bt_dai_pcm_copy(struct snd_pcm_substream *substream, int channel,
-			       unsigned long pos, void __user *buf,
+static int mtk_bt_dai_pcm_copy(struct snd_soc_component *component,struct snd_pcm_substream *substream, int channel,
+			       unsigned long pos, struct iov_iter *buf,
 			       unsigned long bytes)
 {
 	struct afe_mem_control_t *pDAI_MEM_ConTrol = NULL;
 	struct afe_block_t *Dai_Block = NULL;
-	char *Read_Data_Ptr = (char *)buf;
 	ssize_t DMA_Read_Ptr = 0, read_size = 0, read_count = 0;
 	unsigned long flags;
 	unsigned int count = 0;
@@ -363,12 +363,11 @@ static int mtk_bt_dai_pcm_copy(struct snd_pcm_substream *substream, int channel,
 				DMA_Read_Ptr, Dai_Block->u4DMAReadIdx);
 		}
 
-		if (copy_to_user((void __user *)Read_Data_Ptr,
-				 (Dai_Block->pucVirtBufAddr + DMA_Read_Ptr),
-				 read_size)) {
+		if (copy_to_iter((Dai_Block->pucVirtBufAddr + DMA_Read_Ptr),
+				 read_size, buf) != read_size) {
 
-			pr_err("%s Fail 1 copy to user Read_Data_Ptr:%p, pucVirtBufAddr:%p, u4DMAReadIdx:0x%x",
-			       __func__, Read_Data_Ptr,
+			pr_err("%s Fail 1 copy to user pucVirtBufAddr:%p, u4DMAReadIdx:0x%x",
+			       __func__,
 			       Dai_Block->pucVirtBufAddr,
 			       Dai_Block->u4DMAReadIdx);
 			pr_err("%s Fail 1 copy to user DMA_Read_Ptr:%zu,read_size:%zu",
@@ -384,7 +383,6 @@ static int mtk_bt_dai_pcm_copy(struct snd_pcm_substream *substream, int channel,
 		DMA_Read_Ptr = Dai_Block->u4DMAReadIdx;
 		spin_unlock(&auddrv_BTDaiInCtl_lock);
 
-		Read_Data_Ptr += read_size;
 		count -= read_size;
 #if defined(AUD_DEBUG_LOG)
 		pr_debug(
@@ -403,12 +401,11 @@ static int mtk_bt_dai_pcm_copy(struct snd_pcm_substream *substream, int channel,
 				__func__, size_1, Dai_Block->u4DataRemained,
 				DMA_Read_Ptr, Dai_Block->u4DMAReadIdx);
 		}
-		if (copy_to_user((void __user *)Read_Data_Ptr,
-				 (Dai_Block->pucVirtBufAddr + DMA_Read_Ptr),
-				 size_1)) {
+		if (copy_to_iter((Dai_Block->pucVirtBufAddr + DMA_Read_Ptr),
+				 size_1, buf) != size_1) {
 
-			pr_warn("%s Fail 2 copy to user Ptr:%p,VirtAddr:%p, ReadIdx:0x%x, Read_Ptr:%zu,read_size:%zu",
-				__func__, Read_Data_Ptr,
+			pr_warn("%s Fail 2 copy to user VirtAddr:%p, ReadIdx:0x%x, Read_Ptr:%zu,read_size:%zu",
+				__func__,
 				Dai_Block->pucVirtBufAddr,
 				Dai_Block->u4DMAReadIdx, DMA_Read_Ptr,
 				read_size);
@@ -435,12 +432,11 @@ static int mtk_bt_dai_pcm_copy(struct snd_pcm_substream *substream, int channel,
 				__func__, size_2, Dai_Block->u4DataRemained,
 				DMA_Read_Ptr, Dai_Block->u4DMAReadIdx);
 		}
-		if (copy_to_user((void __user *)(Read_Data_Ptr + size_1),
-				 (Dai_Block->pucVirtBufAddr + DMA_Read_Ptr),
-				 size_2)) {
+		if (copy_to_iter((Dai_Block->pucVirtBufAddr + DMA_Read_Ptr),
+				 size_2, buf) != size_2) {
 
-			pr_warn("%s Fail 3 copy to user Ptr:%p,VirtAddr:%p, ReadIdx:0x%x , Ptr:%zu,read_size:%zu",
-				__func__, Read_Data_Ptr,
+			pr_warn("%s Fail 3 copy to user VirtAddr:%p, ReadIdx:0x%x , Ptr:%zu,read_size:%zu",
+				__func__,
 				Dai_Block->pucVirtBufAddr,
 				Dai_Block->u4DMAReadIdx, DMA_Read_Ptr,
 				read_size);
@@ -455,7 +451,6 @@ static int mtk_bt_dai_pcm_copy(struct snd_pcm_substream *substream, int channel,
 		spin_unlock(&auddrv_BTDaiInCtl_lock);
 
 		count -= read_size;
-		Read_Data_Ptr += read_size;
 #if defined(AUD_DEBUG_LOG)
 		pr_debug(
 			"%s finish3, copy size_2:0x%x,ReadIdx:0x%x, WriteIdx:0x%x Remained:0x%x \r\n",
@@ -467,40 +462,26 @@ static int mtk_bt_dai_pcm_copy(struct snd_pcm_substream *substream, int channel,
 	return count;
 }
 
-static int mtk_bt_dai_capture_pcm_silence(struct snd_pcm_substream *substream,
-					  int channel,
-					  unsigned long pos,
-					  unsigned long bytes)
-{
-	return 0; /* do nothing */
-}
-
 static void *dummy_page[2];
 
 static struct page *
-mtk_bt_dai_capture_pcm_page(struct snd_pcm_substream *substream,
+mtk_bt_dai_capture_pcm_page(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 			    unsigned long offset)
 {
 	return virt_to_page(dummy_page[substream->stream]); /* the same page */
 }
 
-static struct snd_pcm_ops mtk_bt_dai_ops = {
+static struct snd_soc_component_driver mtk_bt_dai_soc_component = {
+	.name = AFE_PCM_NAME,
 	.open = mtk_bt_dai_pcm_open,
 	.close = mtk_bt_dai_pcm_close,
-	.ioctl = snd_pcm_lib_ioctl,
 	.hw_params = mtk_bt_dai_pcm_hw_params,
 	.hw_free = mtk_bt_dai_capture_pcm_hw_free,
 	.prepare = mtk_bt_dai_pcm_prepare,
 	.trigger = mtk_bt_dai_pcm_trigger,
 	.pointer = mtk_bt_dai_pcm_pointer,
-	.copy_user = mtk_bt_dai_pcm_copy,
-	.fill_silence = mtk_bt_dai_capture_pcm_silence,
+	.copy = mtk_bt_dai_pcm_copy,
 	.page = mtk_bt_dai_capture_pcm_page,
-};
-
-static struct snd_soc_component_driver mtk_bt_dai_soc_component = {
-	.name = AFE_PCM_NAME,
-	.ops = &mtk_bt_dai_ops,
 	.probe = mtk_asoc_bt_dai_component_probe,
 };
 
@@ -532,10 +513,9 @@ static int mtk_asoc_bt_dai_component_probe(struct snd_soc_component *component)
 	return 0;
 }
 
-static int mtk_bt_dai_remove(struct platform_device *pdev)
+static void mtk_bt_dai_remove(struct platform_device *pdev)
 {
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
 }
 
 #ifdef CONFIG_OF

@@ -7,10 +7,11 @@
 #ifndef _MTK_SP_SPK_AMP_H
 #define _MTK_SP_SPK_AMP_H
 
+struct i2c_client;
+
 struct mtk_spk_i2c_ctrl {
-	int (*i2c_probe)(struct i2c_client *,
-			 const struct i2c_device_id *);
-	int (*i2c_remove)(struct i2c_client *);
+	int (*i2c_probe)(struct i2c_client *);
+	void (*i2c_remove)(struct i2c_client *);
 	void (*i2c_shutdown)(struct i2c_client *);
 	const char *codec_dai_name;
 	const char *codec_name;

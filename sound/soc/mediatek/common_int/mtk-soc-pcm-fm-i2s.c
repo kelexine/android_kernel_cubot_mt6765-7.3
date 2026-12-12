@@ -54,7 +54,7 @@
  */
 
 static int mtk_fm_i2s_probe(struct platform_device *pdev);
-static int mtk_pcm_fm_i2s_close(struct snd_pcm_substream *substream);
+static int mtk_pcm_fm_i2s_close(struct snd_soc_component *component,struct snd_pcm_substream *substream);
 static int mtk_afe_fm_i2s_component_probe(struct snd_soc_component *component);
 
 static unsigned int mfm_i2s_Volume = 0x10000;
@@ -110,7 +110,7 @@ static int mtk_pcm_fm_i2s_stop(struct snd_pcm_substream *substream)
 
 static kal_int32 Previous_Hw_cur;
 static snd_pcm_uframes_t
-mtk_pcm_fm_i2s_pointer(struct snd_pcm_substream *substream)
+mtk_pcm_fm_i2s_pointer(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	snd_pcm_uframes_t return_frames;
 
@@ -118,7 +118,7 @@ mtk_pcm_fm_i2s_pointer(struct snd_pcm_substream *substream)
 	return return_frames;
 }
 
-static int mtk_pcm_fm_i2s_hw_params(struct snd_pcm_substream *substream,
+static int mtk_pcm_fm_i2s_hw_params(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 				    struct snd_pcm_hw_params *hw_params)
 {
 	int ret = 0;
@@ -126,7 +126,7 @@ static int mtk_pcm_fm_i2s_hw_params(struct snd_pcm_substream *substream,
 	return ret;
 }
 
-static int mtk_pcm_fm_i2s_hw_free(struct snd_pcm_substream *substream)
+static int mtk_pcm_fm_i2s_hw_free(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	/* pr_debug("mtk_pcm_fm_i2s_hw_free\n"); */
 	return snd_pcm_lib_free_pages(substream);
@@ -138,7 +138,7 @@ static struct snd_pcm_hw_constraint_list fm_i2s_constraints_sample_rates = {
 	.mask = 0,
 };
 
-static int mtk_pcm_fm_i2s_open(struct snd_pcm_substream *substream)
+static int mtk_pcm_fm_i2s_open(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 
 	struct snd_pcm_runtime *runtime = substream->runtime;
@@ -159,7 +159,7 @@ static int mtk_pcm_fm_i2s_open(struct snd_pcm_substream *substream)
 
 	if (ret < 0) {
 		pr_err("mtk_pcm_fm_i2s_close\n");
-		mtk_pcm_fm_i2s_close(substream);
+		mtk_pcm_fm_i2s_close(component, substream);
 		return ret;
 	}
 
@@ -168,7 +168,7 @@ static int mtk_pcm_fm_i2s_open(struct snd_pcm_substream *substream)
 	return 0;
 }
 
-static int mtk_pcm_fm_i2s_close(struct snd_pcm_substream *substream)
+static int mtk_pcm_fm_i2s_close(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
 
@@ -202,7 +202,7 @@ static int mtk_pcm_fm_i2s_close(struct snd_pcm_substream *substream)
 	return 0;
 }
 
-static int mtk_pcm_fm_i2s_prepare(struct snd_pcm_substream *substream)
+static int mtk_pcm_fm_i2s_prepare(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	struct audio_digital_i2s mI2SInAttribute;
 
@@ -283,7 +283,7 @@ static int mtk_pcm_fm_i2s_start(struct snd_pcm_substream *substream)
 	return 0;
 }
 
-static int mtk_pcm_fm_i2s_trigger(struct snd_pcm_substream *substream, int cmd)
+static int mtk_pcm_fm_i2s_trigger(struct snd_soc_component *component,struct snd_pcm_substream *substream, int cmd)
 {
 	pr_debug("mtk_pcm_fm_i2s_trigger cmd = %d\n", cmd);
 
@@ -298,48 +298,34 @@ static int mtk_pcm_fm_i2s_trigger(struct snd_pcm_substream *substream, int cmd)
 	return -EINVAL;
 }
 
-static int mtk_pcm_fm_i2s_copy(struct snd_pcm_substream *substream,
+static int mtk_pcm_fm_i2s_copy(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 			       int channel,
 			       unsigned long pos,
-			       void __user *buf,
+			       struct iov_iter *buf,
 			       unsigned long bytes)
 {
 	return bytes;
 }
 
-static int mtk_pcm_fm_i2s_silence(struct snd_pcm_substream *substream,
-				  int channel,
-				  unsigned long pos,
-				  unsigned long bytes)
-{
-	return 0; /* do nothing */
-}
-
 static void *dummy_page[2];
 
-static struct page *mtk_fm_i2s_pcm_page(struct snd_pcm_substream *substream,
+static struct page *mtk_fm_i2s_pcm_page(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 					unsigned long offset)
 {
 	return virt_to_page(dummy_page[substream->stream]); /* the same page */
 }
 
-static struct snd_pcm_ops mtk_fm_i2s_ops = {
+static struct snd_soc_component_driver mtk_fm_i2s_soc_component = {
+	.name = AFE_PCM_NAME,
 	.open = mtk_pcm_fm_i2s_open,
 	.close = mtk_pcm_fm_i2s_close,
-	.ioctl = snd_pcm_lib_ioctl,
 	.hw_params = mtk_pcm_fm_i2s_hw_params,
 	.hw_free = mtk_pcm_fm_i2s_hw_free,
 	.prepare = mtk_pcm_fm_i2s_prepare,
 	.trigger = mtk_pcm_fm_i2s_trigger,
 	.pointer = mtk_pcm_fm_i2s_pointer,
-	.copy_user = mtk_pcm_fm_i2s_copy,
-	.fill_silence = mtk_pcm_fm_i2s_silence,
+	.copy = mtk_pcm_fm_i2s_copy,
 	.page = mtk_fm_i2s_pcm_page,
-};
-
-static struct snd_soc_component_driver mtk_fm_i2s_soc_component = {
-	.name = AFE_PCM_NAME,
-	.ops = &mtk_fm_i2s_ops,
 	.probe = mtk_afe_fm_i2s_component_probe,
 };
 
@@ -364,10 +350,9 @@ static int mtk_afe_fm_i2s_component_probe(struct snd_soc_component *component)
 	return 0;
 }
 
-static int mtk_fm_i2s_remove(struct platform_device *pdev)
+static void mtk_fm_i2s_remove(struct platform_device *pdev)
 {
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
 }
 
 #ifdef CONFIG_OF

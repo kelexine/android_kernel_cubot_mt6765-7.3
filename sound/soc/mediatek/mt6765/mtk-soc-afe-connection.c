@@ -69,7 +69,7 @@
 #include <linux/wait.h>
 
 /* mutex lock */
-static DEFINE_MUTEX(afe_connection_mutex);
+static __maybe_unused DEFINE_MUTEX(afe_connection_mutex);
 
 /*
  * connection of register
@@ -108,7 +108,7 @@ static char mConnectionState
 
 typedef bool (*connection_function)(unsigned int);
 
-bool SetDl1ToI2s3(unsigned int ConnectionState)
+static bool SetDl1ToI2s3(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I05,
 			   Soc_Aud_InterConnectionOutput_O00);
@@ -117,7 +117,7 @@ bool SetDl1ToI2s3(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetDl1ToI2s1Dac(unsigned int ConnectionState)
+static bool SetDl1ToI2s1Dac(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I05,
 			   Soc_Aud_InterConnectionOutput_O03);
@@ -126,7 +126,7 @@ bool SetDl1ToI2s1Dac(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetAdc2ToVulData2(unsigned int ConnectionState)
+static bool SetAdc2ToVulData2(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I23,
 			Soc_Aud_InterConnectionOutput_O38);
@@ -135,7 +135,7 @@ bool SetAdc2ToVulData2(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetAdcToVul(unsigned int ConnectionState)
+static bool SetAdcToVul(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I03,
 			   Soc_Aud_InterConnectionOutput_O09);
@@ -144,7 +144,7 @@ bool SetAdcToVul(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetAdcToVulData2(unsigned int ConnectionState)
+static bool SetAdcToVulData2(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I03,
 			Soc_Aud_InterConnectionOutput_O38);
@@ -153,7 +153,7 @@ bool SetAdcToVulData2(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetDl1ToI2s1Dac2(unsigned int ConnectionState)
+static bool SetDl1ToI2s1Dac2(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I05,
 			   Soc_Aud_InterConnectionOutput_O28);
@@ -162,7 +162,7 @@ bool SetDl1ToI2s1Dac2(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetDl1ToAwb(unsigned int ConnectionState)
+static bool SetDl1ToAwb(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I05,
 			   Soc_Aud_InterConnectionOutput_O05);
@@ -171,7 +171,7 @@ bool SetDl1ToAwb(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetDl2ToAwb(unsigned int ConnectionState)
+static bool SetDl2ToAwb(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I07,
 			   Soc_Aud_InterConnectionOutput_O05);
@@ -180,7 +180,7 @@ bool SetDl2ToAwb(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetDl1ToDaiBtOut(unsigned int ConnectionState)
+static bool SetDl1ToDaiBtOut(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I05,
 			   Soc_Aud_InterConnectionOutput_O02);
@@ -191,7 +191,7 @@ bool SetDl1ToDaiBtOut(unsigned int ConnectionState)
 
 
 
-bool SetModem1InCh1ToI2s3(unsigned int ConnectionState)
+static bool SetModem1InCh1ToI2s3(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I09,
 			   Soc_Aud_InterConnectionOutput_O00);
@@ -200,7 +200,7 @@ bool SetModem1InCh1ToI2s3(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetModem2InCh1ToI2s3(unsigned int ConnectionState)
+static bool SetModem2InCh1ToI2s3(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I14,
 			   Soc_Aud_InterConnectionOutput_O00);
@@ -209,21 +209,21 @@ bool SetModem2InCh1ToI2s3(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetI2s0Ch2ToModem1OutCh4(unsigned int ConnectionState)
+static bool SetI2s0Ch2ToModem1OutCh4(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I01,
 			   Soc_Aud_InterConnectionOutput_O27);
 	return true;
 }
 
-bool SetI2s0Ch2ToModem2OutCh4(unsigned int ConnectionState)
+static bool SetI2s0Ch2ToModem2OutCh4(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I01,
 			   Soc_Aud_InterConnectionOutput_O24);
 	return true;
 }
 
-bool SetDl2ToI2s1Dac(unsigned int ConnectionState)
+static bool SetDl2ToI2s1Dac(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I07,
 			   Soc_Aud_InterConnectionOutput_O03);
@@ -232,7 +232,7 @@ bool SetDl2ToI2s1Dac(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetDl2ToI2s1Dac2(unsigned int ConnectionState)
+static bool SetDl2ToI2s1Dac2(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I07,
 			   Soc_Aud_InterConnectionOutput_O28);
@@ -241,7 +241,7 @@ bool SetDl2ToI2s1Dac2(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetDl2ToVul(unsigned int ConnectionState)
+static bool SetDl2ToVul(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I07,
 			   Soc_Aud_InterConnectionOutput_O09);
@@ -250,7 +250,7 @@ bool SetDl2ToVul(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetDl2ToModem1Out(unsigned int ConnectionState)
+static bool SetDl2ToModem1Out(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I07,
 			   Soc_Aud_InterConnectionOutput_O07);
@@ -259,7 +259,7 @@ bool SetDl2ToModem1Out(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetDl2ToModem2Out(unsigned int ConnectionState)
+static bool SetDl2ToModem2Out(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I07,
 			   Soc_Aud_InterConnectionOutput_O17);
@@ -268,7 +268,7 @@ bool SetDl2ToModem2Out(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetI2s0ToHwGain1Out(unsigned int ConnectionState)
+static bool SetI2s0ToHwGain1Out(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I00,
 			   Soc_Aud_InterConnectionOutput_O13);
@@ -277,7 +277,7 @@ bool SetI2s0ToHwGain1Out(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetConnsysToHwGain1Out(unsigned int ConnectionState)
+static bool SetConnsysToHwGain1Out(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I34,
 			   Soc_Aud_InterConnectionOutput_O13);
@@ -286,7 +286,7 @@ bool SetConnsysToHwGain1Out(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetConnsysToAwb(unsigned int ConnectionState)
+static bool SetConnsysToAwb(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I34,
 			   Soc_Aud_InterConnectionOutput_O05);
@@ -295,7 +295,7 @@ bool SetConnsysToAwb(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetConnsysToVUL2(unsigned int ConnectionState)
+static bool SetConnsysToVUL2(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I34,
 			   Soc_Aud_InterConnectionOutput_O32);
@@ -304,7 +304,7 @@ bool SetConnsysToVUL2(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetHwGain1InToI2s1Dac(unsigned int ConnectionState)
+static bool SetHwGain1InToI2s1Dac(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I10,
 			   Soc_Aud_InterConnectionOutput_O03);
@@ -313,7 +313,7 @@ bool SetHwGain1InToI2s1Dac(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetHwGain1InToI2s1Dac2(unsigned int ConnectionState)
+static bool SetHwGain1InToI2s1Dac2(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I10,
 			   Soc_Aud_InterConnectionOutput_O28);
@@ -322,7 +322,7 @@ bool SetHwGain1InToI2s1Dac2(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetHwGain1InToI2s3(unsigned int ConnectionState)
+static bool SetHwGain1InToI2s3(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I10,
 			   Soc_Aud_InterConnectionOutput_O00);
@@ -331,7 +331,7 @@ bool SetHwGain1InToI2s3(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetI2s0ToAwb(unsigned int ConnectionState)
+static bool SetI2s0ToAwb(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I00,
 			   Soc_Aud_InterConnectionOutput_O05);
@@ -340,21 +340,21 @@ bool SetI2s0ToAwb(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetModem2InCh1ToModemDai(unsigned int ConnectionState)
+static bool SetModem2InCh1ToModemDai(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I14,
 			   Soc_Aud_InterConnectionOutput_O12);
 	return true;
 }
 
-bool SetModem1InCh1ToModemDai(unsigned int ConnectionState)
+static bool SetModem1InCh1ToModemDai(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I09,
 			   Soc_Aud_InterConnectionOutput_O12);
 	return true;
 }
 
-bool SetModem2InCh1ToI2s1Dac2(unsigned int ConnectionState)
+static bool SetModem2InCh1ToI2s1Dac2(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I14,
 			   Soc_Aud_InterConnectionOutput_O28);
@@ -363,7 +363,7 @@ bool SetModem2InCh1ToI2s1Dac2(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetModem2InCh2ToI2s1Dac2(unsigned int ConnectionState)
+static bool SetModem2InCh2ToI2s1Dac2(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I21,
 			   Soc_Aud_InterConnectionOutput_O28);
@@ -372,7 +372,7 @@ bool SetModem2InCh2ToI2s1Dac2(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetModem1InCh1ToI2s1Dac2(unsigned int ConnectionState)
+static bool SetModem1InCh1ToI2s1Dac2(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I09,
 			   Soc_Aud_InterConnectionOutput_O28);
@@ -381,7 +381,7 @@ bool SetModem1InCh1ToI2s1Dac2(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetModem1InCh2ToI2s1Dac2(unsigned int ConnectionState)
+static bool SetModem1InCh2ToI2s1Dac2(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I22,
 			   Soc_Aud_InterConnectionOutput_O28);
@@ -390,21 +390,21 @@ bool SetModem1InCh2ToI2s1Dac2(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetDl1Ch1ToModem1OutCh4(unsigned int ConnectionState)
+static bool SetDl1Ch1ToModem1OutCh4(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I05,
 			   Soc_Aud_InterConnectionOutput_O27);
 	return true;
 }
 
-bool SetDl1Ch1ToModem2OutCh4(unsigned int ConnectionState)
+static bool SetDl1Ch1ToModem2OutCh4(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I05,
 			   Soc_Aud_InterConnectionOutput_O24);
 	return true;
 }
 
-bool SetDl1ToHwGain1Out(unsigned int ConnectionState)
+static bool SetDl1ToHwGain1Out(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I15,
 			   Soc_Aud_InterConnectionOutput_O13);
@@ -413,7 +413,7 @@ bool SetDl1ToHwGain1Out(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetMrgI2sInToHwGain1Out(unsigned int ConnectionState)
+static bool SetMrgI2sInToHwGain1Out(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I15,
 			   Soc_Aud_InterConnectionOutput_O13);
@@ -422,7 +422,7 @@ bool SetMrgI2sInToHwGain1Out(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetMrgI2sInToAwb(unsigned int ConnectionState)
+static bool SetMrgI2sInToAwb(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I15,
 			   Soc_Aud_InterConnectionOutput_O05);
@@ -431,7 +431,7 @@ bool SetMrgI2sInToAwb(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetAdcToI2s3(unsigned int ConnectionState)
+static bool SetAdcToI2s3(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I03,
 			   Soc_Aud_InterConnectionOutput_O00);
@@ -440,7 +440,7 @@ bool SetAdcToI2s3(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetAdcToI2s1Dac(unsigned int ConnectionState)
+static bool SetAdcToI2s1Dac(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I03,
 			   Soc_Aud_InterConnectionOutput_O03);
@@ -449,7 +449,7 @@ bool SetAdcToI2s1Dac(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetAdcToI2s1Dac2(unsigned int ConnectionState)
+static bool SetAdcToI2s1Dac2(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I03,
 			   Soc_Aud_InterConnectionOutput_O28);
@@ -458,7 +458,7 @@ bool SetAdcToI2s1Dac2(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetAdcLchToI2s3(unsigned int ConnectionState)
+static bool SetAdcLchToI2s3(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I03,
 			   Soc_Aud_InterConnectionOutput_O00);
@@ -467,7 +467,7 @@ bool SetAdcLchToI2s3(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetAdcLchToI2s1Dac(unsigned int ConnectionState)
+static bool SetAdcLchToI2s1Dac(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I03,
 			   Soc_Aud_InterConnectionOutput_O03);
@@ -476,7 +476,7 @@ bool SetAdcLchToI2s1Dac(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetAdcLchToI2s1Dac2(unsigned int ConnectionState)
+static bool SetAdcLchToI2s1Dac2(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I03,
 			   Soc_Aud_InterConnectionOutput_O28);
@@ -485,7 +485,7 @@ bool SetAdcLchToI2s1Dac2(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetAdcToModem2Out(unsigned int ConnectionState)
+static bool SetAdcToModem2Out(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I03,
 			   Soc_Aud_InterConnectionOutput_O17);
@@ -494,7 +494,7 @@ bool SetAdcToModem2Out(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetModem2InCh1ToI2s1Dac(unsigned int ConnectionState)
+static bool SetModem2InCh1ToI2s1Dac(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I14,
 			   Soc_Aud_InterConnectionOutput_O03);
@@ -503,7 +503,7 @@ bool SetModem2InCh1ToI2s1Dac(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetDaiBtInToModem2Out(unsigned int ConnectionState)
+static bool SetDaiBtInToModem2Out(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I02,
 			   Soc_Aud_InterConnectionOutput_O17);
@@ -512,14 +512,14 @@ bool SetDaiBtInToModem2Out(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetModem2InCh1ToDaiBtOut(unsigned int ConnectionState)
+static bool SetModem2InCh1ToDaiBtOut(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I14,
 			   Soc_Aud_InterConnectionOutput_O02);
 	return true;
 }
 
-bool SetAdcToModem1Out(unsigned int ConnectionState)
+static bool SetAdcToModem1Out(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I03,
 			   Soc_Aud_InterConnectionOutput_O07);
@@ -528,7 +528,7 @@ bool SetAdcToModem1Out(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetModem1InCh1ToI2s1Dac(unsigned int ConnectionState)
+static bool SetModem1InCh1ToI2s1Dac(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I09,
 			   Soc_Aud_InterConnectionOutput_O03);
@@ -537,7 +537,7 @@ bool SetModem1InCh1ToI2s1Dac(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetDaiBtInToModem1Out(unsigned int ConnectionState)
+static bool SetDaiBtInToModem1Out(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I02,
 			   Soc_Aud_InterConnectionOutput_O07);
@@ -546,14 +546,14 @@ bool SetDaiBtInToModem1Out(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetModem1InCh1ToDaiBtOut(unsigned int ConnectionState)
+static bool SetModem1InCh1ToDaiBtOut(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I09,
 			   Soc_Aud_InterConnectionOutput_O02);
 	return true;
 }
 
-bool SetModem2InCh1ToAwb(unsigned int ConnectionState)
+static bool SetModem2InCh1ToAwb(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I14,
 			   Soc_Aud_InterConnectionOutput_O05);
@@ -562,7 +562,7 @@ bool SetModem2InCh1ToAwb(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetModem1InCh1ToAwb(unsigned int ConnectionState)
+static bool SetModem1InCh1ToAwb(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I09,
 			   Soc_Aud_InterConnectionOutput_O05);
@@ -571,28 +571,28 @@ bool SetModem1InCh1ToAwb(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetModem2InCh1ToAwbCh1(unsigned int ConnectionState)
+static bool SetModem2InCh1ToAwbCh1(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I14,
 			   Soc_Aud_InterConnectionOutput_O05);
 	return true;
 }
 
-bool SetModem1InCh1ToAwbCh1(unsigned int ConnectionState)
+static bool SetModem1InCh1ToAwbCh1(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I09,
 			   Soc_Aud_InterConnectionOutput_O05);
 	return true;
 }
 
-bool SetDaiBtInToMemDai(unsigned int ConnectionState)
+static bool SetDaiBtInToMemDai(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I02,
 			   Soc_Aud_InterConnectionOutput_O11);
 	return true;
 }
 
-bool SetDl1ToMrgI2sOut(unsigned int ConnectionState)
+static bool SetDl1ToMrgI2sOut(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I05,
 			   Soc_Aud_InterConnectionOutput_O00);
@@ -601,7 +601,7 @@ bool SetDl1ToMrgI2sOut(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetI2s0ToVul(unsigned int ConnectionState)
+static bool SetI2s0ToVul(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I00,
 			   Soc_Aud_InterConnectionOutput_O09);
@@ -610,7 +610,7 @@ bool SetI2s0ToVul(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetDl2ToI2s3(unsigned int ConnectionState)
+static bool SetDl2ToI2s3(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I07,
 			   Soc_Aud_InterConnectionOutput_O00);
@@ -619,7 +619,7 @@ bool SetDl2ToI2s3(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetDl3ToI2s1Dac(unsigned int ConnectionState)
+static __maybe_unused bool SetDl3ToI2s1Dac(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I23,
 			   Soc_Aud_InterConnectionOutput_O03);
@@ -628,7 +628,7 @@ bool SetDl3ToI2s1Dac(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetDl3Ch1ToI2s1Dac(unsigned int ConnectionState)
+static __maybe_unused bool SetDl3Ch1ToI2s1Dac(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I23,
 			   Soc_Aud_InterConnectionOutput_O03);
@@ -637,7 +637,7 @@ bool SetDl3Ch1ToI2s1Dac(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetDl3ToI2s3(unsigned int ConnectionState)
+static __maybe_unused bool SetDl3ToI2s3(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I23,
 			   Soc_Aud_InterConnectionOutput_O00);
@@ -646,7 +646,7 @@ bool SetDl3ToI2s3(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetDl3ToI2s1Dac2(unsigned int ConnectionState)
+static __maybe_unused bool SetDl3ToI2s1Dac2(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I23,
 			   Soc_Aud_InterConnectionOutput_O28);
@@ -655,7 +655,7 @@ bool SetDl3ToI2s1Dac2(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetDl3ToAwb(unsigned int ConnectionState)
+static __maybe_unused bool SetDl3ToAwb(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState, Soc_Aud_InterConnectionInput_I23,
 			   Soc_Aud_InterConnectionOutput_O05);
@@ -664,7 +664,7 @@ bool SetDl3ToAwb(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetI2s2ToVulData2(unsigned int ConnectionState)
+static bool SetI2s2ToVulData2(unsigned int ConnectionState)
 {
 
 	SetConnectionState(ConnectionState,
@@ -677,7 +677,7 @@ bool SetI2s2ToVulData2(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetI2s2ToModem2OutCh4(unsigned int ConnectionState)
+static bool SetI2s2ToModem2OutCh4(unsigned int ConnectionState)
 {
 	SetConnectionState(ConnectionState,
 		     Soc_Aud_InterConnectionInput_I26,
@@ -685,7 +685,7 @@ bool SetI2s2ToModem2OutCh4(unsigned int ConnectionState)
 	return true;
 }
 
-bool SetI2s0ToawbData2(unsigned int ConnectionState)
+static bool SetI2s0ToawbData2(unsigned int ConnectionState)
 {
 
 	SetConnectionState(ConnectionState,
@@ -699,7 +699,7 @@ bool SetI2s0ToawbData2(unsigned int ConnectionState)
 }
 
 
-bool SetI2s2ToawbData2(unsigned int ConnectionState)
+static bool SetI2s2ToawbData2(unsigned int ConnectionState)
 {
 
 	SetConnectionState(ConnectionState,
@@ -858,7 +858,7 @@ static bool CheckBitsandReg(short regaddr, char bits)
 	return true;
 }
 
-unsigned int GetConnectionShiftReg(unsigned int Output)
+static unsigned int GetConnectionShiftReg(unsigned int Output)
 {
 	if (Soc_Aud_InterConnectionOutput_O32 > Output)
 		return AFE_CONN_RS;
@@ -866,7 +866,7 @@ unsigned int GetConnectionShiftReg(unsigned int Output)
 		return AFE_CONN_RS_1;
 }
 
-unsigned int GetConnectionShiftOffset(unsigned int Output)
+static unsigned int GetConnectionShiftOffset(unsigned int Output)
 {
 	if (Soc_Aud_InterConnectionOutput_O32 > Output)
 		return Output;
@@ -950,7 +950,7 @@ bool SetConnectionState(unsigned int ConnectionState, unsigned int Input,
 }
 EXPORT_SYMBOL(SetConnectionState);
 
-connection_function GetConnectionFunction(unsigned int Aud_block_In,
+static connection_function GetConnectionFunction(unsigned int Aud_block_In,
 					  unsigned int Aud_block_Out)
 {
 	connection_function connectionFunction = 0;

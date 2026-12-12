@@ -74,7 +74,7 @@ struct mtk_voice_property {
  */
 
 static int mtk_voice_probe(struct platform_device *pdev);
-static int mtk_voice_close(struct snd_pcm_substream *substream);
+static int mtk_voice_close(struct snd_soc_component *component,struct snd_pcm_substream *substream);
 static int mtk_voice_component_probe(struct snd_soc_component *component);
 
 static bool Voice_Status;
@@ -243,7 +243,7 @@ static const struct snd_kcontrol_new mtk_voice_speech_controls[] = {
 		       speech_property_get, speech_property_set),
 };
 
-static int mtk_voice_pcm_open(struct snd_pcm_substream *substream)
+static int mtk_voice_pcm_open(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
 	int ret = 0;
@@ -270,13 +270,13 @@ static int mtk_voice_pcm_open(struct snd_pcm_substream *substream)
 	runtime->hw.info |= SNDRV_PCM_INFO_NONINTERLEAVED;
 
 	if (ret < 0) {
-		mtk_voice_close(substream);
+		mtk_voice_close(component, substream);
 		return ret;
 	}
 	return 0;
 }
 
-static int mtk_voice_close(struct snd_pcm_substream *substream)
+static int mtk_voice_close(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	pr_info("%s(), stream(%d)\n", __func__, substream->stream);
 
@@ -326,7 +326,7 @@ static int mtk_voice_close(struct snd_pcm_substream *substream)
 	return 0;
 }
 
-static int mtk_voice_trigger(struct snd_pcm_substream *substream, int cmd)
+static int mtk_voice_trigger(struct snd_soc_component *component,struct snd_pcm_substream *substream, int cmd)
 {
 	switch (cmd) {
 	case SNDRV_PCM_TRIGGER_START:
@@ -341,31 +341,23 @@ static int mtk_voice_trigger(struct snd_pcm_substream *substream, int cmd)
 	return 0;
 }
 
-static int mtk_voice_pcm_copy(struct snd_pcm_substream *substream,
+static int mtk_voice_pcm_copy(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 			      int channel,
 			      unsigned long pos,
-			      void __user *buf,
+			      struct iov_iter *buf,
 			      unsigned long bytes)
 {
 	return 0;
 }
 
-static int mtk_voice_pcm_silence(struct snd_pcm_substream *substream,
-				 int channel,
-				 unsigned long pos,
-				 unsigned long bytes)
-{
-	return 0; /* do nothing */
-}
-
 static void *dummy_page[2];
-static struct page *mtk_pcm_page(struct snd_pcm_substream *substream,
+static struct page *mtk_pcm_page(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 				 unsigned long offset)
 {
 	return virt_to_page(dummy_page[substream->stream]); /* the same page */
 }
 
-static int mtk_voice1_prepare(struct snd_pcm_substream *substream)
+static int mtk_voice1_prepare(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	struct snd_pcm_runtime *runtimeStream = substream->runtime;
 
@@ -433,35 +425,29 @@ static int mtk_voice1_prepare(struct snd_pcm_substream *substream)
 	return 0;
 }
 
-static int mtk_pcm_hw_params(struct snd_pcm_substream *substream,
+static int mtk_pcm_hw_params(struct snd_soc_component *component,struct snd_pcm_substream *substream,
 			     struct snd_pcm_hw_params *hw_params)
 {
 	int ret = 0;
 	return ret;
 }
 
-static int mtk_voice_hw_free(struct snd_pcm_substream *substream)
+static int mtk_voice_hw_free(struct snd_soc_component *component,struct snd_pcm_substream *substream)
 {
 	pr_debug("%s()\n", __func__);
 	return snd_pcm_lib_free_pages(substream);
 }
 
-static struct snd_pcm_ops mtk_voice_ops = {
+static struct snd_soc_component_driver mtk_soc_voice_component = {
+	.name = AFE_PCM_NAME,
 	.open = mtk_voice_pcm_open,
 	.close = mtk_voice_close,
-	.ioctl = snd_pcm_lib_ioctl,
 	.hw_params = mtk_pcm_hw_params,
 	.hw_free = mtk_voice_hw_free,
 	.prepare = mtk_voice1_prepare,
 	.trigger = mtk_voice_trigger,
-	.copy_user = mtk_voice_pcm_copy,
-	.fill_silence = mtk_voice_pcm_silence,
+	.copy = mtk_voice_pcm_copy,
 	.page = mtk_pcm_page,
-};
-
-static struct snd_soc_component_driver mtk_soc_voice_component = {
-	.name = AFE_PCM_NAME,
-	.ops = &mtk_voice_ops,
 	.probe = mtk_voice_component_probe,
 };
 
@@ -493,11 +479,10 @@ static int mtk_voice_component_probe(struct snd_soc_component *component)
 	return 0;
 }
 
-static int mtk_voice_remove(struct platform_device *pdev)
+static void mtk_voice_remove(struct platform_device *pdev)
 {
 	pr_info("%s()\n", __func__);
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
 }
 
 /* supend and resume function */
