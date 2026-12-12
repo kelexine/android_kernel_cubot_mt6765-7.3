@@ -47,6 +47,7 @@
 #include "imgsensor_proc.h"
 #include "imgsensor_clk.h"
 #include "imgsensor.h"
+#include "kd_imgsensor_api.h"
 
 #define PDAF_DATA_SIZE 4096
 
@@ -88,26 +89,27 @@ DEFINE_MUTEX(oc_mutex);
  ************************************************************************/
 #define IMGSENSOR_PROF 1
 #if IMGSENSOR_PROF
-void IMGSENSOR_PROFILE_INIT(struct timeval *ptv)
+static void IMGSENSOR_PROFILE_INIT(struct timespec64 *ptv)
 {
-	do_gettimeofday(ptv);
+	ktime_get_real_ts64(ptv);
 }
 
-void IMGSENSOR_PROFILE(struct timeval *ptv, char *tag)
+static void IMGSENSOR_PROFILE(struct timespec64 *ptv, char *tag)
 {
-	struct timeval tv;
+	struct timespec64 tv;
 	unsigned long  time_interval;
 
-	do_gettimeofday(&tv);
+	ktime_get_real_ts64(&tv);
 	time_interval =
-	    (tv.tv_sec - ptv->tv_sec) * 1000000 + (tv.tv_usec - ptv->tv_usec);
+	    (tv.tv_sec - ptv->tv_sec) * 1000000 +
+	    (tv.tv_nsec - ptv->tv_nsec) / NSEC_PER_USEC;
 
 	PK_DBG("[%s]Profile = %lu us\n", tag, time_interval);
 }
 
 #else
-void IMGSENSOR_PROFILE_INIT(struct timeval *ptv) {}
-void IMGSENSOR_PROFILE(struct timeval *ptv, char *tag) {}
+static void IMGSENSOR_PROFILE_INIT(struct timespec64 *ptv) {}
+static void IMGSENSOR_PROFILE(struct timespec64 *ptv, char *tag) {}
 #endif
 
 
@@ -117,7 +119,7 @@ void IMGSENSOR_PROFILE(struct timeval *ptv, char *tag) {}
  ************************************************************************/
 #define IMGSENSOR_FUNCTION_ENTRY()    /*PK_DBG("[%s]:E\n",__FUNCTION__)*/
 #define IMGSENSOR_FUNCTION_EXIT()     /*PK_DBG("[%s]:X\n",__FUNCTION__)*/
-struct IMGSENSOR_SENSOR *
+static struct IMGSENSOR_SENSOR *
 imgsensor_sensor_get_inst(enum IMGSENSOR_SENSOR_IDX idx)
 {
 	if (idx < IMGSENSOR_SENSOR_IDX_MIN_NUM ||
@@ -483,7 +485,7 @@ static inline int imgsensor_check_is_alive(struct IMGSENSOR_SENSOR *psensor)
 /************************************************************************
  * imgsensor_set_driver
  ************************************************************************/
-int imgsensor_set_driver(struct IMGSENSOR_SENSOR *psensor)
+static int imgsensor_set_driver(struct IMGSENSOR_SENSOR *psensor)
 {
 	u32 drv_idx = 0;
 	int ret = -EIO;
@@ -2332,148 +2334,119 @@ static inline int adopt_CAMERA_HW_FeatureControl(void *pBuf)
 #ifdef CONFIG_COMPAT
 static int compat_get_acdk_sensor_getinfo_struct(
 	struct COMPAT_IMGSENSOR_GET_CONFIG_INFO_STRUCT __user *data32,
-	struct IMGSENSOR_GET_CONFIG_INFO_STRUCT __user *data)
+	struct IMGSENSOR_GET_CONFIG_INFO_STRUCT *data)
 {
 	compat_uint_t i;
 	compat_uptr_t p;
 	int err;
 
 	err = get_user(i, &data32->SensorId);
-	err |= put_user(i, &data->SensorId);
-	err = get_user(i, &data32->ScenarioId);
-	err |= put_user(i, &data->ScenarioId);
-	err = get_user(p, &data32->pInfo);
-	err |= put_user(compat_ptr(p), &data->pInfo);
-	err = get_user(p, &data32->pConfig);
-	err |= put_user(compat_ptr(p), &data->pConfig);
+	data->SensorId = i;
+	err |= get_user(i, &data32->ScenarioId);
+	data->ScenarioId = i;
+	err |= get_user(p, &data32->pInfo);
+	data->pInfo = compat_ptr(p);
+	err |= get_user(p, &data32->pConfig);
+	data->pConfig = compat_ptr(p);
 
 	return err;
 }
 
 static int compat_put_acdk_sensor_getinfo_struct(
 	struct COMPAT_IMGSENSOR_GET_CONFIG_INFO_STRUCT __user *data32,
-	struct IMGSENSOR_GET_CONFIG_INFO_STRUCT __user *data)
+	struct IMGSENSOR_GET_CONFIG_INFO_STRUCT *data)
 {
-	compat_uint_t i;
 	int err;
 
-	err = get_user(i, &data32->SensorId);
-	err |= put_user(i, &data->SensorId);
-	err = get_user(i, &data->ScenarioId);
-	err |= put_user(i, &data32->ScenarioId);
-	err = get_user(i, &data->ScenarioId);
-	err |= put_user(i, &data32->ScenarioId);
+	err = put_user(data->SensorId, &data32->SensorId);
+	err |= put_user(data->ScenarioId, &data32->ScenarioId);
 	return err;
 }
 
 static int compat_get_imagesensor_getinfo_struct(
 	struct COMPAT_IMAGESENSOR_GETINFO_STRUCT __user *data32,
-	struct IMAGESENSOR_GETINFO_STRUCT __user *data)
+	struct IMAGESENSOR_GETINFO_STRUCT *data)
 {
 	compat_uptr_t p;
 	compat_uint_t i;
 	int err;
 
 	err = get_user(i, &data32->SensorId);
-	err |= put_user(i, &data->SensorId);
+	data->SensorId = i;
 	err |= get_user(p, &data32->pInfo);
-	err |= put_user(compat_ptr(p), &data->pInfo);
+	data->pInfo = compat_ptr(p);
 	err |= get_user(p, &data32->pSensorResolution);
-	err |= put_user(compat_ptr(p), &data->pSensorResolution);
+	data->pSensorResolution = compat_ptr(p);
 	return err;
 }
 
 static int compat_put_imagesensor_getinfo_struct(
 	struct COMPAT_IMAGESENSOR_GETINFO_STRUCT __user *data32,
-	struct IMAGESENSOR_GETINFO_STRUCT __user *data)
+	struct IMAGESENSOR_GETINFO_STRUCT *data)
 {
-	/* compat_uptr_t p; */
-	compat_uint_t i;
-	int err;
-
-	err = get_user(i, &data->SensorId);
-	err |= put_user(i, &data32->SensorId);
-
-	return err;
+	return put_user(data->SensorId, &data32->SensorId);
 }
 
 static int compat_get_acdk_sensor_featurecontrol_struct(
-	struct COMPAT_ACDK_SENSOR_FEATURECONTROL_STRUCT
-	__user *data32,
-	struct ACDK_SENSOR_FEATURECONTROL_STRUCT __user *
-	data)
+	struct COMPAT_ACDK_SENSOR_FEATURECONTROL_STRUCT __user *data32,
+	struct ACDK_SENSOR_FEATURECONTROL_STRUCT *data)
 {
 	compat_uptr_t p;
 	compat_uint_t i;
 	int err;
 
 	err = get_user(i, &data32->InvokeCamera);
-	err |= put_user(i, &data->InvokeCamera);
+	data->InvokeCamera = i;
 	err |= get_user(i, &data32->FeatureId);
-	err |= put_user(i, &data->FeatureId);
+	data->FeatureId = i;
 	err |= get_user(p, &data32->pFeaturePara);
-	err |= put_user(compat_ptr(p), &data->pFeaturePara);
+	data->pFeaturePara = compat_ptr(p);
 	err |= get_user(p, &data32->pFeatureParaLen);
-	err |= put_user(compat_ptr(p), &data->pFeatureParaLen);
+	data->pFeatureParaLen = compat_ptr(p);
 	return err;
 }
 
 static int compat_put_acdk_sensor_featurecontrol_struct(
-	struct COMPAT_ACDK_SENSOR_FEATURECONTROL_STRUCT
-	__user *data32,
-	struct ACDK_SENSOR_FEATURECONTROL_STRUCT __user *
-	data)
+	struct COMPAT_ACDK_SENSOR_FEATURECONTROL_STRUCT __user *data32,
+	struct ACDK_SENSOR_FEATURECONTROL_STRUCT *data)
 {
-	MUINT8 *p;
-	MUINT32 *q;
-	compat_uint_t i;
 	int err;
 
-	err = get_user(i, &data->InvokeCamera);
-	err |= put_user(i, &data32->InvokeCamera);
-	err |= get_user(i, &data->FeatureId);
-	err |= put_user(i, &data32->FeatureId);
-	/* Assume pointer is not change */
-
-	err |= get_user(p, &data->pFeaturePara);
-	err |= put_user(ptr_to_compat(p), &data32->pFeaturePara);
-	err |= get_user(q, &data->pFeatureParaLen);
-	err |= put_user(ptr_to_compat(q), &data32->pFeatureParaLen);
+	err = put_user(data->InvokeCamera, &data32->InvokeCamera);
+	err |= put_user(data->FeatureId, &data32->FeatureId);
+	err |= put_user(ptr_to_compat(data->pFeaturePara), &data32->pFeaturePara);
+	err |= put_user(ptr_to_compat(data->pFeatureParaLen), &data32->pFeatureParaLen);
 
 	return err;
 }
 
 static int compat_get_acdk_sensor_control_struct(
 	struct COMPAT_ACDK_SENSOR_CONTROL_STRUCT __user *data32,
-	struct ACDK_SENSOR_CONTROL_STRUCT __user *data)
+	struct ACDK_SENSOR_CONTROL_STRUCT *data)
 {
 	compat_uptr_t p;
 	compat_uint_t i;
 	int err;
 
 	err = get_user(i, &data32->InvokeCamera);
-	err |= put_user(i, &data->InvokeCamera);
+	data->InvokeCamera = i;
 	err |= get_user(i, &data32->ScenarioId);
-	err |= put_user(i, &data->ScenarioId);
+	data->ScenarioId = i;
 	err |= get_user(p, &data32->pImageWindow);
-	err |= put_user(compat_ptr(p), &data->pImageWindow);
+	data->pImageWindow = compat_ptr(p);
 	err |= get_user(p, &data32->pSensorConfigData);
-	err |= put_user(compat_ptr(p), &data->pSensorConfigData);
+	data->pSensorConfigData = compat_ptr(p);
 	return err;
 }
 
 static int compat_put_acdk_sensor_control_struct(
 	struct COMPAT_ACDK_SENSOR_CONTROL_STRUCT __user *data32,
-	struct ACDK_SENSOR_CONTROL_STRUCT __user *data)
+	struct ACDK_SENSOR_CONTROL_STRUCT *data)
 {
-	/* compat_uptr_t p; */
-	compat_uint_t i;
 	int err;
 
-	err = get_user(i, &data->InvokeCamera);
-	err |= put_user(i, &data32->InvokeCamera);
-	err |= get_user(i, &data->ScenarioId);
-	err |= put_user(i, &data32->ScenarioId);
+	err = put_user(data->InvokeCamera, &data32->InvokeCamera);
+	err |= put_user(data->ScenarioId, &data32->ScenarioId);
 
 	return err;
 }
@@ -2490,26 +2463,20 @@ imgsensor_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 	case COMPAT_KDIMGSENSORIOC_X_GETINFO:
 	{
 		struct COMPAT_IMGSENSOR_GET_CONFIG_INFO_STRUCT __user *data32;
-		struct IMGSENSOR_GET_CONFIG_INFO_STRUCT __user *data;
+		struct IMGSENSOR_GET_CONFIG_INFO_STRUCT data;
 		int err;
-		/*PK_DBG("CAOMPAT_KDIMGSENSORIOC_X_GETINFO E\n"); */
 
 		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL)
 			return -EFAULT;
 
-		err = compat_get_acdk_sensor_getinfo_struct(data32, data);
+		err = compat_get_acdk_sensor_getinfo_struct(data32, &data);
 		if (err)
 			return err;
 
-		ret = filp->f_op->unlocked_ioctl(
-		    filp,
-		    KDIMGSENSORIOC_X_GET_CONFIG_INFO,
-		    (unsigned long)data);
+		ret = adopt_CAMERA_HW_GetInfo(&data);
 
-		err = compat_put_acdk_sensor_getinfo_struct(data32, data);
-
+		err = compat_put_acdk_sensor_getinfo_struct(data32, &data);
 		if (err != 0)
 			PK_DBG(
 			    "[CAMERA SENSOR] compat_put_acdk_sensor_getinfo_struct failed\n");
@@ -2518,32 +2485,22 @@ imgsensor_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 	case COMPAT_KDIMGSENSORIOC_X_FEATURECONCTROL:
 	{
 		struct COMPAT_ACDK_SENSOR_FEATURECONTROL_STRUCT __user *data32;
-		struct ACDK_SENSOR_FEATURECONTROL_STRUCT __user *data;
+		struct ACDK_SENSOR_FEATURECONTROL_STRUCT data;
 		int err;
 
-		/* PK_DBG("CAOMPAT_KDIMGSENSORIOC_X_FEATURECONCTROL\n"); */
-
 		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL)
 			return -EFAULT;
 
 		err = compat_get_acdk_sensor_featurecontrol_struct(
-		    data32,
-		    data);
-
+		    data32, &data);
 		if (err)
 			return err;
 
-		ret = filp->f_op->unlocked_ioctl(
-		    filp,
-		    KDIMGSENSORIOC_X_FEATURECONCTROL,
-		    (unsigned long)data);
+		ret = adopt_CAMERA_HW_FeatureControl(&data);
 
 		err = compat_put_acdk_sensor_featurecontrol_struct(
-		    data32,
-		    data);
-
+		    data32, &data);
 		if (err != 0)
 			PK_DBG(
 			    "[CAMERA SENSOR] compat_put_acdk_sensor_getinfo_struct failed\n");
@@ -2552,26 +2509,22 @@ imgsensor_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 	case COMPAT_KDIMGSENSORIOC_X_CONTROL:
 	{
 		struct COMPAT_ACDK_SENSOR_CONTROL_STRUCT __user *data32;
-		struct ACDK_SENSOR_CONTROL_STRUCT __user *data;
+		struct ACDK_SENSOR_CONTROL_STRUCT data;
 		int err;
 
 		PK_DBG("[CAMERA SENSOR] CAOMPAT_KDIMGSENSORIOC_X_CONTROL\n");
 
 		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL)
 			return -EFAULT;
 
-		err = compat_get_acdk_sensor_control_struct(data32, data);
+		err = compat_get_acdk_sensor_control_struct(data32, &data);
 		if (err)
 			return err;
-		ret = filp->f_op->unlocked_ioctl(
-		    filp,
-		    KDIMGSENSORIOC_X_CONTROL,
-		    (unsigned long)data);
 
-		err = compat_put_acdk_sensor_control_struct(data32, data);
+		ret = adopt_CAMERA_HW_Control(&data);
 
+		err = compat_put_acdk_sensor_control_struct(data32, &data);
 		if (err != 0)
 			PK_DBG(
 			    "[CAMERA SENSOR] compat_put_acdk_sensor_getinfo_struct failed\n");
@@ -2580,26 +2533,22 @@ imgsensor_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 	case COMPAT_KDIMGSENSORIOC_X_GETINFO2:
 	{
 		struct COMPAT_IMAGESENSOR_GETINFO_STRUCT __user *data32;
-		struct IMAGESENSOR_GETINFO_STRUCT __user *data;
+		struct IMAGESENSOR_GETINFO_STRUCT data;
 		int err;
 
 		PK_DBG("[CAMERA SENSOR] CAOMPAT_KDIMGSENSORIOC_X_GETINFO2\n");
 
 		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL)
 			return -EFAULT;
 
-		err = compat_get_imagesensor_getinfo_struct(data32, data);
+		err = compat_get_imagesensor_getinfo_struct(data32, &data);
 		if (err)
 			return err;
-		ret = filp->f_op->unlocked_ioctl(
-		    filp,
-		    KDIMGSENSORIOC_X_GETINFO2,
-		    (unsigned long)data);
 
-		err = compat_put_imagesensor_getinfo_struct(data32, data);
+		ret = adopt_CAMERA_HW_GetInfo2(&data);
 
+		err = compat_put_imagesensor_getinfo_struct(data32, &data);
 		if (err != 0)
 			PK_DBG(
 			    "[CAMERA SENSOR] compat_put_acdk_sensor_getinfo_struct failed\n");
@@ -2611,7 +2560,8 @@ imgsensor_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 	}
 
 	default:
-		return filp->f_op->unlocked_ioctl(filp, cmd, arg);
+		return filp->f_op->unlocked_ioctl(filp, cmd,
+			(unsigned long)compat_ptr(arg));
 	}
 }
 #endif
@@ -2836,7 +2786,7 @@ static inline int imgsensor_driver_register(void)
 		return -EAGAIN;
 	}
 
-	gpimgsensor_class = class_create(THIS_MODULE, "sensordrv");
+	gpimgsensor_class = class_create("sensordrv");
 	if (IS_ERR(gpimgsensor_class)) {
 		int ret = PTR_ERR(gpimgsensor_class);
 
@@ -2906,12 +2856,10 @@ static int imgsensor_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int imgsensor_remove(struct platform_device *pdev)
+static void imgsensor_remove(struct platform_device *pdev)
 {
 	imgsensor_i2c_delete();
 	imgsensor_driver_unregister();
-
-	return 0;
 }
 
 static int imgsensor_suspend(struct platform_device *pdev, pm_message_t mesg)

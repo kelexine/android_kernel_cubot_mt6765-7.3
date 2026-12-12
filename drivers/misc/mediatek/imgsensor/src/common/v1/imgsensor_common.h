@@ -7,9 +7,13 @@
 #ifndef __IMGSENSOR_COMMON_H__
 #define __IMGSENSOR_COMMON_H__
 
+#ifndef PREFIX
 #define PREFIX "[imgsensor]"
+#endif
 
+#ifndef pr_fmt
 #define pr_fmt(fmt) PREFIX "[%s] " fmt, __func__
+#endif
 
 #include "kd_camera_feature.h"
 #include "kd_imgsensor_define.h"
@@ -17,7 +21,6 @@
 /************************************************************************
  * Debug configuration
  ************************************************************************/
-#define PREFIX "[imgsensor]"
 #define DEBUG_CAMERA_HW_K
 #ifdef DEBUG_CAMERA_HW_K
 #define PK_DBG(fmt, arg...)  pr_debug(PREFIX fmt, ##arg)

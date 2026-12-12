@@ -10,6 +10,7 @@
 #include <linux/workqueue.h>
 #include <linux/spinlock.h>
 #include <linux/math64.h>
+#include "archcounter_timesync.h"
 
 #define FILTER_DATAPOINTS	16
 #define FILTER_FREQ		10000000ULL /* 10 ms */
@@ -104,7 +105,7 @@ uint64_t archcounter_timesync_to_monotonic(uint64_t hwclock)
 
 	local_irq_save(flags);
 	base_time = ktime_to_ns(ktime_get());
-	archcounter_time = arch_counter_to_ns(arch_counter_get_cntvct());
+	archcounter_time = arch_counter_to_ns(__arch_counter_get_cntvct());
 	local_irq_restore(flags);
 
 	moving_average_filter(&moving_average_algo_mono,
@@ -127,8 +128,8 @@ uint64_t archcounter_timesync_to_boot(uint64_t hwclock)
 	spin_lock(&moving_average_lock);
 
 	local_irq_save(flags);
-	base_time = ktime_get_boot_ns();
-	archcounter_time = arch_counter_to_ns(arch_counter_get_cntvct());
+	base_time = ktime_get_boottime_ns();
+	archcounter_time = arch_counter_to_ns(__arch_counter_get_cntvct());
 	local_irq_restore(flags);
 
 	moving_average_filter(&moving_average_algo_boot,
@@ -156,7 +157,7 @@ static void timesync_test_work_func(struct work_struct *work)
 
 	local_irq_save(flags);
 	base_time = ktime_to_ns(ktime_get());
-	archcounter_time = arch_counter_to_ns(arch_counter_get_cntvct());
+	archcounter_time = arch_counter_to_ns(__arch_counter_get_cntvct());
 	local_irq_restore(flags);
 
 	moving_average_filter(&moving_average_algo_mono,
@@ -171,8 +172,8 @@ static void timesync_test_work_func(struct work_struct *work)
 
 
 	local_irq_save(flags);
-	base_time = ktime_get_boot_ns();
-	archcounter_time = arch_counter_to_ns(arch_counter_get_cntvct());
+	base_time = ktime_get_boottime_ns();
+	archcounter_time = arch_counter_to_ns(__arch_counter_get_cntvct());
 	local_irq_restore(flags);
 
 	moving_average_filter(&moving_average_algo_mono,

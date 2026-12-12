@@ -19,6 +19,7 @@
 #include <linux/uaccess.h>
 #include <linux/atomic.h>
 #include <linux/sched.h>
+#include <linux/sched/clock.h>
 #include <linux/mm.h>
 #include <linux/seq_file.h>
 #include "smi_public.h"
@@ -2576,7 +2577,7 @@ static signed int DPE_WaitIrq(struct DPE_WAIT_IRQ_STRUCT *WaitIrq)
 	unsigned long flags; /* old: unsigned int flags;*/
 	unsigned int irqStatus;
 	/*int cnt = 0;*/
-	struct timeval time_getrequest;
+	struct timespec64 time_getrequest;
 	unsigned long long sec = 0;
 	unsigned long usec = 0;
 
@@ -2584,7 +2585,7 @@ static signed int DPE_WaitIrq(struct DPE_WAIT_IRQ_STRUCT *WaitIrq)
 	sec = cpu_clock(0);	/* ns */
 	do_div(sec, 1000);	/* usec */
 	usec = do_div(sec, 1000000);	/* sec and usec */
-	time_getrequest.tv_usec = usec;
+	time_getrequest.tv_nsec = usec * NSEC_PER_USEC;
 	time_getrequest.tv_sec = sec;
 
 
@@ -2785,8 +2786,28 @@ EXIT:
 	return Ret;
 }
 
-static long DPE_ioctl
-	(struct file *pFile, unsigned int Cmd, unsigned long Param)
+static inline unsigned long dpe_get_param(void *dst, unsigned long param,
+					  size_t n, bool kparam)
+{
+	if (kparam) {
+		memcpy(dst, (const void *)param, n);
+		return 0;
+	}
+	return copy_from_user(dst, (const void __user *)param, n);
+}
+
+static inline unsigned long dpe_put_param(unsigned long param, const void *src,
+					  size_t n, bool kparam)
+{
+	if (kparam) {
+		memcpy((void *)param, src, n);
+		return 0;
+	}
+	return copy_to_user((void __user *)param, src, n);
+}
+
+static long DPE_ioctl_internal
+	(struct file *pFile, unsigned int Cmd, unsigned long Param, bool kparam)
 {
 	signed int Ret = 0;
 
@@ -2851,8 +2872,8 @@ static long DPE_ioctl
 	}
 	case DPE_READ_REGISTER:
 	{
-		if (copy_from_user(&RegIo, (void *)Param,
-			sizeof(struct DPE_REG_IO_STRUCT)) == 0) {
+		if (dpe_get_param(&RegIo, Param,
+			sizeof(struct DPE_REG_IO_STRUCT), kparam) == 0) {
 			/* 2nd layer behavoir of copy from user */
 			/* is implemented in DPE_ReadReg(...) */
 			Ret = DPE_ReadReg(&RegIo);
@@ -2864,8 +2885,8 @@ static long DPE_ioctl
 	}
 	case DPE_WRITE_REGISTER:
 	{
-		if (copy_from_user(&RegIo, (void *)Param,
-			sizeof(struct DPE_REG_IO_STRUCT)) == 0) {
+		if (dpe_get_param(&RegIo, Param,
+			sizeof(struct DPE_REG_IO_STRUCT), kparam) == 0) {
 			/* 2nd layer behavoir of copy from user is */
 			/* implemented in DPE_WriteReg(...) */
 			Ret = DPE_WriteReg(&RegIo);
@@ -2968,8 +2989,8 @@ static long DPE_ioctl
 	signed int WIdx;
 	signed int FWRIdx;
 
-	if (copy_from_user(&dpe_DveReq, (void *)Param,
-		sizeof(struct DPE_DVERequest)) == 0) {
+	if (dpe_get_param(&dpe_DveReq, Param,
+		sizeof(struct DPE_DVERequest), kparam) == 0) {
 		log_dbg("DVE_ENQNUE_NUM:%d, pid:%d\n",
 			dpe_DveReq.m_ReqNum, pUserInfo->Pid);
 		if (dpe_DveReq.m_ReqNum >
@@ -3062,8 +3083,8 @@ static long DPE_ioctl
 	signed int ReadIdx;
 	signed int FrameRDIdx;
 
-	if (copy_from_user(&dpe_DveReq,
-		(void *)Param, sizeof(struct DPE_DVERequest)) == 0) {
+	if (dpe_get_param(&dpe_DveReq,
+		Param, sizeof(struct DPE_DVERequest), kparam) == 0) {
 		/* Protect the Multi Process */
 		mutex_lock(&gDpeDveDequeMutex);
 
@@ -3129,8 +3150,8 @@ LOG_INF("DEQ_NUM No Buf!,ReadIdx(%d),ReqSta(%d),FrameRDIdx(%d),enqReqNum(%d)\n",
 		("DPE_CMD_DVE_DEQUE_REQ copy_to_user frameconfig failed\n");
 			Ret = -EFAULT;
 		}
-		if (copy_to_user((void *)Param, &dpe_DveReq,
-			sizeof(struct DPE_DVERequest)) != 0) {
+		if (dpe_put_param(Param, &dpe_DveReq,
+			sizeof(struct DPE_DVERequest), kparam) != 0) {
 			LOG_INF("DPE_CMD_DVE_DEQUE_REQ copy_to_user failed\n");
 			Ret = -EFAULT;
 		}
@@ -3145,8 +3166,8 @@ LOG_INF("DEQ_NUM No Buf!,ReadIdx(%d),ReqSta(%d),FrameRDIdx(%d),enqReqNum(%d)\n",
 	signed int WIdx;
 	signed int FWRIdx;
 
-	if (copy_from_user(&dpe_WmfeReq, (void *)Param,
-	sizeof(struct DPE_WMFERequest)) == 0) {
+	if (dpe_get_param(&dpe_WmfeReq, Param,
+	sizeof(struct DPE_WMFERequest), kparam) == 0) {
 		log_dbg("WMFE_ENQNUE_NUM:%d, pid:%d\n", dpe_WmfeReq.m_ReqNum,
 		pUserInfo->Pid);
 	if (dpe_WmfeReq.m_ReqNum > _SUPPORT_MAX_DPE_FRAME_REQUEST_) {
@@ -3240,9 +3261,9 @@ LOG_INF("DEQ_NUM No Buf!,ReadIdx(%d),ReqSta(%d),FrameRDIdx(%d),enqReqNum(%d)\n",
 	signed int FrameRDIdx;
 	signed int ReadIdx;
 
-	if (copy_from_user
-		(&dpe_WmfeReq, (void *)Param,
-		sizeof(struct DPE_WMFERequest)) == 0) {
+	if (dpe_get_param
+		(&dpe_WmfeReq, Param,
+		sizeof(struct DPE_WMFERequest), kparam) == 0) {
 		/* Protect the Multi Process */
 		mutex_lock(&gDpeWmfeDequeMutex);
 
@@ -3307,9 +3328,9 @@ LOG_INF("Deq No WMFE Buf,ReadIdx(%d),ReqSta(%d),FRDIdx(%d),enqReqNum(%d)\n",
 		("DPE_WMFE_DEQUE_REQ copy_to_user frameconfig failed\n");
 			Ret = -EFAULT;
 		}
-		if (copy_to_user
-		    ((void *)Param, &dpe_WmfeReq,
-		    sizeof(struct DPE_WMFERequest)) != 0) {
+		if (dpe_put_param
+		    (Param, &dpe_WmfeReq,
+		    sizeof(struct DPE_WMFERequest), kparam) != 0) {
 			LOG_INF("DPE_WMFE_DEQUE_REQ copy_to_user failed\n");
 			Ret = -EFAULT;
 		}
@@ -3342,162 +3363,128 @@ EXIT:
 	return Ret;
 }
 
+static long DPE_ioctl
+	(struct file *pFile, unsigned int Cmd, unsigned long Param)
+{
+	return DPE_ioctl_internal(pFile, Cmd, Param, false);
+}
+
 #ifdef CONFIG_COMPAT
 
 static int compat_get_DPE_read_register_data(
 	struct compat_DPE_REG_IO_STRUCT __user *data32,
-	struct DPE_REG_IO_STRUCT __user *data)
+	struct DPE_REG_IO_STRUCT *data)
 {
 	compat_uint_t count;
 	compat_uptr_t uptr;
 	int err;
 
 	err = get_user(uptr, &data32->pData);
-	err |= put_user(compat_ptr(uptr), &data->pData);
+	data->pData = compat_ptr(uptr);
 	err |= get_user(count, &data32->Count);
-	err |= put_user(count, &data->Count);
+	data->Count = count;
 	return err;
 }
 
 static int compat_put_DPE_read_register_data(
 	struct compat_DPE_REG_IO_STRUCT __user *data32,
-	struct DPE_REG_IO_STRUCT __user *data)
+	struct DPE_REG_IO_STRUCT *data)
 {
-	compat_uint_t count;
-	/*compat_uptr_t uptr;*/
-	int err = 0;
-	/* Assume data pointer is unchanged. */
-	/* err = get_user(compat_ptr(uptr), &data->pData); */
-	/* err |= put_user(uptr, &data32->pData); */
-	err |= get_user(count, &data->Count);
-	err |= put_user(count, &data32->Count);
-	return err;
+	return put_user(data->Count, &data32->Count);
 }
 
 static int compat_get_DPE_dve_enque_req_data(
 	struct compat_DPE_DVERequest __user *data32,
-	struct DPE_DVERequest __user *data)
+	struct DPE_DVERequest *data)
 {
 	compat_uint_t count;
 	compat_uptr_t uptr;
 	int err = 0;
 
 	err = get_user(uptr, &data32->m_pDpeConfig);
-	err |= put_user(compat_ptr(uptr), &data->m_pDpeConfig);
+	data->m_pDpeConfig = compat_ptr(uptr);
 	err |= get_user(count, &data32->m_ReqNum);
-	err |= put_user(count, &data->m_ReqNum);
+	data->m_ReqNum = count;
 	return err;
 }
 
 
 static int compat_put_DPE_dve_enque_req_data(
 	struct compat_DPE_DVERequest __user *data32,
-	struct DPE_DVERequest __user *data)
+	struct DPE_DVERequest *data)
 {
-	compat_uint_t count;
-	/*compat_uptr_t uptr;*/
-	int err = 0;
-	/* Assume data pointer is unchanged. */
-	/* err = get_user(compat_ptr(uptr), &data->m_pDpeConfig); */
-	/* err |= put_user(uptr, &data32->m_pDpeConfig); */
-	err |= get_user(count, &data->m_ReqNum);
-	err |= put_user(count, &data32->m_ReqNum);
-	return err;
+	return put_user(data->m_ReqNum, &data32->m_ReqNum);
 }
 
 
 static int compat_get_DPE_dve_deque_req_data(
 	struct compat_DPE_DVERequest __user *data32,
-	struct DPE_DVERequest __user *data)
+	struct DPE_DVERequest *data)
 {
 	compat_uint_t count;
 	compat_uptr_t uptr;
 	int err = 0;
 
 	err = get_user(uptr, &data32->m_pDpeConfig);
-	err |= put_user(compat_ptr(uptr), &data->m_pDpeConfig);
+	data->m_pDpeConfig = compat_ptr(uptr);
 	err |= get_user(count, &data32->m_ReqNum);
-	err |= put_user(count, &data->m_ReqNum);
+	data->m_ReqNum = count;
 	return err;
 }
 
 
 static int compat_put_DPE_dve_deque_req_data(
 	struct compat_DPE_DVERequest __user *data32,
-	struct DPE_DVERequest __user *data)
+	struct DPE_DVERequest *data)
 {
-	compat_uint_t count;
-	/*compat_uptr_t uptr;*/
-	int err = 0;
-	/* Assume data pointer is unchanged. */
-	/* err = get_user(compat_ptr(uptr), &data->m_pDpeConfig); */
-	/* err |= put_user(uptr, &data32->m_pDpeConfig); */
-	err |= get_user(count, &data->m_ReqNum);
-	err |= put_user(count, &data32->m_ReqNum);
-	return err;
+	return put_user(data->m_ReqNum, &data32->m_ReqNum);
 }
 
 static int compat_get_DPE_wmfe_enque_req_data(
 	struct compat_DPE_WMFERequest __user *data32,
-	struct DPE_WMFERequest __user *data)
+	struct DPE_WMFERequest *data)
 {
 	compat_uint_t count;
 	compat_uptr_t uptr;
 	int err = 0;
 
 	err = get_user(uptr, &data32->m_pWmfeConfig);
-	err |= put_user(compat_ptr(uptr), &data->m_pWmfeConfig);
+	data->m_pWmfeConfig = compat_ptr(uptr);
 	err |= get_user(count, &data32->m_ReqNum);
-	err |= put_user(count, &data->m_ReqNum);
+	data->m_ReqNum = count;
 	return err;
 }
 
 
 static int compat_put_DPE_wmfe_enque_req_data(
 	struct compat_DPE_WMFERequest __user *data32,
-	struct DPE_WMFERequest __user *data)
+	struct DPE_WMFERequest *data)
 {
-	compat_uint_t count;
-	/*compat_uptr_t uptr;*/
-	int err = 0;
-	/* Assume data pointer is unchanged. */
-	/* err = get_user(compat_ptr(uptr), &data->m_pDpeConfig); */
-	/* err |= put_user(uptr, &data32->m_pDpeConfig); */
-	err |= get_user(count, &data->m_ReqNum);
-	err |= put_user(count, &data32->m_ReqNum);
-	return err;
+	return put_user(data->m_ReqNum, &data32->m_ReqNum);
 }
 
 
 static int compat_get_DPE_wmfe_deque_req_data(
 	struct compat_DPE_WMFERequest __user *data32,
-	struct DPE_WMFERequest __user *data)
+	struct DPE_WMFERequest *data)
 {
 	compat_uint_t count;
 	compat_uptr_t uptr;
 	int err = 0;
 
 	err = get_user(uptr, &data32->m_pWmfeConfig);
-	err |= put_user(compat_ptr(uptr), &data->m_pWmfeConfig);
+	data->m_pWmfeConfig = compat_ptr(uptr);
 	err |= get_user(count, &data32->m_ReqNum);
-	err |= put_user(count, &data->m_ReqNum);
+	data->m_ReqNum = count;
 	return err;
 }
 
 
 static int compat_put_DPE_wmfe_deque_req_data(
 	struct compat_DPE_WMFERequest __user *data32,
-	struct DPE_WMFERequest __user *data)
+	struct DPE_WMFERequest *data)
 {
-	compat_uint_t count;
-	/*compat_uptr_t uptr;*/
-	int err = 0;
-	/* Assume data pointer is unchanged. */
-	/* err = get_user(compat_ptr(uptr), &data->m_pDpeConfig); */
-	/* err |= put_user(uptr, &data32->m_pDpeConfig); */
-	err |= get_user(count, &data->m_ReqNum);
-	err |= put_user(count, &data32->m_ReqNum);
-	return err;
+	return put_user(data->m_ReqNum, &data32->m_ReqNum);
 }
 
 static long DPE_ioctl_compat(
@@ -3505,32 +3492,24 @@ static long DPE_ioctl_compat(
 {
 	long ret;
 
-
-	if (!filp->f_op || !filp->f_op->unlocked_ioctl) {
-		LOG_INF("no f_op !!!\n");
-		return -ENOTTY;
-	}
 	switch (cmd) {
 	case COMPAT_DPE_READ_REGISTER:
 	{
-		struct compat_DPE_REG_IO_STRUCT __user *data32;
-		struct DPE_REG_IO_STRUCT __user *data;
+		struct compat_DPE_REG_IO_STRUCT __user *data32 = compat_ptr(arg);
+		struct DPE_REG_IO_STRUCT data;
 		int err;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL)
 			return -EFAULT;
 
-		err = compat_get_DPE_read_register_data(data32, data);
+		err = compat_get_DPE_read_register_data(data32, &data);
 		if (err) {
 			LOG_INF("compat_get_DPE_read_register_data error!!!\n");
 			return err;
 		}
-		ret =
-		    filp->f_op->unlocked_ioctl(filp, DPE_READ_REGISTER,
-					       (unsigned long)data);
-		err = compat_put_DPE_read_register_data(data32, data);
+		ret = DPE_ioctl_internal(filp, DPE_READ_REGISTER,
+					 (unsigned long)&data, true);
+		err = compat_put_DPE_read_register_data(data32, &data);
 		if (err) {
 			LOG_INF("compat_put_DPE_read_register_data error!!!\n");
 			return err;
@@ -3539,45 +3518,38 @@ static long DPE_ioctl_compat(
 	}
 	case COMPAT_DPE_WRITE_REGISTER:
 	{
-		struct compat_DPE_REG_IO_STRUCT __user *data32;
-		struct DPE_REG_IO_STRUCT __user *data;
+		struct compat_DPE_REG_IO_STRUCT __user *data32 = compat_ptr(arg);
+		struct DPE_REG_IO_STRUCT data;
 		int err;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL)
 			return -EFAULT;
 
-		err = compat_get_DPE_read_register_data(data32, data);
+		err = compat_get_DPE_read_register_data(data32, &data);
 		if (err) {
 			LOG_INF("COMPAT_DPE_WRITE_REGISTER error!!!\n");
 			return err;
 		}
-		ret =
-		    filp->f_op->unlocked_ioctl(filp, DPE_WRITE_REGISTER,
-					       (unsigned long)data);
-		return ret;
+		return DPE_ioctl_internal(filp, DPE_WRITE_REGISTER,
+					  (unsigned long)&data, true);
 	}
 	case COMPAT_DPE_DVE_ENQUE_REQ:
 	{
-		struct compat_DPE_DVERequest __user *data32;
-		struct DPE_DVERequest __user *data;
+		struct compat_DPE_DVERequest __user *data32 = compat_ptr(arg);
+		struct DPE_DVERequest data;
 		int err;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL)
 			return -EFAULT;
 
-		err = compat_get_DPE_dve_enque_req_data(data32, data);
+		err = compat_get_DPE_dve_enque_req_data(data32, &data);
 		if (err) {
 			LOG_INF("COMPAT_DPE_DVE_ENQUE_REQ error!!!\n");
 			return err;
 		}
-		ret =
-		    filp->f_op->unlocked_ioctl(filp, DPE_DVE_ENQUE_REQ,
-					       (unsigned long)data);
-		err = compat_put_DPE_dve_enque_req_data(data32, data);
+		ret = DPE_ioctl_internal(filp, DPE_DVE_ENQUE_REQ,
+					 (unsigned long)&data, true);
+		err = compat_put_DPE_dve_enque_req_data(data32, &data);
 		if (err) {
 			LOG_INF("COMPAT_DPE_DVE_ENQUE_REQ error!!!\n");
 			return err;
@@ -3586,24 +3558,21 @@ static long DPE_ioctl_compat(
 	}
 	case COMPAT_DPE_DVE_DEQUE_REQ:
 	{
-		struct compat_DPE_DVERequest __user *data32;
-		struct DPE_DVERequest __user *data;
+		struct compat_DPE_DVERequest __user *data32 = compat_ptr(arg);
+		struct DPE_DVERequest data;
 		int err;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL)
 			return -EFAULT;
 
-		err = compat_get_DPE_dve_deque_req_data(data32, data);
+		err = compat_get_DPE_dve_deque_req_data(data32, &data);
 		if (err) {
 			LOG_INF("COMPAT_DPE_DVE_DEQUE_REQ error!!!\n");
 			return err;
 		}
-		ret =
-		    filp->f_op->unlocked_ioctl(filp, DPE_DVE_DEQUE_REQ,
-					       (unsigned long)data);
-		err = compat_put_DPE_dve_deque_req_data(data32, data);
+		ret = DPE_ioctl_internal(filp, DPE_DVE_DEQUE_REQ,
+					 (unsigned long)&data, true);
+		err = compat_put_DPE_dve_deque_req_data(data32, &data);
 		if (err) {
 			LOG_INF("COMPAT_DPE_DVE_DEQUE_REQ error!!!\n");
 			return err;
@@ -3612,24 +3581,21 @@ static long DPE_ioctl_compat(
 	}
 	case COMPAT_DPE_WMFE_ENQUE_REQ:
 	{
-		struct compat_DPE_WMFERequest __user *data32;
-		struct DPE_WMFERequest __user *data;
+		struct compat_DPE_WMFERequest __user *data32 = compat_ptr(arg);
+		struct DPE_WMFERequest data;
 		int err;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL)
 			return -EFAULT;
 
-		err = compat_get_DPE_wmfe_enque_req_data(data32, data);
+		err = compat_get_DPE_wmfe_enque_req_data(data32, &data);
 		if (err) {
 			LOG_INF("COMPAT_DPE_WMFE_ENQUE_REQ error!!!\n");
 			return err;
 		}
-		ret =
-		    filp->f_op->unlocked_ioctl(filp, DPE_WMFE_ENQUE_REQ,
-					       (unsigned long)data);
-		err = compat_put_DPE_wmfe_enque_req_data(data32, data);
+		ret = DPE_ioctl_internal(filp, DPE_WMFE_ENQUE_REQ,
+					 (unsigned long)&data, true);
+		err = compat_put_DPE_wmfe_enque_req_data(data32, &data);
 		if (err) {
 			LOG_INF("COMPAT_DPE_WMFE_ENQUE_REQ error!!!\n");
 			return err;
@@ -3638,24 +3604,21 @@ static long DPE_ioctl_compat(
 	}
 	case COMPAT_DPE_WMFE_DEQUE_REQ:
 	{
-		struct compat_DPE_WMFERequest __user *data32;
-		struct DPE_WMFERequest __user *data;
+		struct compat_DPE_WMFERequest __user *data32 = compat_ptr(arg);
+		struct DPE_WMFERequest data;
 		int err;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL)
 			return -EFAULT;
 
-		err = compat_get_DPE_wmfe_deque_req_data(data32, data);
+		err = compat_get_DPE_wmfe_deque_req_data(data32, &data);
 		if (err) {
 			LOG_INF("COMPAT_DPE_WMFE_DEQUE_REQ error!!!\n");
 			return err;
 		}
-		ret =
-		    filp->f_op->unlocked_ioctl(filp, DPE_WMFE_DEQUE_REQ,
-					       (unsigned long)data);
-		err = compat_put_DPE_wmfe_deque_req_data(data32, data);
+		ret = DPE_ioctl_internal(filp, DPE_WMFE_DEQUE_REQ,
+					 (unsigned long)&data, true);
+		err = compat_put_DPE_wmfe_deque_req_data(data32, &data);
 		if (err) {
 			LOG_INF("COMPAT_DPE_WMFE_DEQUE_REQ error!!!\n");
 			return err;
@@ -3667,10 +3630,9 @@ static long DPE_ioctl_compat(
 	case DPE_RESET:
 	case DPE_DUMP_REG:
 	case DPE_DUMP_ISR_LOG:
-		return filp->f_op->unlocked_ioctl(filp, cmd, arg);
+		return DPE_ioctl(filp, cmd, (unsigned long)compat_ptr(arg));
 	default:
 		return -ENOIOCTLCMD;
-		/* return DPE_ioctl(filep, cmd, arg); */
 	}
 }
 
@@ -4044,7 +4006,7 @@ static signed int DPE_probe(struct platform_device *pDev)
 #endif
 #endif
 		/* Create class register */
-		pDPEClass = class_create(THIS_MODULE, "DPEdrv");
+		pDPEClass = class_create("DPEdrv");
 		if (IS_ERR(pDPEClass)) {
 			Ret = PTR_ERR(pDPEClass);
 			LOG_INF("Unable to create class, err = %d", Ret);
@@ -4106,7 +4068,7 @@ EXIT:
 	return Ret;
 }
 
-static signed int DPE_remove(struct platform_device *pDev)
+static void DPE_remove(struct platform_device *pDev)
 {
 	/*struct resource *pRes;*/
 	signed int IrqNum;
@@ -4129,8 +4091,6 @@ static signed int DPE_remove(struct platform_device *pDev)
 	/*  */
 	class_destroy(pDPEClass);
 	pDPEClass = NULL;
-	/*  */
-	return 0;
 }
 
 static signed int bPass1_On_In_Resume_TG1;
@@ -4167,7 +4127,7 @@ static signed int DPE_resume(struct platform_device *pDev)
 /*---------------------------------------------------------*/
 #ifdef CONFIG_PM
 /*---------------------------------------------------------*/
-int DPE_pm_suspend(struct device *device)
+static int DPE_pm_suspend(struct device *device)
 {
 	struct platform_device *pdev = to_platform_device(device);
 
@@ -4180,7 +4140,7 @@ int DPE_pm_suspend(struct device *device)
 	return DPE_suspend(pdev, PMSG_SUSPEND);
 }
 
-int DPE_pm_resume(struct device *device)
+static int DPE_pm_resume(struct device *device)
 {
 	struct platform_device *pdev = to_platform_device(device);
 
@@ -4196,7 +4156,7 @@ int DPE_pm_resume(struct device *device)
 /* extern void mt_irq_set_sens(unsigned int irq, unsigned int sens); */
 /* extern void mt_irq_set_polarity(unsigned int irq, unsigned int polarity); */
 #endif
-int DPE_pm_restore_noirq(struct device *device)
+static int DPE_pm_restore_noirq(struct device *device)
 {
 	pr_debug("calling %s()\n", __func__);
 #ifndef CONFIG_OF
@@ -4374,10 +4334,9 @@ static int proc_dpe_dump_open(
 	return single_open(file, dpe_dump_read, NULL);
 }
 
-static const struct file_operations dpe_dump_proc_fops = {
-	.owner = THIS_MODULE,
-	.open = proc_dpe_dump_open,
-	.read = seq_read,
+static const struct proc_ops dpe_dump_proc_fops = {
+	.proc_open = proc_dpe_dump_open,
+	.proc_read = seq_read,
 };
 
 
@@ -4515,14 +4474,13 @@ static int proc_dpe_reg_open(
 	return single_open(file, dpe_reg_read, NULL);
 }
 
-static const struct file_operations dpe_reg_proc_fops = {
-	.owner = THIS_MODULE,
-	.open = proc_dpe_reg_open,
-	.read = seq_read,
-	.write = dpe_reg_write,
+static const struct proc_ops dpe_reg_proc_fops = {
+	.proc_open = proc_dpe_reg_open,
+	.proc_read = seq_read,
+	.proc_write = dpe_reg_write,
 };
 
-int32_t DPE_ClockOnCallback(uint64_t engineFlag)
+static int32_t DPE_ClockOnCallback(uint64_t engineFlag)
 {
 	/* log_dbg("DPE_ClockOnCallback"); */
 	/* log_dbg("+CmdqEn:%d", g_u4EnableClockCount); */
@@ -4531,7 +4489,7 @@ int32_t DPE_ClockOnCallback(uint64_t engineFlag)
 	return 0;
 }
 
-int32_t DPE_DumpCallback(uint64_t engineFlag, int level)
+static int32_t DPE_DumpCallback(uint64_t engineFlag, int level)
 {
 	log_dbg("DPE_DumpCallback");
 
@@ -4540,7 +4498,7 @@ int32_t DPE_DumpCallback(uint64_t engineFlag, int level)
 	return 0;
 }
 
-int32_t DPE_ResetCallback(uint64_t engineFlag)
+static int32_t DPE_ResetCallback(uint64_t engineFlag)
 {
 	log_dbg("DPE_ResetCallback");
 	DPE_Reset();
@@ -4548,7 +4506,7 @@ int32_t DPE_ResetCallback(uint64_t engineFlag)
 	return 0;
 }
 
-int32_t DPE_ClockOffCallback(uint64_t engineFlag)
+static int32_t DPE_ClockOffCallback(uint64_t engineFlag)
 {
 	/* log_dbg("DPE_ClockOffCallback"); */
 	/* DPE_EnableClock(MFALSE); */

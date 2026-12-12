@@ -132,6 +132,7 @@ void jpeg_drv_enc_set_restart_interval(unsigned int restart_interval);
 unsigned int jpeg_drv_enc_set_offset_addr(unsigned int offset);
 /* 0:JPG mode, 1:JFIF/EXIF mode */
 void jpeg_drv_enc_set_EncodeMode(unsigned int exif_en);
+void jpeg_drv_enc_set_gmc_disable_bit(void);
 void jpeg_drv_enc_set_burst_type(unsigned int burst_type);
 unsigned int jpeg_drv_enc_set_dst_buff(
 	struct ion_client *pIonClient,

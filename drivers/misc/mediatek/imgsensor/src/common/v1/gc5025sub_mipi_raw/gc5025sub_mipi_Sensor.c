@@ -22,6 +22,7 @@
 #include "kd_imgsensor_errcode.h"
 
 #include "gc5025sub_mipi_Sensor.h"
+#include "imgsensor_sensor_list.h"
 
 /**************** Modify Following Strings for Debug ******************/
 #define PFX "gc5025sub_camera_sensor"

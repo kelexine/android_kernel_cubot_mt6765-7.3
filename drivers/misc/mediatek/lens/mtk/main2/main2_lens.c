@@ -332,10 +332,10 @@ static long AF_ControlParam(unsigned long a_u4Param)
 static inline int64_t getCurNS(void)
 {
 	int64_t ns;
-	struct timespec time;
+	struct timespec64 time;
 
 	time.tv_sec = time.tv_nsec = 0;
-	get_monotonic_boottime(&time);
+	ktime_get_boottime_ts64(&time);
 	ns = time.tv_sec * 1000000000LL + time.tv_nsec;
 
 	return ns;
@@ -542,8 +542,7 @@ static int AF_Open(struct inode *a_pstInode, struct file *a_pstFile)
 		ois_workqueue = create_singlethread_workqueue("ois_polling");
 
 	/* init timer */
-	hrtimer_init(&ois_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	ois_timer.function = ois_timer_func;
+	hrtimer_setup(&ois_timer, ois_timer_func, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 
 	g_EnableTimer = 0;
 	/* ------------------------- */
@@ -639,7 +638,7 @@ static inline int Register_AF_CharDrv(void)
 		return -EAGAIN;
 	}
 
-	actuator_class = class_create(THIS_MODULE, AF_DRIVER_CLASS_NAME);
+	actuator_class = class_create(AF_DRIVER_CLASS_NAME);
 	if (IS_ERR(actuator_class)) {
 		int ret = PTR_ERR(actuator_class);
 
@@ -675,9 +674,8 @@ static inline void Unregister_AF_CharDrv(void)
 
 /* //////////////////////////////////////////////////////////////////// */
 
-static int AF_i2c_probe(struct i2c_client *client,
-			const struct i2c_device_id *id);
-static int AF_i2c_remove(struct i2c_client *client);
+static int AF_i2c_probe(struct i2c_client *client);
+static void AF_i2c_remove(struct i2c_client *client);
 static const struct i2c_device_id AF_i2c_id[] = {{AF_DRVNAME, 0}, {} };
 
 /* TOOL : kernel-3.10\tools\dct */
@@ -698,15 +696,13 @@ static struct i2c_driver AF_i2c_driver = {
 	.id_table = AF_i2c_id,
 };
 
-static int AF_i2c_remove(struct i2c_client *client)
+static void AF_i2c_remove(struct i2c_client *client)
 {
 	Unregister_AF_CharDrv();
-	return 0;
 }
 
 /* Kirby: add new-style driver {*/
-static int AF_i2c_probe(struct i2c_client *client,
-			const struct i2c_device_id *id)
+static int AF_i2c_probe(struct i2c_client *client)
 {
 	int i4RetValue = 0;
 
@@ -737,10 +733,9 @@ static int AF_probe(struct platform_device *pdev)
 	return i2c_add_driver(&AF_i2c_driver);
 }
 
-static int AF_remove(struct platform_device *pdev)
+static void AF_remove(struct platform_device *pdev)
 {
 	i2c_del_driver(&AF_i2c_driver);
-	return 0;
 }
 
 static int AF_suspend(struct platform_device *pdev, pm_message_t mesg)

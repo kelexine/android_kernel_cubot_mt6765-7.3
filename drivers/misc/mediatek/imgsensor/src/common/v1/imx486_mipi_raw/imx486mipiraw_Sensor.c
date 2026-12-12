@@ -33,6 +33,7 @@
 #include <linux/platform_device.h>
 #include <linux/delay.h>
 #include <linux/cdev.h>
+#include "imgsensor_sensor_list.h"
 #include <linux/uaccess.h>
 #include <linux/fs.h>
 #include <linux/atomic.h>

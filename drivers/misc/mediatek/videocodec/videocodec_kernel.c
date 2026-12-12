@@ -24,6 +24,7 @@
 #include <linux/cache.h>
 /* #include <linux/printk.h> */
 #include <linux/highmem.h>
+#include "videocodec_kernel.h"
 
 #ifdef pr_fmt
 #undef pr_fmt
@@ -34,6 +35,7 @@ unsigned long pmem_user_v2p_video(unsigned long va)
 {
 	unsigned long pageOffset = (va & (PAGE_SIZE - 1));
 	pgd_t *pgd;
+	p4d_t *p4d;
 	pud_t *pud;
 	pmd_t *pmd;
 	pte_t *pte;
@@ -56,7 +58,13 @@ unsigned long pmem_user_v2p_video(unsigned long va)
 		return 0;
 	}
 
-	pud = pud_offset(pgd, va);
+	p4d = p4d_offset(pgd, va);
+	if (p4d_none(*p4d) || p4d_bad(*p4d)) {
+		pr_info("[ERROR] v2p, va=0x%lx, p4d invalid!\n", va);
+		return 0;
+	}
+
+	pud = pud_offset(p4d, va);
 	if (pud_none(*pud) || pud_bad(*pud)) {
 		pr_info("[ERROR] v2p, va=0x%lx, pud invalid!\n", va);
 		return 0;
@@ -69,6 +77,10 @@ unsigned long pmem_user_v2p_video(unsigned long va)
 	}
 
 	pte = pte_offset_map(pmd, va);
+	if (!pte) {
+		pr_info("[ERROR] v2p, va=0x%lx, pte map failed!\n", va);
+		return 0;
+	}
 	if (pte_present(*pte)) {
 		pa = (pte_val(*pte) & PHYS_MASK & (PAGE_MASK)) | pageOffset;
 		pte_unmap(pte);

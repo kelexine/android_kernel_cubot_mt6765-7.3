@@ -50,7 +50,7 @@ enum VAL_RESULT_T eVideoMemFree(struct VAL_MEMORY_T *a_prParam,
 }
 
 /* mimic internal memory buffer, 128K bytes. */
-enum VAL_RESULT_T eVideoIntMemUsed(struct VAL_INTMEM_T *a_prParam,
+static __maybe_unused enum VAL_RESULT_T eVideoIntMemUsed(struct VAL_INTMEM_T *a_prParam,
 				unsigned int a_u4ParamSize)
 {
 
@@ -256,10 +256,10 @@ enum VAL_RESULT_T eVideoMemCmp(struct VAL_MEMORY_T *a_prParamSrc1,
 enum VAL_RESULT_T eVideoGetTimeOfDay(struct VAL_TIME_T *a_prParam,
 				unsigned int a_u4ParamSize)
 {
-	struct timeval t1;
+	struct timespec64 t1;
 
-	do_gettimeofday(&t1);
+	ktime_get_real_ts64(&t1);
 	a_prParam->u4Sec = t1.tv_sec;
-	a_prParam->u4uSec = t1.tv_usec;
+	a_prParam->u4uSec = t1.tv_nsec / NSEC_PER_USEC;
 	return VAL_RESULT_NO_ERROR;
 }

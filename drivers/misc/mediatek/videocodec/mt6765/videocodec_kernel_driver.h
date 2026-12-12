@@ -91,5 +91,7 @@
 /* #define MFV_GET_CACHECTRLADDR_CMD  _IOR(MFV_IOC_MAGIC, 0x06, int) */
 
 extern void mmsys_cg_check(void);
+void *mt_venc_base_get(void);
+void *mt_vdec_base_get(void);
 
 #endif /* __VCODEC_DRIVER_H__ */

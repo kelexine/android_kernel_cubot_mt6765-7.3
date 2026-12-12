@@ -280,7 +280,7 @@ void imgsensor_clk_enable_all(struct IMGSENSOR_CLK *pclk)
 		if (!IS_ERR(pclk->imgsensor_ccf[i]) && i == IMGSENSOR_CCF_CG_SENINF)
 			pr_debug("%s counter:%d clk_is_enabled:%d\n",
 				gimgsensor_mclk_name[i],
-				pclk->enable_cnt[i],
+				atomic_read(&pclk->enable_cnt[i]),
 				__clk_is_enabled(pclk->imgsensor_ccf[i]));
 	}
 }
@@ -301,7 +301,7 @@ void imgsensor_clk_disable_all(struct IMGSENSOR_CLK *pclk)
 		if (!IS_ERR(pclk->imgsensor_ccf[i]) && i == IMGSENSOR_CCF_CG_SENINF)
 			pr_debug("%s counter:%d clk_is_enabled:%d\n",
 				gimgsensor_mclk_name[i],
-				pclk->enable_cnt[i],
+				atomic_read(&pclk->enable_cnt[i]),
 				__clk_is_enabled(pclk->imgsensor_ccf[i]));
 	}
 }

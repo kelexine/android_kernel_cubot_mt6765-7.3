@@ -44,6 +44,7 @@
 #include "kd_imgsensor_errcode.h"
 
 #include "s5k2t7spmipiraw_Sensor.h"
+#include "imgsensor_sensor_list.h"
 
 #define MULTI_WRITE 1
 

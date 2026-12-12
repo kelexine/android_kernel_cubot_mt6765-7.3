@@ -24,6 +24,7 @@
 #include <linux/uaccess.h>
 
 #include "lens_info.h"
+#include "lens_list.h"
 
 #define AF_DRVNAME "BU64253TEAF_DRV"
 #define AF_I2C_SLAVE_ADDR 0x18

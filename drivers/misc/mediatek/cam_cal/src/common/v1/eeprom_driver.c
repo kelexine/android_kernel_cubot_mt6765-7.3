@@ -193,8 +193,7 @@ static struct stCAM_CAL_CMD_INFO_STRUCT *EEPROM_get_cmd_info_ex
 /**************************************************
  * EEPROM_HW_i2c_probe
  **************************************************/
-static int EEPROM_HW_i2c_probe
-	(struct i2c_client *client, const struct i2c_device_id *id)
+static int EEPROM_HW_i2c_probe(struct i2c_client *client)
 {
 	/* get sensor i2c client */
 	spin_lock(&g_spinLock);
@@ -218,16 +217,14 @@ static int EEPROM_HW_i2c_probe
 /**********************************************
  * CAMERA_HW_i2c_remove
  **********************************************/
-static int EEPROM_HW_i2c_remove(struct i2c_client *client)
+static void EEPROM_HW_i2c_remove(struct i2c_client *client)
 {
-	return 0;
 }
 
 /***********************************************
  * EEPROM_HW_i2c_probe2
  ***********************************************/
-static int EEPROM_HW_i2c_probe2
-	(struct i2c_client *client, const struct i2c_device_id *id)
+static int EEPROM_HW_i2c_probe2(struct i2c_client *client)
 {
 	/* get sensor i2c client */
 	spin_lock(&g_spinLock);
@@ -249,16 +246,14 @@ static int EEPROM_HW_i2c_probe2
 /********************************************************
  * CAMERA_HW_i2c_remove2
  ********************************************************/
-static int EEPROM_HW_i2c_remove2(struct i2c_client *client)
+static void EEPROM_HW_i2c_remove2(struct i2c_client *client)
 {
-	return 0;
 }
 
 /********************************************************
  * EEPROM_HW_i2c_probe3
  ********************************************************/
-static int EEPROM_HW_i2c_probe3
-	(struct i2c_client *client, const struct i2c_device_id *id)
+static int EEPROM_HW_i2c_probe3(struct i2c_client *client)
 {
 	/* get sensor i2c client */
 	spin_lock(&g_spinLock);
@@ -280,17 +275,15 @@ static int EEPROM_HW_i2c_probe3
 /*************************************************************
  * CAMERA_HW_i2c_remove3
  *************************************************************/
-static int EEPROM_HW_i2c_remove3(struct i2c_client *client)
+static void EEPROM_HW_i2c_remove3(struct i2c_client *client)
 {
-	return 0;
 }
 
 #ifdef OPLUS_FEATURE_CAMERA_COMMON
 /********************************************************
  * EEPROM_HW_i2c_probe4
  ********************************************************/
-static int EEPROM_HW_i2c_probe4
-	(struct i2c_client *client, const struct i2c_device_id *id)
+static int EEPROM_HW_i2c_probe4(struct i2c_client *client)
 {
 	/* get sensor i2c client */
 	spin_lock(&g_spinLock);
@@ -312,9 +305,8 @@ static int EEPROM_HW_i2c_probe4
 /*************************************************************
  * CAMERA_HW_i2c_remove4
  *************************************************************/
-static int EEPROM_HW_i2c_remove4(struct i2c_client *client)
+static void EEPROM_HW_i2c_remove4(struct i2c_client *client)
 {
-	return 0;
 }
 #endif
 /*************************************************************
@@ -440,7 +432,7 @@ static int EEPROM_HW_probe(struct platform_device *pdev)
 /*******************************************************
  * EEPROM_HW_remove()
  *******************************************************/
-static int EEPROM_HW_remove(struct platform_device *pdev)
+static void EEPROM_HW_remove(struct platform_device *pdev)
 {
 	i2c_del_driver(&EEPROM_HW_i2c_driver);
 	i2c_del_driver(&EEPROM_HW_i2c_driver2);
@@ -448,8 +440,6 @@ static int EEPROM_HW_remove(struct platform_device *pdev)
 	#ifdef OPLUS_FEATURE_CAMERA_COMMON
 	i2c_del_driver(&EEPROM_HW_i2c_driver4);
 	#endif
-
-	return 0;
 }
 
 /******************************************************
@@ -475,51 +465,44 @@ static struct platform_driver g_stEEPROM_HW_Driver = {
 
 /************************************************/
 
+static long EEPROM_drv_ioctl_k(unsigned int a_u4Command,
+			       struct stCAM_CAL_INFO_STRUCT *ptempbuf);
+
 #ifdef CONFIG_COMPAT
 static int compat_put_cal_info_struct
 	(struct COMPAT_stCAM_CAL_INFO_STRUCT __user *data32,
-		struct stCAM_CAL_INFO_STRUCT __user *data)
+		struct stCAM_CAL_INFO_STRUCT *data)
 {
-	compat_uptr_t p;
-	compat_uint_t i;
 	int err;
 
-	err = get_user(i, &data->u4Offset);
-	err |= put_user(i, &data32->u4Offset);
-	err |= get_user(i, &data->u4Length);
-	err |= put_user(i, &data32->u4Length);
-	err |= get_user(i, &data->sensorID);
-	err |= put_user(i, &data32->sensorID);
-	err |= get_user(i, &data->deviceID);
-	err |= put_user(i, &data32->deviceID);
-
-	/* Assume pointer is not change */
-
-	err |= get_user(p, (compat_uptr_t *) &data->pu1Params);
-	err |= put_user(p, &data32->pu1Params);
+	err = put_user(data->u4Offset, &data32->u4Offset);
+	err |= put_user(data->u4Length, &data32->u4Length);
+	err |= put_user(data->sensorID, &data32->sensorID);
+	err |= put_user(data->deviceID, &data32->deviceID);
+	err |= put_user(ptr_to_compat(data->pu1Params), &data32->pu1Params);
 
 	return err;
 }
 
 static int EEPROM_compat_get_info
 	(struct COMPAT_stCAM_CAL_INFO_STRUCT __user *data32,
-		struct stCAM_CAL_INFO_STRUCT __user *data)
+		struct stCAM_CAL_INFO_STRUCT *data)
 {
 	compat_uptr_t p;
 	compat_uint_t i;
 	int err;
 
 	err = get_user(i, &data32->u4Offset);
-	err |= put_user(i, &data->u4Offset);
+	data->u4Offset = i;
 	err |= get_user(i, &data32->u4Length);
-	err |= put_user(i, &data->u4Length);
+	data->u4Length = i;
 	err |= get_user(i, &data32->sensorID);
-	err |= put_user(i, &data->sensorID);
+	data->sensorID = i;
 	err |= get_user(i, &data32->deviceID);
-	err |= put_user(i, &data->deviceID);
+	data->deviceID = i;
 
 	err |= get_user(p, &data32->pu1Params);
-	err |= put_user(compat_ptr(p), &data->pu1Params);
+	data->pu1Params = compat_ptr(p);
 
 	return err;
 }
@@ -534,27 +517,22 @@ static long EEPROM_drv_compat_ioctl
 	long ret;
 
 	struct COMPAT_stCAM_CAL_INFO_STRUCT __user *data32;
-	struct stCAM_CAL_INFO_STRUCT __user *data;
+	struct stCAM_CAL_INFO_STRUCT data;
 	int err;
-
-	if (!filp->f_op || !filp->f_op->unlocked_ioctl)
-		return -ENOTTY;
 
 	switch (cmd) {
 
 	case COMPAT_CAM_CALIOC_G_READ:{
 			data32 = compat_ptr(arg);
-			data = compat_alloc_user_space(sizeof(*data));
-			if (data == NULL || data32 == NULL)
+			if (data32 == NULL)
 				return -EFAULT;
 
-			err = EEPROM_compat_get_info(data32, data);
+			err = EEPROM_compat_get_info(data32, &data);
 			if (err)
 				return err;
 
-			ret = filp->f_op->unlocked_ioctl(filp,
-				CAM_CALIOC_G_READ, (unsigned long)data);
-			err = compat_put_cal_info_struct(data32, data);
+			ret = EEPROM_drv_ioctl_k(CAM_CALIOC_G_READ, &data);
+			err = compat_put_cal_info_struct(data32, &data);
 
 			if (err != 0)
 				pr_debug("getinfo_struct failed\n");
@@ -565,19 +543,14 @@ static long EEPROM_drv_compat_ioctl
 	case COMPAT_CAM_CALIOC_S_WRITE:{
 				/*Note: Write Command is Unverified! */
 			data32 = compat_ptr(arg);
-			data = compat_alloc_user_space(sizeof(*data));
-			if (data == NULL || data32 == NULL)
+			if (data32 == NULL)
 				return -EFAULT;
 
-			err = EEPROM_compat_get_info(data32, data);
+			err = EEPROM_compat_get_info(data32, &data);
 			if (err)
 				return err;
 
-			ret = filp->f_op->unlocked_ioctl(filp,
-				CAM_CALIOC_S_WRITE, (unsigned long)data);
-			if (err != 0)
-				pr_debug("getinfo_struct failed\n");
-
+			ret = EEPROM_drv_ioctl_k(CAM_CALIOC_S_WRITE, &data);
 			return ret;
 		}
 	default:
@@ -588,82 +561,47 @@ static long EEPROM_drv_compat_ioctl
 
 #endif
 
-#define NEW_UNLOCK_IOCTL
-#ifndef NEW_UNLOCK_IOCTL
-static int EEPROM_drv_ioctl(struct inode *a_pstInode,
-			    struct file *a_pstFile,
-			    unsigned int a_u4Command, unsigned long a_u4Param)
-#else
-static long EEPROM_drv_ioctl(struct file *file,
-	unsigned int a_u4Command, unsigned long a_u4Param)
-#endif
+static long EEPROM_drv_ioctl_k(unsigned int a_u4Command,
+			       struct stCAM_CAL_INFO_STRUCT *ptempbuf)
 {
-
 	int i4RetValue = 0;
-	u8 *pBuff = NULL;
 	u8 *pu1Params = NULL;
-	/*u8 *tempP = NULL; */
-	struct stCAM_CAL_INFO_STRUCT *ptempbuf = NULL;
 	struct stCAM_CAL_CMD_INFO_STRUCT *pcmdInf = NULL;
 
 #ifdef CAM_CALGETDLT_DEBUG
-	struct timeval ktv1, ktv2;
+	struct timespec64 ktv1, ktv2;
 	unsigned long TimeIntervalUS;
 #endif
-	if (_IOC_DIR(a_u4Command) != _IOC_NONE) {
-		pBuff = kmalloc(sizeof(struct stCAM_CAL_INFO_STRUCT),
-					GFP_KERNEL);
-		if (pBuff == NULL) {
-
-			pr_debug("ioctl allocate pBuff mem failed\n");
-			return -ENOMEM;
-		}
-
-		if (copy_from_user
-		    ((u8 *) pBuff, (u8 *) a_u4Param,
-				sizeof(struct stCAM_CAL_INFO_STRUCT))) {
-			/*get input structure address */
-			kfree(pBuff);
-			pr_debug("ioctl copy from user failed\n");
-			return -EFAULT;
-		}
-
-		ptempbuf = (struct stCAM_CAL_INFO_STRUCT *)pBuff;
-
-		if ((ptempbuf->u4Length <= 0) ||
-			(ptempbuf->u4Length > CAM_CAL_MAX_BUF_SIZE)) {
-			kfree(pBuff);
-			pr_debug("Buffer Length Error!\n");
-			return -EFAULT;
-		}
-
-		pu1Params = kmalloc(ptempbuf->u4Length, GFP_KERNEL);
-
-		if (pu1Params == NULL) {
-			kfree(pBuff);
-			pr_debug("ioctl allocate pu1Params mem failed\n");
-			return -ENOMEM;
-		}
-
-		if (copy_from_user
-		    ((u8 *) pu1Params, (u8 *) ptempbuf->pu1Params,
-		    ptempbuf->u4Length)) {
-			kfree(pBuff);
-			kfree(pu1Params);
-			pr_debug("ioctl copy from user failed\n");
-			return -EFAULT;
-		}
-	}
-	if (ptempbuf == NULL) {	/*It have to add */
+	if (ptempbuf == NULL) {
 		pr_debug("ptempbuf is Null !!!");
 		return -EFAULT;
 	}
+
+	if ((ptempbuf->u4Length <= 0) ||
+	    (ptempbuf->u4Length > CAM_CAL_MAX_BUF_SIZE)) {
+		pr_debug("Buffer Length Error!\n");
+		return -EFAULT;
+	}
+
+	pu1Params = kmalloc(ptempbuf->u4Length, GFP_KERNEL);
+	if (pu1Params == NULL) {
+		pr_debug("ioctl allocate pu1Params mem failed\n");
+		return -ENOMEM;
+	}
+
+	if (copy_from_user((u8 *)pu1Params, (u8 __user *)ptempbuf->pu1Params,
+			   ptempbuf->u4Length)) {
+		kfree(pu1Params);
+		pr_debug("ioctl copy from user failed\n");
+		return -EFAULT;
+	}
+
 	switch (a_u4Command) {
 
 	case CAM_CALIOC_S_WRITE:	/*Note: Write Command is Unverified! */
 		pr_debug("CAM_CALIOC_S_WRITE start!\n");
 #ifdef CAM_CALGETDLT_DEBUG
-		do_gettimeofday(&ktv1);
+		ktime_get_real_ts64(&ktv1);
 #endif
 
 		pcmdInf = EEPROM_get_cmd_info_ex(ptempbuf->sensorID,
@@ -676,7 +614,6 @@ static long EEPROM_drv_ioctl(struct file *file,
 		     (ptempbuf->u4Offset + ptempbuf->u4Length))) {
 			pr_debug("Error!! not support address >= 0x%x!!\n",
 				 pcmdInf->maxEepromSize);
-			kfree(pBuff);
 			kfree(pu1Params);
 			return -EFAULT;
 		}
@@ -685,7 +622,6 @@ static long EEPROM_drv_ioctl(struct file *file,
 			if (EEPROM_set_i2c_bus(ptempbuf->deviceID,
 					       pcmdInf) != 0) {
 				pr_debug("deviceID Error!\n");
-				kfree(pBuff);
 				kfree(pu1Params);
 				return -EFAULT;
 			}
@@ -704,12 +640,9 @@ static long EEPROM_drv_ioctl(struct file *file,
 			pr_debug("pcmdInf == NULL\n");
 
 #ifdef CAM_CALGETDLT_DEBUG
-		do_gettimeofday(&ktv2);
-		if (ktv2.tv_sec > ktv1.tv_sec)
-			TimeIntervalUS = ktv1.tv_usec + 1000000 - ktv2.tv_usec;
-		else
-			TimeIntervalUS = ktv2.tv_usec - ktv1.tv_usec;
-
+		ktime_get_real_ts64(&ktv2);
+		TimeIntervalUS = (unsigned long)((ktv2.tv_sec - ktv1.tv_sec) * 1000000L +
+						 (ktv2.tv_nsec - ktv1.tv_nsec) / NSEC_PER_USEC);
 		pr_debug("Write data %d bytes take %lu us\n",
 			ptempbuf->u4Length, TimeIntervalUS);
 #endif
@@ -721,7 +654,7 @@ static long EEPROM_drv_ioctl(struct file *file,
 			ptempbuf->u4Offset, ptempbuf->u4Length);
 
 #ifdef CAM_CALGETDLT_DEBUG
-		do_gettimeofday(&ktv1);
+		ktime_get_real_ts64(&ktv1);
 #endif
 
 		pr_debug("SensorID=%x DeviceID=%x\n",
@@ -737,7 +670,6 @@ static long EEPROM_drv_ioctl(struct file *file,
 		     (ptempbuf->u4Offset + ptempbuf->u4Length))) {
 			pr_debug("Error!! not support address >= 0x%x!!\n",
 				 pcmdInf->maxEepromSize);
-			kfree(pBuff);
 			kfree(pu1Params);
 			return -EFAULT;
 		}
@@ -746,7 +678,6 @@ static long EEPROM_drv_ioctl(struct file *file,
 			if (EEPROM_set_i2c_bus(ptempbuf->deviceID,
 					       pcmdInf) != 0) {
 				pr_debug("deviceID Error!\n");
-				kfree(pBuff);
 				kfree(pu1Params);
 				return -EFAULT;
 			}
@@ -762,18 +693,14 @@ static long EEPROM_drv_ioctl(struct file *file,
 							  ptempbuf->u4Length);
 			else {
 				pr_debug("pcmdInf->readCMDFunc == NULL\n");
-				kfree(pBuff);
 				kfree(pu1Params);
 				return -EFAULT;
 			}
 		}
 #ifdef CAM_CALGETDLT_DEBUG
-		do_gettimeofday(&ktv2);
-		if (ktv2.tv_sec > ktv1.tv_sec)
-			TimeIntervalUS = ktv1.tv_usec + 1000000 - ktv2.tv_usec;
-		else
-			TimeIntervalUS = ktv2.tv_usec - ktv1.tv_usec;
-
+		ktime_get_real_ts64(&ktv2);
+		TimeIntervalUS = (unsigned long)((ktv2.tv_sec - ktv1.tv_sec) * 1000000L +
+						 (ktv2.tv_nsec - ktv1.tv_nsec) / NSEC_PER_USEC);
 		pr_debug("Read data %d bytes take %lu us\n",
 			ptempbuf->u4Length, TimeIntervalUS);
 #endif
@@ -789,16 +716,50 @@ static long EEPROM_drv_ioctl(struct file *file,
 		if (copy_to_user
 		    ((u8 __user *) ptempbuf->pu1Params, (u8 *) pu1Params,
 				ptempbuf->u4Length)) {
-			kfree(pBuff);
 			kfree(pu1Params);
 			pr_debug("ioctl copy to user failed\n");
 			return -EFAULT;
 		}
 	}
 
-	kfree(pBuff);
 	kfree(pu1Params);
 	return i4RetValue;
+}
+
+#define NEW_UNLOCK_IOCTL
+#ifndef NEW_UNLOCK_IOCTL
+static int EEPROM_drv_ioctl(struct inode *a_pstInode,
+			    struct file *a_pstFile,
+			    unsigned int a_u4Command, unsigned long a_u4Param)
+#else
+static long EEPROM_drv_ioctl(struct file *file,
+	unsigned int a_u4Command, unsigned long a_u4Param)
+#endif
+{
+	struct stCAM_CAL_INFO_STRUCT *ptempbuf = NULL;
+	long ret;
+
+	if (_IOC_DIR(a_u4Command) == _IOC_NONE) {
+		pr_debug("ptempbuf is Null !!!");
+		return -EFAULT;
+	}
+
+	ptempbuf = kmalloc(sizeof(struct stCAM_CAL_INFO_STRUCT), GFP_KERNEL);
+	if (ptempbuf == NULL) {
+		pr_debug("ioctl allocate pBuff mem failed\n");
+		return -ENOMEM;
+	}
+
+	if (copy_from_user(ptempbuf, (void __user *)a_u4Param,
+			   sizeof(struct stCAM_CAL_INFO_STRUCT))) {
+		kfree(ptempbuf);
+		pr_debug("ioctl copy from user failed\n");
+		return -EFAULT;
+	}
+
+	ret = EEPROM_drv_ioctl_k(a_u4Command, ptempbuf);
+	kfree(ptempbuf);
+	return ret;
 }
 
 static int EEPROM_drv_open(struct inode *a_pstInode, struct file *a_pstFile)
@@ -880,7 +841,7 @@ static inline int EEPROM_chrdev_register(void)
 		return -EAGAIN;
 	}
 
-	g_drvClass = class_create(THIS_MODULE, "CAM_CALdrv1");
+	g_drvClass = class_create("CAM_CALdrv1");
 	if (IS_ERR(g_drvClass)) {
 		int ret = PTR_ERR(g_drvClass);
 

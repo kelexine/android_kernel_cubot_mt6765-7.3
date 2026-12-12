@@ -108,7 +108,7 @@ static irqreturn_t ccu_isr_callback_xxx(int irq, void *device_id)
 
 static int ccu_probe(struct platform_device *dev);
 
-static int ccu_remove(struct platform_device *dev);
+static void ccu_remove(struct platform_device *dev);
 
 static int ccu_suspend(struct platform_device *dev, pm_message_t mesg);
 
@@ -119,7 +119,7 @@ static int32_t _clk_count;
 /* CCU Driver: pm operations                                                 */
 /*---------------------------------------------------------------------------*/
 #ifdef CONFIG_PM
-int ccu_pm_suspend(struct device *device)
+static int ccu_pm_suspend(struct device *device)
 {
 	struct platform_device *pdev = to_platform_device(device);
 
@@ -128,7 +128,7 @@ int ccu_pm_suspend(struct device *device)
 	return ccu_suspend(pdev, PMSG_SUSPEND);
 }
 
-int ccu_pm_resume(struct device *device)
+static int ccu_pm_resume(struct device *device)
 {
 	struct platform_device *pdev = to_platform_device(device);
 
@@ -139,7 +139,7 @@ int ccu_pm_resume(struct device *device)
 
 /* extern void mt_irq_set_sens(unsigned int irq, unsigned int sens); */
 /* extern void mt_irq_set_polarity(unsigned int irq, unsigned int polarity); */
-int ccu_pm_restore_noirq(struct device *device)
+static int ccu_pm_restore_noirq(struct device *device)
 {
 #ifndef CONFIG_OF
 	mt_irq_set_sens(CAM0_IRQ_BIT_ID, MT_LEVEL_SENSITIVE);
@@ -224,7 +224,7 @@ static const struct file_operations ccu_fops = {
 /*---------------------------------------------------------------------------*/
 /* M4U: fault callback                                                       */
 /*---------------------------------------------------------------------------*/
-m4u_callback_ret_t ccu_m4u_fault_callback(int port, unsigned int mva,
+static m4u_callback_ret_t ccu_m4u_fault_callback(int port, unsigned int mva,
 	void *data)
 {
 	LOG_DBG("[m4u] fault callback: port=%d, mva=0x%x", port, mva);
@@ -400,7 +400,7 @@ int ccu_unlock_user_mutex(void)
 /*---------------------------------------------------------------------------*/
 /* IOCTL: implementation                                                     */
 /*---------------------------------------------------------------------------*/
-int ccu_set_power(struct ccu_power_s *power)
+static int ccu_set_power(struct ccu_power_s *power)
 {
 	return ccu_power(power);
 }
@@ -428,17 +428,11 @@ static int ccu_open(struct inode *inode, struct file *flip)
 static long ccu_compat_ioctl(struct file *flip, unsigned int cmd,
 	unsigned long arg)
 {
-	/*<<<<<<<<<< debug 32/64 compat check*/
 	struct compat_ccu_power_s __user *ptr_power32;
-	struct ccu_power_s __user *ptr_power64;
-
 	compat_uptr_t uptr_Addr32;
 	compat_uint_t uint_Data32;
-
 	int err;
 	int i;
-	/*>>>>>>>>>> debug 32/64 compat check*/
-
 	int ret = 0;
 	struct ccu_user_s *user = flip->private_data;
 
@@ -449,71 +443,38 @@ static long ccu_compat_ioctl(struct file *flip, unsigned int cmd,
 	{
 		LOG_DBG("CCU_IOCTL_SET_POWER+\n");
 
-		/*<<<<<<<<<< debug 32/64 compat check*/
-		LOG_DBG("[IOCTL_DBG] struct ccu_power_s size: %zu\n",
-			sizeof(struct ccu_power_s));
-		LOG_DBG("[IOCTL_DBG] struct ccu_working_buffer_s size: %zu\n",
-			sizeof(struct ccu_working_buffer_s));
-		LOG_DBG("[IOCTL_DBG] arg: %p\n", (void *)arg);
-		LOG_DBG("[IOCTL_DBG] long size: %zu\n", sizeof(long));
-		LOG_DBG("[IOCTL_DBG] long long: %zu\n", sizeof(long long));
-		LOG_DBG("[IOCTL_DBG] char *size: %zu\n", sizeof(char *));
-		LOG_DBG("[IOCTL_DBG] power.workBuf.va_log[0]: %p\n",
-			power.workBuf.va_log[0]);
-
 		ptr_power32 = compat_ptr(arg);
-		ptr_power64 = compat_alloc_user_space(sizeof(*ptr_power64));
-		if (ptr_power64 == NULL)
+		if (ptr_power32 == NULL)
 			return -EFAULT;
 
-		LOG_DBG("[IOCTL_DBG] (void *)arg: %p\n", (void *)arg);
-		LOG_DBG("[IOCTL_DBG] ptr_power32: %p\n", ptr_power32);
-		LOG_DBG("[IOCTL_DBG] ptr_power64: %p\n", ptr_power64);
-		LOG_DBG("[IOCTL_DBG] *ptr_power32 size: %zu\n",
-			sizeof(*ptr_power32));
-		LOG_DBG("[IOCTL_DBG] *ptr_power64 size: %zu\n",
-			sizeof(*ptr_power64));
-
-		err = 0;
-		err |= get_user(uint_Data32, &(ptr_power32->bON));
-		err |= put_user(uint_Data32, &(ptr_power64->bON));
+		memset(&power, 0, sizeof(power));
+		err = get_user(uint_Data32, &(ptr_power32->bON));
+		power.bON = uint_Data32;
+		err |= get_user(uptr_Addr32, &(ptr_power32->workBuf.va_pool));
+		power.workBuf.va_pool = compat_ptr(uptr_Addr32);
+		err |= get_user(uint_Data32, &(ptr_power32->workBuf.mva_pool));
+		power.workBuf.mva_pool = uint_Data32;
+		err |= get_user(uint_Data32, &(ptr_power32->workBuf.sz_pool));
+		power.workBuf.sz_pool = uint_Data32;
 
 		for (i = 0; i < MAX_LOG_BUF_NUM; i++) {
 			err |= get_user(uptr_Addr32,
-				(&ptr_power32->workBuf.va_log[i]));
-			err |= put_user(compat_ptr(uptr_Addr32),
-				(&ptr_power64->workBuf.va_log[i]));
+				&(ptr_power32->workBuf.va_log[i]));
+			power.workBuf.va_log[i] = compat_ptr(uptr_Addr32);
 			err |= get_user(uint_Data32,
-				(&ptr_power32->workBuf.mva_log[i]));
-			err |= copy_to_user(
-				&(ptr_power64->workBuf.mva_log[i]),
-				&uint_Data32,
-				sizeof(uint_Data32));
+				&(ptr_power32->workBuf.mva_log[i]));
+			power.workBuf.mva_log[i] = uint_Data32;
 		}
+		if (err)
+			return -EFAULT;
 
-		LOG_DBG("[IOCTL_DBG] err: %d\n", err);
-		LOG_DBG("[IOCTL_DBG] ptr_power32->workBuf.va_pool: %x\n",
-			ptr_power32->workBuf.va_pool);
-		LOG_DBG("[IOCTL_DBG] ptr_power64->workBuf.va_pool: %p\n",
-			ptr_power64->workBuf.va_pool);
-		LOG_DBG("[IOCTL_DBG] ptr_power32->workBuf.va_log: %x\n",
-			ptr_power32->workBuf.va_log[0]);
-		LOG_DBG("[IOCTL_DBG] ptr_power64->workBuf.va_log: %p\n",
-			ptr_power64->workBuf.va_log[0]);
-		LOG_DBG("[IOCTL_DBG] ptr_power32->workBuf.mva_log: %x\n",
-			ptr_power32->workBuf.mva_log[0]);
-		LOG_DBG("[IOCTL_DBG] ptr_power64->workBuf.mva_log: %x\n",
-			ptr_power64->workBuf.mva_log[0]);
-
-		ret = flip->f_op->unlocked_ioctl(flip, cmd,
-			(unsigned long)ptr_power64);
-		/*>>>>>>>>>> debug 32/64 compat check*/
-
+		ret = ccu_set_power(&power);
 		LOG_DBG("CCU_IOCTL_SET_POWER-");
 		break;
 	}
 	default:
-		ret = flip->f_op->unlocked_ioctl(flip, cmd, arg);
+		ret = flip->f_op->unlocked_ioctl(flip, cmd,
+			(unsigned long)compat_ptr(arg));
 		break;
 	}
 
@@ -1169,7 +1130,7 @@ static int ccu_probe(struct platform_device *pdev)
 			}
 
 			/* Create class register */
-			ccu_class = class_create(THIS_MODULE, "ccudrv");
+			ccu_class = class_create("ccudrv");
 			if (IS_ERR(ccu_class)) {
 				ret = PTR_ERR(ccu_class);
 				LOG_ERR(
@@ -1227,7 +1188,7 @@ EXIT:
 }
 
 
-static int ccu_remove(struct platform_device *pDev)
+static void ccu_remove(struct platform_device *pDev)
 {
 	/*    struct resource *pRes; */
 	int irq_num;
@@ -1260,7 +1221,6 @@ static int ccu_remove(struct platform_device *pDev)
 	class_destroy(ccu_class);
 	ccu_class = NULL;
 	/*  */
-	return 0;
 }
 
 static int ccu_suspend(struct platform_device *pdev, pm_message_t mesg)

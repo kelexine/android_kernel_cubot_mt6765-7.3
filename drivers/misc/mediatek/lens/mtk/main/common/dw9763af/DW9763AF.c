@@ -51,7 +51,7 @@ static int i2c_read(u8 a_u2Addr, u8 *a_puBuff)
 	return 0;
 }
 
-u8 read_data(u8 addr)
+static u8 read_data(u8 addr)
 {
 	u8 get_byte = 0;
 
@@ -255,7 +255,7 @@ int DW9763AF_Release(struct inode *a_pstInode, struct file *a_pstFile)
 	LOG_INF("End\n");
 	return 0;
 }
-int DW9763AF_PowerDown(struct i2c_client *pstAF_I2Cclient,
+static __maybe_unused int DW9763AF_PowerDown(struct i2c_client *pstAF_I2Cclient,
 			int *pAF_Opened)
 {
 	g_pstAF_I2Cclient = pstAF_I2Cclient;

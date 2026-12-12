@@ -9,6 +9,7 @@
 #ifdef DEBUG_LOG
 #include <linux/fs.h>
 #endif
+#include "LC898212XDAF_F.h"
 
 #ifdef DEBUG_LOG
 #define AF_REGDUMP "REGDUMP"

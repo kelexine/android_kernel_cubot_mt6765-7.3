@@ -143,4 +143,5 @@ extern int bu64748af_PowerDown_Main2(struct i2c_client *pstAF_I2Cclient,
 extern int bu64748af_GetFileName_Main2(unsigned char *pFileName);
 
 extern void AFRegulatorCtrl(int Stage);
+extern void MAIN2AF_PowerDown(void);
 #endif

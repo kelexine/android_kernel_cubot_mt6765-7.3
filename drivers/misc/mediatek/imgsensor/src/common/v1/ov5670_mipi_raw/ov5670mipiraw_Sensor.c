@@ -18,6 +18,7 @@
 #include "kd_imgsensor_errcode.h"
 
 #include "ov5670mipiraw_Sensor.h"
+#include "imgsensor_sensor_list.h"
 
 #define PFX "OV5670_camera_sensor"
 #define LOG_INF(format, args...) pr_debug(PFX "[%s] " format, __func__, ##args)

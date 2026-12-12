@@ -37,12 +37,10 @@
 #define CCU_I2C_BUS4_HW_DRVNAME  "ccu_i2c_4_hwtrg"
 
 /*--todo: check if need id-table & name, id of_match_table is given*/
-static int ccu_i2c_probe_2(struct i2c_client *client,
-	const struct i2c_device_id *id);
-static int ccu_i2c_probe_4(struct i2c_client *client,
-	const struct i2c_device_id *id);
+static int ccu_i2c_probe_2(struct i2c_client *client);
+static int ccu_i2c_probe_4(struct i2c_client *client);
 
-static int ccu_i2c_remove(struct i2c_client *client);
+static void ccu_i2c_remove(struct i2c_client *client);
 static uint32_t g_ccu_i2c_id = -1;
 static MBOOL ccu_i2c_enabled = MFALSE;
 static struct i2c_client *getCcuI2cClient(void);
@@ -105,8 +103,7 @@ struct i2c_driver ccu_i2c_4_driver = {
 /*----------------------------------------------------------------------*/
 /* CCU Driver: i2c driver funcs                                         */
 /*----------------------------------------------------------------------*/
-static int ccu_i2c_probe_2(struct i2c_client *client,
-	const struct i2c_device_id *id)
+static int ccu_i2c_probe_2(struct i2c_client *client)
 {
 	/*int i4RetValue = 0;*/
 	LOG_DBG("[%s] Attach I2C for HW trriger g_ccuI2cClient2 %p\n",
@@ -127,8 +124,7 @@ static int ccu_i2c_probe_2(struct i2c_client *client,
 	return 0;
 }
 
-static int ccu_i2c_probe_4(struct i2c_client *client,
-	const struct i2c_device_id *id)
+static int ccu_i2c_probe_4(struct i2c_client *client)
 {
 	/*int i4RetValue = 0;*/
 	LOG_DBG("[%s] Attach I2C for HW trriger g_ccuI2cClient4 %p\n",
@@ -149,9 +145,8 @@ static int ccu_i2c_probe_4(struct i2c_client *client,
 	return 0;
 }
 
-static int ccu_i2c_remove(struct i2c_client *client)
+static void ccu_i2c_remove(struct i2c_client *client)
 {
-	return 0;
 }
 
 /*---------------------------------------------------------------------------*/

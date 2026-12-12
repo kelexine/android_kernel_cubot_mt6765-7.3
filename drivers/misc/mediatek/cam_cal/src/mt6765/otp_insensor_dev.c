@@ -39,6 +39,7 @@
 /*Houbing.Peng@ODM_HQ Cam.Drv 20200915 add for otp*/
 #include <soc/mediatek/mtk_project.h>
 #endif
+#include "eeprom_i2c_custom_driver.h"
 
 #define LOG_TAG "OTP_InSensor"
 #define LOG_ERR(format,...) pr_err(LOG_TAG "Line:%d  FUNC: %s:  "format,__LINE__,__func__,## __VA_ARGS__)
@@ -527,7 +528,7 @@ int hi556_read_data(u8 page,u16 addr,u8 *data)
     last_addr = addr;
     return read_reg16_data8(0x0108,data);
 }
-void hi556_otp_read_enable(void)
+static void hi556_otp_read_enable(void)
 {
  #if 0
     write_reg16_data16(0x0e00,0x0102);
@@ -558,7 +559,7 @@ void hi556_otp_read_enable(void)
     write_reg16_data8(0x003e,0x10);
     write_reg16_data8(0x0a00,0x01);
 }
-void hi556_otp_read_disable(void)
+static void hi556_otp_read_disable(void)
 {
     write_reg16_data8(0x0a00,0x00);
     mdelay(10);
@@ -569,7 +570,7 @@ void hi556_otp_read_disable(void)
     write_reg16_data8(0x0a00,0x01);
 }
 
-void hi556_otp_read_disable_yogurta(void)
+static void hi556_otp_read_disable_yogurta(void)
 {
 	write_reg16_data8(0x0a00, 0x00);
 	mdelay(10);

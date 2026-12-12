@@ -69,17 +69,24 @@ static int regulator_oc_notify(
 
 		gimgsensor.status.oc = 1;
 		aee_kernel_warning("Imgsensor OC", "Over current");
-		if (reg_instance.pid != -1 &&
-		pid_task(find_get_pid(reg_instance.pid), PIDTYPE_PID) != NULL) {
-			force_sig(SIGKILL,
-				pid_task(find_get_pid(reg_instance.pid),
-				PIDTYPE_PID));
+		if (reg_instance.pid != -1) {
+			struct pid *pid = find_get_pid(reg_instance.pid);
+
+			if (pid) {
+				struct task_struct *t =
+					get_pid_task(pid, PIDTYPE_PID);
+				if (t) {
+					send_sig(SIGKILL, t, 1);
+					put_task_struct(t);
+				}
+				put_pid(pid);
+			}
 		}
 		return NOTIFY_OK;
 }
 
 #define OC_MODULE "camera"
-enum IMGSENSOR_RETURN imgsensor_oc_interrupt(
+static enum IMGSENSOR_RETURN imgsensor_oc_interrupt(
 	enum IMGSENSOR_SENSOR_IDX sensor_idx, bool enable)
 {
 	int i = 0;
@@ -143,7 +150,7 @@ enum IMGSENSOR_RETURN imgsensor_oc_interrupt(
 	return IMGSENSOR_RETURN_SUCCESS;
 }
 
-enum IMGSENSOR_RETURN imgsensor_oc_init(void)
+static enum IMGSENSOR_RETURN imgsensor_oc_init(void)
 {
 	/* Register your interrupt handler of OC interrupt at first */
 

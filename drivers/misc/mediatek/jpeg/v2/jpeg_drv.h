@@ -109,9 +109,10 @@ struct JpegDeviceStruct {
 
 };
 
-const long jpeg_dev_get_encoder_base_VA(void);
+long jpeg_dev_get_encoder_base_VA(void);
 
-const long jpeg_dev_get_decoder_base_VA(void);
+long jpeg_dev_get_decoder_base_VA(void);
+void jpeg_reg_dump(void);
 /* #endif */
 
 #ifndef CONFIG_MTK_CLKMGR

@@ -17,6 +17,7 @@
 #include <linux/uaccess.h>
 
 #include "lens_info.h"
+#include "lens_list.h"
 
 #define AF_DRVNAME "LC898214AF_DRV"
 #define AF_I2C_SLAVE_ADDR 0xE4

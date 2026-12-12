@@ -888,18 +888,124 @@ static int jpeg_dec_ioctl(unsigned int cmd, unsigned long arg,
 }
 #endif /* JPEG_DEC_DRIVER */
 
+static long jpeg_unlocked_ioctl(struct file *file, unsigned int cmd,
+				unsigned long arg);
+
+static int jpeg_enc_ioctl_wait(struct file *file,
+			       struct JPEG_ENC_DRV_OUT *enc_result)
+{
+	unsigned int *pStatus = (unsigned int *)file->private_data;
+	unsigned int file_size = 0;
+	unsigned int cycle_count;
+	unsigned int ret;
+	long timeout_jiff;
+	unsigned int jpeg_enc_wait_timeout = 0xFFFFFF;
+
+	if (pStatus == NULL) {
+		JPEG_WRN("Private data null in flush,can't HAPPEN ??\n");
+		return -EFAULT;
+	}
+	if (*pStatus != JPEG_ENC_PROCESS) {
+		JPEG_WRN("This process can not access encoder");
+		return -EFAULT;
+	}
+	if (enc_status == 0 || enc_ready == 0) {
+		JPEG_WRN("Enc status is unavailable, can't HAPPEN");
+		*pStatus = 0;
+		return -EFAULT;
+	}
+
+	(void)jpeg_enc_wait_timeout;
+
+#ifdef FPGA_VERSION
+	do {
+		_jpeg_enc_int_status = IMG_REG_READ(
+			REG_ADDR_JPEG_ENC_INTERRUPT_STATUS);
+		jpeg_enc_wait_timeout--;
+	} while (_jpeg_enc_int_status == 0 &&
+		 jpeg_enc_wait_timeout > 0);
+
+	if (jpeg_enc_wait_timeout == 0)
+		JPEG_MSG("JPEG Encoder timeout\n");
+
+	ret = jpeg_drv_enc_get_result(&file_size);
+
+	JPEG_MSG("Result : %d, Size : %u, address : 0x%x\n",
+		 ret,
+		 file_size,
+		 ioread32(JPEG_ENC_BASE + 0x120));
+
+	if (_jpeg_enc_int_status != 1)
+		jpeg_drv_enc_dump_reg();
+#else
+	/* set timeout */
+	timeout_jiff = enc_result->timeout * HZ / 1000;
+	JPEG_MSG("[JPEGDRV]JPEG Encoder Time Jiffies : %ld\n",
+		 timeout_jiff);
+
+	if (jpeg_isr_enc_lisr() < 0) {
+		do {
+			ret = wait_event_interruptible_timeout(
+				 enc_wait_queue,
+				 _jpeg_enc_int_status,
+				 timeout_jiff);
+		if (ret > 0)
+			JPEG_MSG("[JPGDRV]Enc Wait done\n");
+		else if (ret == 0)
+			JPEG_MSG("[JPGDRV]Enc Wait timeout\n");
+		} while (0);
+	} else
+		JPEG_MSG("[JPGDRV]Enc already done !!\n");
+
+	/* Support QoS: remove BW request after HW done */
+	mtk_pm_qos_update_request(&jpgenc_qos_request, 0);
+
+	ret = jpeg_drv_enc_get_result(&file_size);
+
+	JPEG_MSG("[JPEGDRV]Result : %d, Size : %u!!\n", ret, file_size);
+	if (ret != 0) {
+		jpeg_drv_enc_dump_reg();
+
+#ifndef JPEG_PM_DOMAIN_ENABLE
+#ifdef CONFIG_MTK_SMI_EXT
+		/* need to dump smi for the case that no irq coming from HW */
+		if (ret == 3)
+			smi_debug_bus_hang_detect(0, "JPEG");
+#endif
+#endif
+		jpeg_drv_enc_warm_reset();
+
+		return -EFAULT;
+	}
+#endif
+	cycle_count = jpeg_drv_enc_get_cycle_count();
+
+	if (copy_to_user(enc_result->fileSize,
+			 &file_size,
+			 sizeof(unsigned int))) {
+		JPEG_MSG("[JPGDRV]Enc:Copy to user error\n");
+		return -EFAULT;
+	}
+	if (copy_to_user(enc_result->result,
+			 &ret,
+			 sizeof(unsigned int))) {
+		JPEG_MSG("[JPGDRV]Enc:Copy to user error\n");
+		return -EFAULT;
+	}
+	if (copy_to_user(enc_result->cycleCount,
+			 &cycle_count,
+			 sizeof(unsigned int))) {
+		JPEG_MSG("[JPGDRV]Enc:Copy to user error\n");
+		return -EFAULT;
+	}
+	return 0;
+}
+
 static int jpeg_enc_ioctl(unsigned int cmd, unsigned long arg,
 					 struct file *file)
 {
 	int retValue;
-	/* unsigned int decResult; */
-
-	long timeout_jiff;
-	unsigned int file_size, enc_result_code;
-
-	/* unsigned int _jpeg_enc_int_status; */
-	unsigned int jpeg_enc_wait_timeout = 0;
-	unsigned int cycle_count;
+	unsigned int enc_result_code;
 	unsigned int ret;
 	/* No spec, considering [picture size] x [target fps] */
 	unsigned int cshot_spec = 0xffffffff;
@@ -1131,110 +1237,13 @@ static int jpeg_enc_ioctl(unsigned int cmd, unsigned long arg,
 		break;
 
 	case JPEG_ENC_IOCTL_WAIT:
-		/*JPEG_MSG("[JPEGDRV][IOCTL] JPEG Encoder Wait!!\n");*/
-		if (*pStatus != JPEG_ENC_PROCESS) {
-			JPEG_WRN("This process can not access encoder");
-			return -EFAULT;
-		}
-
-		if (enc_status == 0 || enc_ready == 0) {
-			JPEG_WRN("Enc status is unavailable, can't HAPPEN");
-			*pStatus = 0;
-			return -EFAULT;
-		}
 		if (copy_from_user(&enc_result,
-				 (void *)arg,
+				 (void __user *)arg,
 				 sizeof(struct JPEG_ENC_DRV_OUT))) {
 			JPEG_WRN("JPEG Encoder : Copy from user error\n");
 			return -EFAULT;
 		}
-
-		/* TODO:    ENC_DONE in REG_JPEG_ENC_INTERRUPT_STATUS*/
-		/*need to set to 0 after read. */
-		jpeg_enc_wait_timeout = 0xFFFFFF;
-
-	#ifdef FPGA_VERSION
-		do {
-			_jpeg_enc_int_status = IMG_REG_READ(
-				REG_ADDR_JPEG_ENC_INTERRUPT_STATUS);
-			jpeg_enc_wait_timeout--;
-		} while (_jpeg_enc_int_status == 0 &&
-			 jpeg_enc_wait_timeout > 0);
-
-		if (jpeg_enc_wait_timeout == 0)
-			JPEG_MSG("JPEG Encoder timeout\n");
-
-		ret = jpeg_drv_enc_get_result(&file_size);
-
-		JPEG_MSG("Result : %d, Size : %u, address : 0x%x\n",
-			 ret,
-			 file_size,
-			 ioread32(JPEG_ENC_BASE + 0x120));
-
-		if (_jpeg_enc_int_status != 1)
-			jpeg_drv_enc_dump_reg();
-	#else
-		/* set timeout */
-		timeout_jiff = enc_result.timeout * HZ / 1000;
-		JPEG_MSG("[JPEGDRV]JPEG Encoder Time Jiffies : %ld\n",
-			 timeout_jiff);
-
-		if (jpeg_isr_enc_lisr() < 0) {
-			do {
-				ret = wait_event_interruptible_timeout(
-					 enc_wait_queue,
-					 _jpeg_enc_int_status,
-					 timeout_jiff);
-			if (ret > 0)
-				JPEG_MSG("[JPGDRV]Enc Wait done\n");
-			else if (ret == 0)
-				JPEG_MSG("[JPGDRV]Enc Wait timeout\n");
-			} while (0);
-		} else
-			JPEG_MSG("[JPGDRV]Enc already done !!\n");
-
-		/* Support QoS: remove BW request after HW done */
-		mtk_pm_qos_update_request(&jpgenc_qos_request, 0);
-
-		ret = jpeg_drv_enc_get_result(&file_size);
-
-		JPEG_MSG("[JPEGDRV]Result : %d, Size : %u!!\n", ret, file_size);
-		if (ret != 0) {
-			jpeg_drv_enc_dump_reg();
-
-#ifndef JPEG_PM_DOMAIN_ENABLE
-#ifdef CONFIG_MTK_SMI_EXT
-		/* need to dump smi for the case that no irq coming from HW */
-		if (ret == 3)
-			smi_debug_bus_hang_detect(0, "JPEG");
-#endif
-#endif
-			jpeg_drv_enc_warm_reset();
-
-			return -EFAULT;
-		}
-	#endif
-		cycle_count = jpeg_drv_enc_get_cycle_count();
-
-		if (copy_to_user(enc_result.fileSize,
-				 &file_size,
-				 sizeof(unsigned int))) {
-			JPEG_MSG("[JPGDRV]Enc:Copy to user error\n");
-			return -EFAULT;
-		}
-		if (copy_to_user(enc_result.result,
-				 &ret,
-				 sizeof(unsigned int))) {
-			JPEG_MSG("[JPGDRV]Enc:Copy to user error\n");
-			return -EFAULT;
-		}
-		if (copy_to_user(enc_result.cycleCount,
-				 &cycle_count,
-				 sizeof(unsigned int))) {
-			JPEG_MSG("[JPGDRV]Enc:Copy to user error\n");
-			return -EFAULT;
-		}
-		break;
+		return jpeg_enc_ioctl_wait(file, &enc_result);
 
 	case JPEG_ENC_IOCTL_DEINIT:
 		/*JPEG_MSG("[JPEGDRV][IOCTL] JPEG Encoder Deinit!!\n");*/
@@ -1271,178 +1280,36 @@ static int jpeg_enc_ioctl(unsigned int cmd, unsigned long arg,
 
 #ifdef CONFIG_COMPAT
 
-static int compat_get_jpeg_dec_ioctl_wait_data(
-		 struct compat_JPEG_DEC_DRV_OUT __user *data32,
-		 struct JPEG_DEC_DRV_OUT __user *data)
-{
-	compat_long_t timeout;
-	compat_uptr_t result;
-	int err;
-
-	err = get_user(timeout, &data32->timeout);
-	err |= put_user(timeout, &data->timeout);
-	err |= get_user(result, &data32->result);
-	err |= put_user(compat_ptr(result), &data->result);
-	return err;
-}
-
-static int compat_put_jpeg_dec_ioctl_wait_data(
-		 struct compat_JPEG_DEC_DRV_OUT __user *data32,
-		 struct JPEG_DEC_DRV_OUT __user *data)
-{
-	compat_long_t timeout;
-	/* compat_uptr_t result; */
-	int err;
-
-	err = get_user(timeout, &data->timeout);
-	err |= put_user(timeout, &data32->timeout);
-	/* err |= get_user(result, &data->result); */
-	/* err |= put_user(result, &data32->result); */
-	return err;
-}
-
-static int compat_get_jpeg_dec_ioctl_chksum_data(
-		 struct compat_JpegDrvDecResult __user *data32,
-		 struct JpegDrvDecResult __user *data)
-{
-	compat_uptr_t pChksum;
-	int err;
-
-	err = get_user(pChksum, &data32->pChksum);
-	err |= put_user(compat_ptr(pChksum), &data->pChksum);
-	return err;
-}
-
-static int compat_put_jpeg_dec_ioctl_chksum_data(
-		 struct compat_JpegDrvDecResult __user *data32,
-		 struct JpegDrvDecResult __user *data)
-{
-	/* compat_uptr_t pChksum; */
-	/* int err; */
-
-	/* err = get_user(pChksum, &data->pChksum); */
-	/* err |= put_user(pChksum, &data32->pChksum); */
-	return 0;
-}
-
-static int compat_get_jpeg_enc_ioctl_wait_data(
-		 struct compat_JPEG_ENC_DRV_OUT __user *data32,
-		 struct JPEG_ENC_DRV_OUT __user *data)
-{
-	compat_long_t timeout;
-	compat_uptr_t fileSize;
-	compat_uptr_t result;
-	compat_uptr_t cycleCount;
-	int err;
-
-	err = get_user(timeout, &data32->timeout);
-	err |= put_user(timeout, &data->timeout);
-	err |= get_user(fileSize, &data32->fileSize);
-	err |= put_user(compat_ptr(fileSize), &data->fileSize);
-	err |= get_user(result, &data32->result);
-	err |= put_user(compat_ptr(result), &data->result);
-	err |= get_user(cycleCount, &data32->cycleCount);
-	err |= put_user(compat_ptr(cycleCount), &data->cycleCount);
-	return err;
-}
-
-static int compat_put_jpeg_enc_ioctl_wait_data(
-		 struct compat_JPEG_ENC_DRV_OUT __user *data32,
-		 struct JPEG_ENC_DRV_OUT __user *data)
-{
-	compat_long_t timeout;
-	/* compat_uptr_t fileSize; */
-	/* compat_uptr_t result; */
-	/* compat_uptr_t cycleCount; */
-	int err;
-
-	err = get_user(timeout, &data->timeout);
-	err |= put_user(timeout, &data32->timeout);
-	/* err |= get_user(fileSize, &data->fileSize); */
-	/* err |= put_user(fileSize, &data32->fileSize); */
-	/* err |= get_user(result, &data->result); */
-	/* err |= put_user(result, &data32->result); */
-	/* err |= get_user(cycleCount, &data->cycleCount); */
-	/* err |= put_user(cycleCount, &data32->cycleCount); */
-	return err;
-}
-
 static long compat_jpeg_ioctl(
 		 struct file *filp,
 		 unsigned int cmd,
 		 unsigned long arg)
 {
-	long ret;
-
-	if (!filp->f_op || !filp->f_op->unlocked_ioctl)
-		return -ENOTTY;
-
 	switch (cmd) {
 	case COMPAT_JPEG_DEC_IOCTL_WAIT:
-		{
-			struct compat_JPEG_DEC_DRV_OUT __user *data32;
-			struct JPEG_DEC_DRV_OUT __user *data;
-			int err;
+	case COMPAT_JPEG_DEC_IOCTL_CHKSUM:
+		return -EINVAL;
+	case COMPAT_JPEG_ENC_IOCTL_WAIT: {
+		struct compat_JPEG_ENC_DRV_OUT __user *data32 = compat_ptr(arg);
+		struct JPEG_ENC_DRV_OUT data;
+		compat_long_t timeout;
+		compat_uptr_t fileSize, result, cycleCount;
+		int err;
 
-			data32 = compat_ptr(arg);
-			data = compat_alloc_user_space(sizeof(*data));
-			if (data == NULL)
-				return -EFAULT;
+		err = get_user(timeout, &data32->timeout);
+		err |= get_user(fileSize, &data32->fileSize);
+		err |= get_user(result, &data32->result);
+		err |= get_user(cycleCount, &data32->cycleCount);
+		if (err)
+			return err;
 
-			err = compat_get_jpeg_dec_ioctl_wait_data(data32, data);
-			if (err)
-				return err;
-			ret =
-			filp->f_op->unlocked_ioctl(filp, JPEG_DEC_IOCTL_WAIT,
-					(unsigned long)data);
-			err = compat_put_jpeg_dec_ioctl_wait_data(data32, data);
-			return ret ? ret : err;
-		} case COMPAT_JPEG_DEC_IOCTL_CHKSUM: {
-			struct compat_JpegDrvDecResult __user *data32;
-			struct JpegDrvDecResult __user *data;
-			int err;
+		data.timeout = timeout;
+		data.fileSize = compat_ptr(fileSize);
+		data.result = compat_ptr(result);
+		data.cycleCount = compat_ptr(cycleCount);
 
-			data32 = compat_ptr(arg);
-			data = compat_alloc_user_space(sizeof(*data));
-			if (data == NULL)
-				return -EFAULT;
-
-			err = compat_get_jpeg_dec_ioctl_chksum_data(
-				 data32,
-				 data);
-			if (err)
-				return err;
-			ret =
-			    filp->f_op->unlocked_ioctl(filp,
-						       JPEG_DEC_IOCTL_CHKSUM,
-						       (unsigned long)data);
-			err = compat_put_jpeg_dec_ioctl_chksum_data(
-				 data32,
-				 data);
-			return ret ? ret : err;
-		}
-	case COMPAT_JPEG_ENC_IOCTL_WAIT:
-		{
-			struct compat_JPEG_ENC_DRV_OUT __user *data32;
-			struct JPEG_ENC_DRV_OUT __user *data;
-			int err;
-
-			data32 = compat_ptr(arg);
-			data = compat_alloc_user_space(sizeof(*data));
-			if (data == NULL)
-				return -EFAULT;
-
-			err = compat_get_jpeg_enc_ioctl_wait_data(data32, data);
-			if (err)
-				return err;
-			ret =
-			    filp->f_op->unlocked_ioctl(
-				filp,
-				 JPEG_ENC_IOCTL_WAIT,
-				 (unsigned long)data);
-			err = compat_put_jpeg_enc_ioctl_wait_data(data32, data);
-			return ret ? ret : err;
-		}
+		return jpeg_enc_ioctl_wait(filp, &data);
+	}
 	case JPEG_DEC_IOCTL_INIT:
 	case JPEG_DEC_IOCTL_START:
 	case JPEG_DEC_IOCTL_DEINIT:
@@ -1450,13 +1317,13 @@ static long compat_jpeg_ioctl(
 	case JPEG_ENC_IOCTL_INIT:
 	case JPEG_ENC_IOCTL_DEINIT:
 	case JPEG_ENC_IOCTL_START:
-		return filp->f_op->unlocked_ioctl(filp, cmd, arg);
+		return jpeg_unlocked_ioctl(filp, cmd, arg);
 
 	case JPEG_DEC_IOCTL_CONFIG:
 	case JPEG_DEC_IOCTL_RESUME:
 	case JPEG_DEC_IOCTL_FLUSH_CMDQ:
 	case JPEG_ENC_IOCTL_CONFIG:
-		return filp->f_op->unlocked_ioctl(
+		return jpeg_unlocked_ioctl(
 			filp, cmd,
 			 (unsigned long)compat_ptr(arg));
 
@@ -1598,13 +1465,23 @@ static struct file_operations const jpeg_fops = {
 };
 
 
-const long jpeg_dev_get_encoder_base_VA(void)
+static const struct proc_ops jpeg_proc_ops = {
+	.proc_ioctl = jpeg_unlocked_ioctl,
+#ifdef CONFIG_COMPAT
+	.proc_compat_ioctl = compat_jpeg_ioctl,
+#endif
+	.proc_open = jpeg_open,
+	.proc_release = jpeg_release,
+	.proc_read = jpeg_read,
+};
+
+long jpeg_dev_get_encoder_base_VA(void)
 {
 	return gJpegqDev.encRegBaseVA;
 }
 
 
-const long jpeg_dev_get_decoder_base_VA(void)
+long jpeg_dev_get_decoder_base_VA(void)
 {
 	return gJpegqDev.decRegBaseVA;
 }
@@ -1724,12 +1601,12 @@ static int jpeg_probe(struct platform_device *pdev)
 
 	ret = cdev_add(jenc_cdev, jenc_devno, 1);
 
-	jenc_class = class_create(THIS_MODULE, JPEG_DEVNAME);
+	jenc_class = class_create(JPEG_DEVNAME);
 	class_dev =
 	    (struct class_device *)device_create(jenc_class,
 			 NULL, jenc_devno, NULL, JPEG_DEVNAME);
 #else
-	proc_create("mtk_jpeg", 0644, NULL, &jpeg_fops);
+	proc_create("mtk_jpeg", 0644, NULL, &jpeg_proc_ops);
 #endif
 }
 
@@ -1773,7 +1650,7 @@ static int jpeg_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int jpeg_remove(struct platform_device *pdev)
+static void jpeg_remove(struct platform_device *pdev)
 {
 	JPEG_MSG("JPEG Codec remove\n");
 	/* unregister_chrdev(JPEGDEC_MAJOR, JPEGDEC_DEVNAME); */
@@ -1787,7 +1664,6 @@ static int jpeg_remove(struct platform_device *pdev)
 	mtk_pm_qos_remove_request(&jpgenc_qos_request);
 
 	JPEG_MSG("Done\n");
-	return 0;
 }
 
 static void jpeg_shutdown(struct platform_device *pdev)

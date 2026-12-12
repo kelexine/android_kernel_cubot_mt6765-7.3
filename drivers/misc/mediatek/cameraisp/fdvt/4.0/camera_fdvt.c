@@ -410,7 +410,7 @@ bool haveConfig;
 bool g_isSecure;
 #endif
 
-void FDVT_basic_config(void)
+static void FDVT_basic_config(void)
 {
 	FDVT_WR32(0x00000111, FDVT_ENABLE);
 	FDVT_WR32(0x0000040C, FDVT_RS);
@@ -717,7 +717,7 @@ static int FDVT_SetMetaData(FDVTMetaData *pMetaData)
 /* FDVT FD Config Registers */
 /*=======================================================================*/
 
-void FaceDetecteConfig(void)
+static void FaceDetecteConfig(void)
 {
 	FDVT_WR32(0x02A402EE, FDVT_FNUM_0);
 	FDVT_WR32(0x02A402EE, FDVT_FNUM_1);
@@ -741,7 +741,7 @@ void FaceDetecteConfig(void)
 /*=======================================================================*/
 /* FDVT SD Config Registers */
 /*=======================================================================*/
-void SmileDetecteConfig(void)
+static void SmileDetecteConfig(void)
 {
 	FDVT_WR32(0x01210171, FDVT_FNUM_0);
 	FDVT_WR32(0x00D10081, FDVT_FNUM_1);
@@ -761,7 +761,7 @@ void SmileDetecteConfig(void)
 /*=======================================================================*/
 /* FDVT Dump Registers */
 /*=======================================================================*/
-void FDVT_DUMPREG(void)
+static void FDVT_DUMPREG(void)
 {
 	unsigned int u4RegValue = 0;
 	unsigned int u4Index = 0;
@@ -1172,30 +1172,9 @@ static irqreturn_t FDVT_irq(int irq, void *dev_id)
 	return IRQ_HANDLED;
 }
 
-static long FDVT_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
+static long FDVT_ioctl_k(unsigned int cmd, void *kbuf)
 {
 	int ret = 0;
-	if (_IOC_SIZE(cmd) > buf_size) {
-		LOG_DBG("Buffer Size Exceeded!\n");
-		return -EFAULT;
-	}
-
-	if (_IOC_DIR(cmd) != _IOC_NONE) {
-		/* IO write */
-		if (_IOC_WRITE & _IOC_DIR(cmd)) {
-			if (copy_from_user(
-				pBuff,
-				(void *)arg,
-				_IOC_SIZE(cmd))) {
-				LOG_DBG(" ioctl copy from user failed\n");
-				return -EFAULT;
-			}
-		}
-		/* else */
-			/* LOG_DBG(" ioctlnot write command\n"); */
-	}
-	/* else */
-		/* LOG_DBG(" ioctl command = NONE\n"); */
 
 	switch (cmd) {
 	case FDVT_IOC_INIT_SETPARA_CMD:
@@ -1214,7 +1193,6 @@ static long FDVT_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 		break;
 #endif
 	case FDVT_IOC_STARTFD_CMD:
-		/* LOG_DBG("[FDVT] FDVTIOC_STARTFD_CMD\n"); */
 		if (haveConfig) {
 			#ifdef FDVT_USE_GCE
 			#else
@@ -1225,39 +1203,34 @@ static long FDVT_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 			#endif
 			haveConfig = 0;
 		}
-		/* FDVT_DUMPREG(); */
 		break;
 	case FDVT_IOC_G_WAITIRQ:
-		/* LOG_DBG("[FDVT] FDVT_WaitIRQ\n"); */
-		ret = FDVT_WaitIRQ((unsigned int *)pBuff);
+		ret = FDVT_WaitIRQ((unsigned int *)kbuf);
 		FDVT_WR32(0x00000000, FDVT_INT_EN);
 		break;
 	case FDVT_IOC_T_SET_FDCONF_CMD:
-		/* LOG_DBG("[FDVT] FDVT set FD config\n"); */
 		FaceDetecteConfig();
-		ret = FDVT_SetRegHW((FDVTRegIO *)pBuff);
+		ret = FDVT_SetRegHW((FDVTRegIO *)kbuf);
 		if (ret == 0)
 			haveConfig = 1;
 		else
 			LOG_DBG("Set FD HW register fail");
 		break;
 	case FDVT_IOC_T_SET_SDCONF_CMD:
-		/* LOG_DBG("[FDVT] FDVT set SD config\n"); */
 		SmileDetecteConfig();
-		ret = FDVT_SetRegHW((FDVTRegIO *)pBuff);
+		ret = FDVT_SetRegHW((FDVTRegIO *)kbuf);
 		if (ret == 0)
 			haveConfig = 1;
 		else
 			LOG_DBG("Set SD HW register fail");
 		break;
 	case FDVT_IOC_G_READ_FDREG_CMD:
-		/* LOG_DBG("[FDVT] FDVT read FD config\n"); */
-		ret = FDVT_ReadRegHW((FDVTRegIO *)pBuff);
+		ret = FDVT_ReadRegHW((FDVTRegIO *)kbuf);
 		break;
 #if (MTK_SECURE_FD_SUPPORT == 1)
 	case FDVT_IOC_SETMETA_CMD:
 		LOG_DBG("[FDVT] FDVT set meta data\n");
-		ret = FDVT_SetMetaData((FDVTMetaData *)pBuff);
+		ret = FDVT_SetMetaData((FDVTMetaData *)kbuf);
 		break;
 #endif
 	case FDVT_IOC_T_DUMPREG:
@@ -1268,8 +1241,33 @@ static long FDVT_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 		LOG_DBG("[FDVT][ERROR] default case\n");
 		break;
 	}
-	/* NOT_REFERENCED(ret); */
-	/* LOG_DBG("[FDVT] FDVT IOCtrol out\n"); */
+	return ret;
+}
+
+static long FDVT_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
+{
+	int ret = 0;
+
+	if (_IOC_SIZE(cmd) > buf_size) {
+		LOG_DBG("Buffer Size Exceeded!\n");
+		return -EFAULT;
+	}
+
+	if (_IOC_DIR(cmd) != _IOC_NONE) {
+		/* IO write */
+		if (_IOC_WRITE & _IOC_DIR(cmd)) {
+			if (copy_from_user(
+				pBuff,
+				(void __user *)arg,
+				_IOC_SIZE(cmd))) {
+				LOG_DBG(" ioctl copy from user failed\n");
+				return -EFAULT;
+			}
+		}
+	}
+
+	ret = FDVT_ioctl_k(cmd, pBuff);
+
 	if (_IOC_READ & _IOC_DIR(cmd)) {
 		if (copy_to_user(
 			(void __user *)arg,
@@ -1285,13 +1283,9 @@ static long FDVT_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 
 #ifdef CONFIG_COMPAT
 
-/***********************************************************
- *
- ************************************************************/
-
 static int compat_FD_get_register_data(
 		compat_FDVTRegIO __user *data32,
-		FDVTRegIO __user *data)
+		FDVTRegIO *data)
 {
 	compat_uint_t count;
 	compat_uptr_t uptr_Addr;
@@ -1299,44 +1293,31 @@ static int compat_FD_get_register_data(
 	int err;
 
 	err = get_user(uptr_Addr, &data32->pAddr);
-	err |= put_user(compat_ptr(uptr_Addr), &data->pAddr);
+	data->pAddr = compat_ptr(uptr_Addr);
 	err |= get_user(uptr_Data, &data32->pData);
-	err |= put_user(compat_ptr(uptr_Data), &data->pData);
+	data->pData = compat_ptr(uptr_Data);
 	err |= get_user(count, &data32->u4Count);
-	err |= put_user(count, &data->u4Count);
+	data->u4Count = count;
 
 	return err;
 }
 
 static int compat_FD_put_register_data(
 		compat_FDVTRegIO __user *data32,
-		FDVTRegIO __user *data)
+		FDVTRegIO *data)
 {
-	compat_uint_t count;
-	/*compat_uptr_t uptr_Addr;*/
-	/*compat_uptr_t uptr_Data;*/
-	int err;
-
-	/* Assume data pointer is unchanged. */
-	/* err = get_user(uptr_Addr, &data->pAddr); */
-	/* err |= put_user(compat_ptr(uptr_Addr), data32->pAddr); */
-	/* err |= get_user(uptr_Data, &data->pData); */
-	/* err |= put_user(compat_ptr(uptr_Data), &data32->pData); */
-	err = get_user(count, &data->u4Count);
-	err |= put_user(count, &data32->u4Count);
-
-	return err;
+	return put_user(data->u4Count, &data32->u4Count);
 }
 
 #if (MTK_SECURE_FD_SUPPORT == 1)
 static int compat_FD_get_meta_data(compat_FDVTMetaData __user *data32,
-					      FDVTMetaData __user *data)
+				   FDVTMetaData *data)
 {
 	compat_uptr_t uptr;
 	int err = 0;
 
 	err = get_user(uptr, &data32->SecureMeta);
-	err |= put_user(compat_ptr(uptr), &data->SecureMeta);
+	data->SecureMeta = compat_ptr(uptr);
 	return err;
 }
 #endif
@@ -1353,127 +1334,102 @@ static long compat_FD_ioctl(
 #if (MTK_SECURE_FD_SUPPORT == 1)
 	case COMPAT_FDVT_IOC_INIT_SETSECURE_CMD:
 	{
-	return
-	file->f_op->unlocked_ioctl(file, cmd, (unsigned long)compat_ptr(arg));
+		return file->f_op->unlocked_ioctl(file, cmd,
+			(unsigned long)compat_ptr(arg));
 	}
 	case COMPAT_FDVT_IOC_INIT_SETNORMAL_CMD:
 	{
-	return
-	file->f_op->unlocked_ioctl(file, cmd, (unsigned long)compat_ptr(arg));
+		return file->f_op->unlocked_ioctl(file, cmd,
+			(unsigned long)compat_ptr(arg));
 	}
 #endif
 	case COMPAT_FDVT_IOC_INIT_SETPARA_CMD:
 	{
-	return
-	file->f_op->unlocked_ioctl(file, cmd, (unsigned long)compat_ptr(arg));
+		return file->f_op->unlocked_ioctl(file, cmd,
+			(unsigned long)compat_ptr(arg));
 	}
 	case COMPAT_FDVT_IOC_STARTFD_CMD:
 	{
-	return
-	file->f_op->unlocked_ioctl(file, cmd, (unsigned long)compat_ptr(arg));
+		return file->f_op->unlocked_ioctl(file, cmd,
+			(unsigned long)compat_ptr(arg));
 	}
 	case COMPAT_FDVT_IOC_G_WAITIRQ:
 	{
-		compat_FDVTRegIO __user *data32;
-		FDVTRegIO __user *data;
+		compat_FDVTRegIO __user *data32 = compat_ptr(arg);
+		FDVTRegIO data;
 		int err;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL)
 			return -EFAULT;
 
-		err = compat_FD_get_register_data(data32, data);
+		err = compat_FD_get_register_data(data32, &data);
 		if (err)
 			return err;
-		ret = file->f_op->unlocked_ioctl(
-			file,
-			FDVT_IOC_G_WAITIRQ,
-			(unsigned long)data);
-		err = compat_FD_put_register_data(data32, data);
+		ret = FDVT_ioctl_k(FDVT_IOC_G_WAITIRQ, &data);
+		err = compat_FD_put_register_data(data32, &data);
 		return ret ? ret : err;
 	}
 	case COMPAT_FDVT_IOC_T_SET_FDCONF_CMD:
 	{
-		compat_FDVTRegIO __user *data32;
-		FDVTRegIO __user *data;
+		compat_FDVTRegIO __user *data32 = compat_ptr(arg);
+		FDVTRegIO data;
 		int err;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL)
 			return -EFAULT;
 
-		err = compat_FD_get_register_data(data32, data);
+		err = compat_FD_get_register_data(data32, &data);
 		if (err)
 			return err;
-		ret = file->f_op->unlocked_ioctl(
-			file,
-			FDVT_IOC_T_SET_FDCONF_CMD,
-			(unsigned long)data);
-		return ret ? ret : err;
+		ret = FDVT_ioctl_k(FDVT_IOC_T_SET_FDCONF_CMD, &data);
+		return ret;
 	}
 	case COMPAT_FDVT_IOC_G_READ_FDREG_CMD:
 	{
-		compat_FDVTRegIO __user *data32;
-		FDVTRegIO __user *data;
+		compat_FDVTRegIO __user *data32 = compat_ptr(arg);
+		FDVTRegIO data;
 		int err;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL)
 			return -EFAULT;
 
-		err = compat_FD_get_register_data(data32, data);
+		err = compat_FD_get_register_data(data32, &data);
 		if (err)
 			return err;
-		ret = file->f_op->unlocked_ioctl(
-			file,
-			FDVT_IOC_G_READ_FDREG_CMD,
-			(unsigned long)data);
-		err = compat_FD_put_register_data(data32, data);
+		ret = FDVT_ioctl_k(FDVT_IOC_G_READ_FDREG_CMD, &data);
+		err = compat_FD_put_register_data(data32, &data);
 		return ret ? ret : err;
 	}
 	case COMPAT_FDVT_IOC_T_SET_SDCONF_CMD:
 	{
-		compat_FDVTRegIO __user *data32;
-		FDVTRegIO __user *data;
+		compat_FDVTRegIO __user *data32 = compat_ptr(arg);
+		FDVTRegIO data;
 		int err;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL)
 			return -EFAULT;
 
-		err = compat_FD_get_register_data(data32, data);
+		err = compat_FD_get_register_data(data32, &data);
 		if (err)
 			return err;
-		ret = file->f_op->unlocked_ioctl(
-			file,
-			FDVT_IOC_T_SET_SDCONF_CMD,
-			(unsigned long)data);
-		return ret ? ret : err;
+		ret = FDVT_ioctl_k(FDVT_IOC_T_SET_SDCONF_CMD, &data);
+		return ret;
 	}
 #if (MTK_SECURE_FD_SUPPORT == 1)
 	case COMPAT_FDVT_IOC_SETMETA_CMD:
 	{
-		compat_FDVTMetaData __user *data32;
-		FDVTMetaData __user *data;
+		compat_FDVTMetaData __user *data32 = compat_ptr(arg);
+		FDVTMetaData data;
 		int err;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL)
 			return -EFAULT;
 
-		err = compat_FD_get_meta_data(data32, data);
+		err = compat_FD_get_meta_data(data32, &data);
 		if (err)
 			return err;
-		ret = file->f_op->unlocked_ioctl(
-			file,
-			FDVT_IOC_SETMETA_CMD,
-			(unsigned long)data);
-		return ret ? ret : err;
+		ret = FDVT_ioctl_k(FDVT_IOC_SETMETA_CMD, &data);
+		return ret;
 	}
 #endif
 	case COMPAT_FDVT_IOC_T_DUMPREG:
@@ -1746,7 +1702,7 @@ static int FDVT_probe(struct platform_device *dev)
 
 #endif
 
-	FDVT_class = class_create(THIS_MODULE, FDVT_DEVNAME);
+	FDVT_class = class_create(FDVT_DEVNAME);
 	class_dev = (struct class_device *)device_create(FDVT_class,
 							NULL,
 							FDVT_devno,
@@ -1764,7 +1720,7 @@ static int FDVT_probe(struct platform_device *dev)
 	return 0;
 }
 
-static int FDVT_remove(struct platform_device *dev)
+static void FDVT_remove(struct platform_device *dev)
 {
 	int i4IRQ = 0;
 
@@ -1795,7 +1751,6 @@ static int FDVT_remove(struct platform_device *dev)
 		kfree(pread_buf);
 		pread_buf = NULL;
 	/*}*/
-	return 0;
 }
 
 static int FDVT_suspend(struct platform_device *dev, pm_message_t state)

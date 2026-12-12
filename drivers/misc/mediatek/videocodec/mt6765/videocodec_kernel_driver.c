@@ -52,7 +52,7 @@
 #include "smi_public.h"
 #include <asm/cacheflush.h>
 #include <linux/io.h>
-#include <asm/sizes.h>
+#include <linux/sizes.h>
 #include "val_types_private.h"
 #include "hal_types_private.h"
 #include "val_api_private.h"
@@ -254,7 +254,7 @@ static DEFINE_MUTEX(VcodecDVFSLock);
 #endif
 #endif
 
-unsigned int TimeDiffMs(struct VAL_TIME_T timeOld, struct VAL_TIME_T timeNew)
+static __maybe_unused unsigned int TimeDiffMs(struct VAL_TIME_T timeOld, struct VAL_TIME_T timeNew)
 {
 	/* pr_info ("@@ timeOld(%d, %d), timeNew(%d, %d)", */
 	/* timeOld.u4Sec, timeOld.u4uSec, timeNew.u4Sec, timeNew.u4uSec); */
@@ -298,7 +298,7 @@ EXPORT_SYMBOL(mt_vdec_base_get);
  */
 
 /* TODO: Check register for shared vdec/venc */
-void vdec_polling_status(void)
+static void vdec_polling_status(void)
 {
 	unsigned int u4DataStatusMain = 0;
 	unsigned int u4DataStatus = 0;
@@ -348,7 +348,7 @@ void vdec_polling_status(void)
 
 }
 
-void vdec_power_on(void)
+static void vdec_power_on(void)
 {
 	int ret = 0;
 
@@ -433,7 +433,7 @@ static ssize_t vcodec_debug_store(struct kobject *kobj,
 vcodec_attr(vcodec_debug);
 #endif
 
-void vdec_power_off(void)
+static void vdec_power_off(void)
 {
 
 	mutex_lock(&VdecPWRLock);
@@ -472,7 +472,7 @@ void vdec_power_off(void)
 	mutex_unlock(&DecPMQoSLock);
 }
 
-void venc_power_on(void)
+static void venc_power_on(void)
 {
 	int ret = 0;
 
@@ -532,7 +532,7 @@ void venc_power_on(void)
 #endif
 }
 
-void venc_power_off(void)
+static void venc_power_off(void)
 {
 	mutex_lock(&VencPWRLock);
 	do {
@@ -567,7 +567,7 @@ void venc_power_off(void)
 	mutex_unlock(&EncPMQoSLock);
 }
 
-void vdec_break(void)
+static void vdec_break(void)
 {
 	unsigned int i;
 
@@ -627,7 +627,7 @@ void vdec_break(void)
 
 }
 
-void venc_break(void)
+static void venc_break(void)
 {
 	unsigned int i;
 	void *VENC_SW_PAUSE   = KVA_VENC_BASE + 0xAC;
@@ -674,32 +674,32 @@ void venc_break(void)
 }
 
 #ifdef CONFIG_PM
-int mt_vdec_runtime_suspend(struct device *dev)
+static int mt_vdec_runtime_suspend(struct device *dev)
 {
 	vdec_power_off();
 	return 0;
 }
 
-int mt_vdec_runtime_resume(struct device *dev)
+static int mt_vdec_runtime_resume(struct device *dev)
 {
 	vdec_power_on();
 	return 0;
 }
 
-int mt_venc_runtime_suspend(struct device *dev)
+static int mt_venc_runtime_suspend(struct device *dev)
 {
 	venc_power_off();
 	return 0;
 }
 
-int mt_venc_runtime_resume(struct device *dev)
+static int mt_venc_runtime_resume(struct device *dev)
 {
 	venc_power_on();
 	return 0;
 }
 #endif
 
-void dec_isr(void)
+static void dec_isr(void)
 {
 	enum VAL_RESULT_T eValRet;
 	unsigned long ulFlags, ulFlagsISR, ulFlagsLockHW;
@@ -753,7 +753,7 @@ void dec_isr(void)
 }
 
 
-void enc_isr(void)
+static void enc_isr(void)
 {
 	enum VAL_RESULT_T eValRet;
 	unsigned long ulFlagsISR, ulFlagsLockHW;
@@ -1403,10 +1403,9 @@ static long vcodec_lockhw_venc(struct VAL_HW_LOCK_T *pHWLock, char *bLockedHW)
 #define ENC_LOCK_LOG \
 	"VENC_LOCKHW \%d failed, locker 0x\%lx,\%lx,0x\%lx,type:\%d"
 
-static long vcodec_lockhw(unsigned long arg)
+static long vcodec_lockhw_k(struct VAL_HW_LOCK_T *pHWLock)
 {
-	unsigned char *user_data_addr;
-	struct VAL_HW_LOCK_T rHWLock;
+	struct VAL_HW_LOCK_T rHWLock = *pHWLock;
 	unsigned long handle;
 	enum VAL_RESULT_T eValRet;
 	long ret;
@@ -1414,17 +1413,6 @@ static long vcodec_lockhw(unsigned long arg)
 	unsigned long ulFlagsLockHW;
 	unsigned int u4VcodecSel;
 	unsigned int u4DeBlocking = 1;
-
-	/* pr_debug("VCODEC_LOCKHW + tid = %d\n", current->pid); */
-
-	user_data_addr = (unsigned char *)arg;
-	ret = copy_from_user(&rHWLock, user_data_addr, sizeof(struct
-							VAL_HW_LOCK_T));
-	if (ret) {
-		pr_info("[VCODEC] LOCKHW copy_from_user failed: %lu\n",
-				ret);
-		return -EFAULT;
-	}
 
 	/* pr_debug("[VCODEC] LOCKHW eDriverType=%d\n", rHWLock.eDriverType); */
 	eValRet = VAL_RESULT_INVALID_ISR;
@@ -1513,27 +1501,29 @@ static long vcodec_lockhw(unsigned long arg)
 	return 0;
 }
 
-static long vcodec_unlockhw(unsigned long arg)
+static long vcodec_lockhw(unsigned long arg)
 {
-	unsigned char *user_data_addr;
 	struct VAL_HW_LOCK_T rHWLock;
-	unsigned long handle = 0;
-	enum VAL_RESULT_T eValRet;
 	long ret;
-#ifdef VCODEC_DVFS_V2
-	struct codec_job *cur_job = 0;
-#endif
 
-	/* pr_debug("VCODEC_UNLOCKHW + tid = %d\n", current->pid); */
-
-	user_data_addr = (unsigned char *)arg;
-	ret = copy_from_user(&rHWLock, user_data_addr,
-				sizeof(struct VAL_HW_LOCK_T));
+	ret = copy_from_user(&rHWLock, (void __user *)arg,
+			     sizeof(struct VAL_HW_LOCK_T));
 	if (ret) {
-		pr_info("[VCODEC] UNLOCKHW, copy_from_user failed: %lu\n",
+		pr_info("[VCODEC] LOCKHW copy_from_user failed: %lu\n",
 				ret);
 		return -EFAULT;
 	}
+	return vcodec_lockhw_k(&rHWLock);
+}
+
+static long vcodec_unlockhw_k(struct VAL_HW_LOCK_T *pHWLock)
+{
+	struct VAL_HW_LOCK_T rHWLock = *pHWLock;
+	unsigned long handle = 0;
+	enum VAL_RESULT_T eValRet;
+#ifdef VCODEC_DVFS_V2
+	struct codec_job *cur_job = 0;
+#endif
 
 	/* pr_debug("VCODEC_UNLOCKHW eDriverType = %d\n",
 	 *		rHWLock.eDriverType);
@@ -1658,40 +1648,38 @@ static long vcodec_unlockhw(unsigned long arg)
 	return 0;
 }
 
-static long vcodec_waitisr(unsigned long arg)
+static long vcodec_unlockhw(unsigned long arg)
 {
-	unsigned char *user_data_addr;
-	struct VAL_ISR_T val_isr;
-	char bLockedHW = VAL_FALSE;
-	unsigned long ulFlags;
-	unsigned long handle;
+	struct VAL_HW_LOCK_T rHWLock;
 	long ret;
-	enum VAL_RESULT_T eValRet;
 
-	/* pr_debug("VCODEC_WAITISR + tid = %d\n", current->pid); */
-
-	user_data_addr = (unsigned char *)arg;
-	ret = copy_from_user(&val_isr, user_data_addr,
-				sizeof(struct VAL_ISR_T));
+	ret = copy_from_user(&rHWLock, (void __user *)arg,
+			     sizeof(struct VAL_HW_LOCK_T));
 	if (ret) {
-		pr_info("[VCODEC] WAITISR, copy_from_user failed: %lu\n",
+		pr_info("[VCODEC] UNLOCKHW, copy_from_user failed: %lu\n",
 				ret);
 		return -EFAULT;
 	}
+	return vcodec_unlockhw_k(&rHWLock);
+}
 
-	handle = (unsigned long)val_isr.pvHandle;
-	if (val_isr.eDriverType == VAL_DRIVER_TYPE_MP4_DEC ||
-		val_isr.eDriverType == VAL_DRIVER_TYPE_HEVC_DEC ||
-		val_isr.eDriverType == VAL_DRIVER_TYPE_H264_DEC ||
-		val_isr.eDriverType == VAL_DRIVER_TYPE_MP1_MP2_DEC) {
+static long vcodec_waitisr_k(struct VAL_ISR_T *pValIsr, bool *updated)
+{
+	char bLockedHW = VAL_FALSE;
+	unsigned long ulFlags;
+	unsigned long handle;
+	enum VAL_RESULT_T eValRet;
+
+	*updated = false;
+	handle = (unsigned long)pValIsr->pvHandle;
+	if (pValIsr->eDriverType == VAL_DRIVER_TYPE_MP4_DEC ||
+		pValIsr->eDriverType == VAL_DRIVER_TYPE_HEVC_DEC ||
+		pValIsr->eDriverType == VAL_DRIVER_TYPE_H264_DEC ||
+		pValIsr->eDriverType == VAL_DRIVER_TYPE_MP1_MP2_DEC) {
 		mutex_lock(&HWLock);
 		if (CodecHWLock.pvHandle ==
 				(void *)pmem_user_v2p_video(handle)) {
-			/* Add one line comment for avoid kernel coding style,
-			 * WARNING:BRACES:
-			 */
 			bLockedHW = VAL_TRUE;
-		} else {
 		}
 		mutex_unlock(&HWLock);
 
@@ -1701,7 +1689,7 @@ static long vcodec_waitisr(unsigned long arg)
 		}
 
 		spin_lock_irqsave(&DecIsrLock, ulFlags);
-		DecIsrEvent.u4TimeoutMs = val_isr.u4TimeoutMs;
+		DecIsrEvent.u4TimeoutMs = pValIsr->u4TimeoutMs;
 		spin_unlock_irqrestore(&DecIsrLock, ulFlags);
 
 		eValRet = eVideoWaitEvent(&DecIsrEvent,
@@ -1712,15 +1700,11 @@ static long vcodec_waitisr(unsigned long arg)
 			pr_info("VDEC_WAITISR, ERESTARTSYS\n");
 			return -ERESTARTSYS;
 		}
-	} else if (val_isr.eDriverType == VAL_DRIVER_TYPE_H264_ENC) {
+	} else if (pValIsr->eDriverType == VAL_DRIVER_TYPE_H264_ENC) {
 		mutex_lock(&HWLock);
 		if (CodecHWLock.pvHandle ==
 				(void *)pmem_user_v2p_video(handle)) {
-			/* Add one line comment for avoid kernel coding style,
-			 * WARNING:BRACES:
-			 */
 			bLockedHW = VAL_TRUE;
-		} else {
 		}
 		mutex_unlock(&HWLock);
 
@@ -1730,7 +1714,7 @@ static long vcodec_waitisr(unsigned long arg)
 		}
 
 		spin_lock_irqsave(&EncIsrLock, ulFlags);
-		EncIsrEvent.u4TimeoutMs = val_isr.u4TimeoutMs;
+		EncIsrEvent.u4TimeoutMs = pValIsr->u4TimeoutMs;
 		spin_unlock_irqrestore(&EncIsrLock, ulFlags);
 
 		eValRet = eVideoWaitEvent(&EncIsrEvent,
@@ -1742,44 +1726,50 @@ static long vcodec_waitisr(unsigned long arg)
 			return -ERESTARTSYS;
 		}
 
-		if (val_isr.u4IrqStatusNum > 0) {
-			val_isr.u4IrqStatus[0] = gu4HwVencIrqStatus;
-			ret = copy_to_user(user_data_addr, &val_isr,
-					sizeof(struct VAL_ISR_T));
-			if (ret) {
-				pr_info("VENC_WAITISR, cp status fail: %lu",
-						ret);
-				return -EFAULT;
-			}
+		if (pValIsr->u4IrqStatusNum > 0) {
+			pValIsr->u4IrqStatus[0] = gu4HwVencIrqStatus;
+			*updated = true;
 		}
 	} else {
 		pr_info("[WARNING] VCODEC_WAITISR Unknown instance\n");
 		return -EFAULT;
 	}
 
-	/* pr_debug("VCODEC_WAITISR - tid = %d\n", current->pid); */
-
 	return 0;
 }
 
-static long vcodec_set_frame_info(unsigned long arg)
+static long vcodec_waitisr(unsigned long arg)
 {
-	unsigned char *user_data_addr;
+	struct VAL_ISR_T val_isr;
+	bool updated = false;
 	long ret;
-	struct VAL_FRAME_INFO_T rFrameInfo;
+
+	ret = copy_from_user(&val_isr, (void __user *)arg,
+			     sizeof(struct VAL_ISR_T));
+	if (ret) {
+		pr_info("[VCODEC] WAITISR, copy_from_user failed: %lu\n",
+				ret);
+		return -EFAULT;
+	}
+	ret = vcodec_waitisr_k(&val_isr, &updated);
+	if (ret)
+		return ret;
+	if (updated) {
+		if (copy_to_user((void __user *)arg, &val_isr,
+				 sizeof(struct VAL_ISR_T))) {
+			pr_info("VENC_WAITISR, cp status fail\n");
+			return -EFAULT;
+		}
+	}
+	return 0;
+}
+
+static long vcodec_set_frame_info_k(struct VAL_FRAME_INFO_T *pFrameInfo)
+{
+	struct VAL_FRAME_INFO_T rFrameInfo = *pFrameInfo;
 	int frame_type = 0;
 	int b_freq_idx = 0;
 	long emi_bw = 0;
-
-	/* pr_debug("VCODEC_SET_FRAME_INFO + tid = %d\n", current->pid); */
-	user_data_addr = (unsigned char *)arg;
-	ret = copy_from_user(&rFrameInfo, user_data_addr,
-				sizeof(struct VAL_FRAME_INFO_T));
-	if (ret) {
-		pr_debug("%s, copy_from_user failed: %lu\n",
-			__func__, ret);
-		return -EFAULT;
-	}
 
 /* TODO check user
  *	mutex_lock(&VDecHWLock);
@@ -1899,6 +1889,21 @@ static long vcodec_set_frame_info(unsigned long arg)
 	/* pr_debug("VCODEC_SET_FRAME_INFO - tid = %d\n", current->pid); */
 
 	return 0;
+}
+
+static long vcodec_set_frame_info(unsigned long arg)
+{
+	struct VAL_FRAME_INFO_T rFrameInfo;
+	long ret;
+
+	ret = copy_from_user(&rFrameInfo, (void __user *)arg,
+			     sizeof(struct VAL_FRAME_INFO_T));
+	if (ret) {
+		pr_debug("%s, copy_from_user failed: %lu\n",
+			 __func__, ret);
+		return -EFAULT;
+	}
+	return vcodec_set_frame_info_k(&rFrameInfo);
 }
 
 static long vcodec_unlocked_ioctl(struct file *file, unsigned int cmd,
@@ -2312,18 +2317,11 @@ struct COMPAT_VAL_FRAME_INFO_T {
 };
 
 
-static int get_uptr_to_32(compat_uptr_t *p, void __user **uptr)
-{
-	void __user *p2p;
-	int err = get_user(p2p, uptr);
-	*p = ptr_to_compat(p2p);
-	return err;
-}
 static int compat_copy_struct(
 			enum STRUCT_TYPE eType,
 			enum COPY_DIRECTION eDirection,
 			void __user *data32,
-			void __user *data)
+			void *data)
 {
 	compat_uint_t u;
 	compat_ulong_t l;
@@ -2336,48 +2334,38 @@ static int compat_copy_struct(
 	{
 		if (eDirection == COPY_FROM_USER) {
 			struct COMPAT_VAL_HW_LOCK_T __user *from32 =
-					(struct COMPAT_VAL_HW_LOCK_T *)data32;
-			struct VAL_HW_LOCK_T __user *to =
-						(struct VAL_HW_LOCK_T *)data;
+					(struct COMPAT_VAL_HW_LOCK_T __user *)data32;
+			struct VAL_HW_LOCK_T *to = (struct VAL_HW_LOCK_T *)data;
 
 			err = get_user(p, &(from32->pvHandle));
-			err |= put_user(compat_ptr(p), &(to->pvHandle));
+			to->pvHandle = compat_ptr(p);
 			err |= get_user(u, &(from32->u4HandleSize));
-			err |= put_user(u, &(to->u4HandleSize));
+			to->u4HandleSize = u;
 			err |= get_user(p, &(from32->pvLock));
-			err |= put_user(compat_ptr(p), &(to->pvLock));
+			to->pvLock = compat_ptr(p);
 			err |= get_user(u, &(from32->u4TimeoutMs));
-			err |= put_user(u, &(to->u4TimeoutMs));
+			to->u4TimeoutMs = u;
 			err |= get_user(p, &(from32->pvReserved));
-			err |= put_user(compat_ptr(p), &(to->pvReserved));
+			to->pvReserved = compat_ptr(p);
 			err |= get_user(u, &(from32->u4ReservedSize));
-			err |= put_user(u, &(to->u4ReservedSize));
+			to->u4ReservedSize = u;
 			err |= get_user(u, &(from32->eDriverType));
-			err |= put_user(u, &(to->eDriverType));
+			to->eDriverType = u;
 			err |= get_user(c, &(from32->bSecureInst));
-			err |= put_user(c, &(to->bSecureInst));
+			to->bSecureInst = c;
 		} else {
 			struct COMPAT_VAL_HW_LOCK_T __user *to32 =
-					(struct COMPAT_VAL_HW_LOCK_T *)data32;
-			struct VAL_HW_LOCK_T __user *from =
-						(struct VAL_HW_LOCK_T *)data;
+					(struct COMPAT_VAL_HW_LOCK_T __user *)data32;
+			struct VAL_HW_LOCK_T *from = (struct VAL_HW_LOCK_T *)data;
 
-			err = get_uptr_to_32(&p, &(from->pvHandle));
-			err |= put_user(p, &(to32->pvHandle));
-			err |= get_user(u, &(from->u4HandleSize));
-			err |= put_user(u, &(to32->u4HandleSize));
-			err |= get_uptr_to_32(&p, &(from->pvLock));
-			err |= put_user(p, &(to32->pvLock));
-			err |= get_user(u, &(from->u4TimeoutMs));
-			err |= put_user(u, &(to32->u4TimeoutMs));
-			err |= get_uptr_to_32(&p, &(from->pvReserved));
-			err |= put_user(p, &(to32->pvReserved));
-			err |= get_user(u, &(from->u4ReservedSize));
-			err |= put_user(u, &(to32->u4ReservedSize));
-			err |= get_user(u, &(from->eDriverType));
-			err |= put_user(u, &(to32->eDriverType));
-			err |= get_user(c, &(from->bSecureInst));
-			err |= put_user(c, &(to32->bSecureInst));
+			err = put_user(ptr_to_compat(from->pvHandle), &(to32->pvHandle));
+			err |= put_user(from->u4HandleSize, &(to32->u4HandleSize));
+			err |= put_user(ptr_to_compat(from->pvLock), &(to32->pvLock));
+			err |= put_user(from->u4TimeoutMs, &(to32->u4TimeoutMs));
+			err |= put_user(ptr_to_compat(from->pvReserved), &(to32->pvReserved));
+			err |= put_user(from->u4ReservedSize, &(to32->u4ReservedSize));
+			err |= put_user(from->eDriverType, &(to32->eDriverType));
+			err |= put_user(from->bSecureInst, &(to32->bSecureInst));
 		}
 	}
 	break;
@@ -2385,40 +2373,32 @@ static int compat_copy_struct(
 	{
 		if (eDirection == COPY_FROM_USER) {
 			struct COMPAT_VAL_POWER_T __user *from32 =
-					(struct COMPAT_VAL_POWER_T *)data32;
-			struct VAL_POWER_T __user *to =
-						(struct VAL_POWER_T *)data;
+					(struct COMPAT_VAL_POWER_T __user *)data32;
+			struct VAL_POWER_T *to = (struct VAL_POWER_T *)data;
 
 			err = get_user(p, &(from32->pvHandle));
-			err |= put_user(compat_ptr(p), &(to->pvHandle));
+			to->pvHandle = compat_ptr(p);
 			err |= get_user(u, &(from32->u4HandleSize));
-			err |= put_user(u, &(to->u4HandleSize));
+			to->u4HandleSize = u;
 			err |= get_user(u, &(from32->eDriverType));
-			err |= put_user(u, &(to->eDriverType));
+			to->eDriverType = u;
 			err |= get_user(c, &(from32->fgEnable));
-			err |= put_user(c, &(to->fgEnable));
+			to->fgEnable = c;
 			err |= get_user(p, &(from32->pvReserved));
-			err |= put_user(compat_ptr(p), &(to->pvReserved));
+			to->pvReserved = compat_ptr(p);
 			err |= get_user(u, &(from32->u4ReservedSize));
-			err |= put_user(u, &(to->u4ReservedSize));
+			to->u4ReservedSize = u;
 		} else {
 			struct COMPAT_VAL_POWER_T __user *to32 =
-					(struct COMPAT_VAL_POWER_T *)data32;
-			struct VAL_POWER_T __user *from =
-					(struct VAL_POWER_T *)data;
+					(struct COMPAT_VAL_POWER_T __user *)data32;
+			struct VAL_POWER_T *from = (struct VAL_POWER_T *)data;
 
-			err = get_uptr_to_32(&p, &(from->pvHandle));
-			err |= put_user(p, &(to32->pvHandle));
-			err |= get_user(u, &(from->u4HandleSize));
-			err |= put_user(u, &(to32->u4HandleSize));
-			err |= get_user(u, &(from->eDriverType));
-			err |= put_user(u, &(to32->eDriverType));
-			err |= get_user(c, &(from->fgEnable));
-			err |= put_user(c, &(to32->fgEnable));
-			err |= get_uptr_to_32(&p, &(from->pvReserved));
-			err |= put_user(p, &(to32->pvReserved));
-			err |= get_user(u, &(from->u4ReservedSize));
-			err |= put_user(u, &(to32->u4ReservedSize));
+			err = put_user(ptr_to_compat(from->pvHandle), &(to32->pvHandle));
+			err |= put_user(from->u4HandleSize, &(to32->u4HandleSize));
+			err |= put_user(from->eDriverType, &(to32->eDriverType));
+			err |= put_user(from->fgEnable, &(to32->fgEnable));
+			err |= put_user(ptr_to_compat(from->pvReserved), &(to32->pvReserved));
+			err |= put_user(from->u4ReservedSize, &(to32->u4ReservedSize));
 		}
 	}
 	break;
@@ -2428,57 +2408,46 @@ static int compat_copy_struct(
 
 		if (eDirection == COPY_FROM_USER) {
 			struct COMPAT_VAL_ISR_T __user *from32 =
-					(struct COMPAT_VAL_ISR_T *)data32;
-			struct VAL_ISR_T __user *to = (struct VAL_ISR_T *)data;
+					(struct COMPAT_VAL_ISR_T __user *)data32;
+			struct VAL_ISR_T *to = (struct VAL_ISR_T *)data;
 
 			err = get_user(p, &(from32->pvHandle));
-			err |= put_user(compat_ptr(p), &(to->pvHandle));
+			to->pvHandle = compat_ptr(p);
 			err |= get_user(u, &(from32->u4HandleSize));
-			err |= put_user(u, &(to->u4HandleSize));
+			to->u4HandleSize = u;
 			err |= get_user(u, &(from32->eDriverType));
-			err |= put_user(u, &(to->eDriverType));
+			to->eDriverType = u;
 			err |= get_user(p, &(from32->pvIsrFunction));
-			err |= put_user(compat_ptr(p), &(to->pvIsrFunction));
+			to->pvIsrFunction = compat_ptr(p);
 			err |= get_user(p, &(from32->pvReserved));
-			err |= put_user(compat_ptr(p), &(to->pvReserved));
+			to->pvReserved = compat_ptr(p);
 			err |= get_user(u, &(from32->u4ReservedSize));
-			err |= put_user(u, &(to->u4ReservedSize));
+			to->u4ReservedSize = u;
 			err |= get_user(u, &(from32->u4TimeoutMs));
-			err |= put_user(u, &(to->u4TimeoutMs));
+			to->u4TimeoutMs = u;
 			err |= get_user(u, &(from32->u4IrqStatusNum));
-			err |= put_user(u, &(to->u4IrqStatusNum));
+			to->u4IrqStatusNum = u;
 			for (; i < IRQ_STATUS_MAX_NUM; i++) {
 				err |= get_user(u, &(from32->u4IrqStatus[i]));
-				err |= put_user(u, &(to->u4IrqStatus[i]));
+				to->u4IrqStatus[i] = u;
 			}
 			return err;
 
 		} else {
 			struct COMPAT_VAL_ISR_T __user *to32 =
-					(struct COMPAT_VAL_ISR_T *)data32;
-			struct VAL_ISR_T __user *from =
-						(struct VAL_ISR_T *)data;
+					(struct COMPAT_VAL_ISR_T __user *)data32;
+			struct VAL_ISR_T *from = (struct VAL_ISR_T *)data;
 
-			err = get_uptr_to_32(&p, &(from->pvHandle));
-			err |= put_user(p, &(to32->pvHandle));
-			err |= get_user(u, &(from->u4HandleSize));
-			err |= put_user(u, &(to32->u4HandleSize));
-			err |= get_user(u, &(from->eDriverType));
-			err |= put_user(u, &(to32->eDriverType));
-			err |= get_uptr_to_32(&p, &(from->pvIsrFunction));
-			err |= put_user(p, &(to32->pvIsrFunction));
-			err |= get_uptr_to_32(&p, &(from->pvReserved));
-			err |= put_user(p, &(to32->pvReserved));
-			err |= get_user(u, &(from->u4ReservedSize));
-			err |= put_user(u, &(to32->u4ReservedSize));
-			err |= get_user(u, &(from->u4TimeoutMs));
-			err |= put_user(u, &(to32->u4TimeoutMs));
-			err |= get_user(u, &(from->u4IrqStatusNum));
-			err |= put_user(u, &(to32->u4IrqStatusNum));
-			for (; i < IRQ_STATUS_MAX_NUM; i++) {
-				err |= get_user(u, &(from->u4IrqStatus[i]));
-				err |= put_user(u, &(to32->u4IrqStatus[i]));
-			}
+			err = put_user(ptr_to_compat(from->pvHandle), &(to32->pvHandle));
+			err |= put_user(from->u4HandleSize, &(to32->u4HandleSize));
+			err |= put_user(from->eDriverType, &(to32->eDriverType));
+			err |= put_user(ptr_to_compat(from->pvIsrFunction), &(to32->pvIsrFunction));
+			err |= put_user(ptr_to_compat(from->pvReserved), &(to32->pvReserved));
+			err |= put_user(from->u4ReservedSize, &(to32->u4ReservedSize));
+			err |= put_user(from->u4TimeoutMs, &(to32->u4TimeoutMs));
+			err |= put_user(from->u4IrqStatusNum, &(to32->u4IrqStatusNum));
+			for (; i < IRQ_STATUS_MAX_NUM; i++)
+				err |= put_user(from->u4IrqStatus[i], &(to32->u4IrqStatus[i]));
 		}
 	}
 	break;
@@ -2486,66 +2455,50 @@ static int compat_copy_struct(
 	{
 		if (eDirection == COPY_FROM_USER) {
 			struct COMPAT_VAL_MEMORY_T __user *from32 =
-					(struct COMPAT_VAL_MEMORY_T *)data32;
-			struct VAL_MEMORY_T __user *to =
-						(struct VAL_MEMORY_T *)data;
+					(struct COMPAT_VAL_MEMORY_T __user *)data32;
+			struct VAL_MEMORY_T *to = (struct VAL_MEMORY_T *)data;
 
 			err = get_user(u, &(from32->eMemType));
-			err |= put_user(u, &(to->eMemType));
+			to->eMemType = u;
 			err |= get_user(l, &(from32->u4MemSize));
-			err |= put_user(l, &(to->u4MemSize));
+			to->u4MemSize = l;
 			err |= get_user(p, &(from32->pvMemVa));
-			err |= put_user(compat_ptr(p), &(to->pvMemVa));
+			to->pvMemVa = compat_ptr(p);
 			err |= get_user(p, &(from32->pvMemPa));
-			err |= put_user(compat_ptr(p), &(to->pvMemPa));
+			to->pvMemPa = compat_ptr(p);
 			err |= get_user(u, &(from32->eAlignment));
-			err |= put_user(u, &(to->eAlignment));
+			to->eAlignment = u;
 			err |= get_user(p, &(from32->pvAlignMemVa));
-			err |= put_user(compat_ptr(p), &(to->pvAlignMemVa));
+			to->pvAlignMemVa = compat_ptr(p);
 			err |= get_user(p, &(from32->pvAlignMemPa));
-			err |= put_user(compat_ptr(p), &(to->pvAlignMemPa));
+			to->pvAlignMemPa = compat_ptr(p);
 			err |= get_user(u, &(from32->eMemCodec));
-			err |= put_user(u, &(to->eMemCodec));
+			to->eMemCodec = u;
 			err |= get_user(u, &(from32->i4IonShareFd));
-			err |= put_user(u, &(to->i4IonShareFd));
+			to->i4IonShareFd = u;
 			err |= get_user(p, &(from32->pIonBufhandle));
-			err |= put_user(compat_ptr(p), &(to->pIonBufhandle));
+			to->pIonBufhandle = compat_ptr(p);
 			err |= get_user(p, &(from32->pvReserved));
-			err |= put_user(compat_ptr(p), &(to->pvReserved));
+			to->pvReserved = compat_ptr(p);
 			err |= get_user(l, &(from32->u4ReservedSize));
-			err |= put_user(l, &(to->u4ReservedSize));
+			to->u4ReservedSize = l;
 		} else {
 			struct COMPAT_VAL_MEMORY_T __user *to32 =
-					(struct COMPAT_VAL_MEMORY_T *)data32;
+					(struct COMPAT_VAL_MEMORY_T __user *)data32;
+			struct VAL_MEMORY_T *from = (struct VAL_MEMORY_T *)data;
 
-			struct VAL_MEMORY_T __user *from =
-					(struct VAL_MEMORY_T *)data;
-
-			err = get_user(u, &(from->eMemType));
-			err |= put_user(u, &(to32->eMemType));
-			err |= get_user(l, &(from->u4MemSize));
-			err |= put_user(l, &(to32->u4MemSize));
-			err |= get_uptr_to_32(&p, &(from->pvMemVa));
-			err |= put_user(p, &(to32->pvMemVa));
-			err |= get_uptr_to_32(&p, &(from->pvMemPa));
-			err |= put_user(p, &(to32->pvMemPa));
-			err |= get_user(u, &(from->eAlignment));
-			err |= put_user(u, &(to32->eAlignment));
-			err |= get_uptr_to_32(&p, &(from->pvAlignMemVa));
-			err |= put_user(p, &(to32->pvAlignMemVa));
-			err |= get_uptr_to_32(&p, &(from->pvAlignMemPa));
-			err |= put_user(p, &(to32->pvAlignMemPa));
-			err |= get_user(u, &(from->eMemCodec));
-			err |= put_user(u, &(to32->eMemCodec));
-			err |= get_user(u, &(from->i4IonShareFd));
-			err |= put_user(u, &(to32->i4IonShareFd));
-			err |= get_uptr_to_32(&p,
-					(void __user **)&(from->pIonBufhandle));
-			err |= put_user(p, &(to32->pIonBufhandle));
-			err |= get_uptr_to_32(&p, &(from->pvReserved));
-			err |= put_user(p, &(to32->pvReserved));
-			err |= get_user(l, &(from->u4ReservedSize));
-			err |= put_user(l, &(to32->u4ReservedSize));
+			err = put_user(from->eMemType, &(to32->eMemType));
+			err |= put_user(from->u4MemSize, &(to32->u4MemSize));
+			err |= put_user(ptr_to_compat(from->pvMemVa), &(to32->pvMemVa));
+			err |= put_user(ptr_to_compat(from->pvMemPa), &(to32->pvMemPa));
+			err |= put_user(from->eAlignment, &(to32->eAlignment));
+			err |= put_user(ptr_to_compat(from->pvAlignMemVa), &(to32->pvAlignMemVa));
+			err |= put_user(ptr_to_compat(from->pvAlignMemPa), &(to32->pvAlignMemPa));
+			err |= put_user(from->eMemCodec, &(to32->eMemCodec));
+			err |= put_user(from->i4IonShareFd, &(to32->i4IonShareFd));
+			err |= put_user(ptr_to_compat(from->pIonBufhandle), &(to32->pIonBufhandle));
+			err |= put_user(ptr_to_compat(from->pvReserved), &(to32->pvReserved));
+			err |= put_user(from->u4ReservedSize, &(to32->u4ReservedSize));
 		}
 	}
 	break;
@@ -2553,44 +2506,35 @@ static int compat_copy_struct(
 	{
 		if (eDirection == COPY_FROM_USER) {
 			struct COMPAT_VAL_FRAME_INFO_T __user *from32 =
-				(struct COMPAT_VAL_FRAME_INFO_T *)data32;
-			struct VAL_FRAME_INFO_T __user *to =
-				(struct VAL_FRAME_INFO_T *)data;
+				(struct COMPAT_VAL_FRAME_INFO_T __user *)data32;
+			struct VAL_FRAME_INFO_T *to = (struct VAL_FRAME_INFO_T *)data;
 
 			err = get_user(p, &(from32->handle));
-			err |= put_user(compat_ptr(p), &(to->handle));
+			to->handle = compat_ptr(p);
 			err |= get_user(u, &(from32->driver_type));
-			err |= put_user(u, &(to->driver_type));
+			to->driver_type = u;
 			err |= get_user(u, &(from32->input_size));
-			err |= put_user(u, &(to->input_size));
+			to->input_size = u;
 			err |= get_user(u, &(from32->frame_width));
-			err |= put_user(u, &(to->frame_width));
+			to->frame_width = u;
 			err |= get_user(u, &(from32->frame_height));
-			err |= put_user(u, &(to->frame_height));
+			to->frame_height = u;
 			err |= get_user(u, &(from32->frame_type));
-			err |= put_user(u, &(to->frame_type));
+			to->frame_type = u;
 			err |= get_user(u, &(from32->is_compressed));
-			err |= put_user(u, &(to->is_compressed));
+			to->is_compressed = u;
 		} else {
 			struct COMPAT_VAL_FRAME_INFO_T __user *to32 =
-				(struct COMPAT_VAL_FRAME_INFO_T *)data32;
-			struct VAL_FRAME_INFO_T __user *from =
-				(struct VAL_FRAME_INFO_T *)data;
+				(struct COMPAT_VAL_FRAME_INFO_T __user *)data32;
+			struct VAL_FRAME_INFO_T *from = (struct VAL_FRAME_INFO_T *)data;
 
-			err = get_uptr_to_32(&p, &(from->handle));
-			err |= put_user(p, &(to32->handle));
-			err |= get_user(u, &(from->driver_type));
-			err |= put_user(u, &(to32->driver_type));
-			err |= get_user(u, &(from->input_size));
-			err |= put_user(u, &(to32->input_size));
-			err |= get_user(u, &(from->frame_width));
-			err |= put_user(u, &(to32->frame_width));
-			err |= get_user(u, &(from->frame_height));
-			err |= put_user(u, &(to32->frame_height));
-			err |= get_user(u, &(from->frame_type));
-			err |= put_user(u, &(to32->frame_type));
-			err |= get_user(u, &(from->is_compressed));
-			err |= put_user(u, &(to32->is_compressed));
+			err = put_user(ptr_to_compat(from->handle), &(to32->handle));
+			err |= put_user(from->driver_type, &(to32->driver_type));
+			err |= put_user(from->input_size, &(to32->input_size));
+			err |= put_user(from->frame_width, &(to32->frame_width));
+			err |= put_user(from->frame_height, &(to32->frame_height));
+			err |= put_user(from->frame_type, &(to32->frame_type));
+			err |= put_user(from->is_compressed, &(to32->is_compressed));
 		}
 	}
 	break;
@@ -2606,153 +2550,85 @@ static long vcodec_unlocked_compat_ioctl(struct file *file, unsigned int cmd,
 					unsigned long arg)
 {
 	long ret = 0;
-	/* pr_debug("vcodec_unlocked_compat_ioctl: 0x%x\n", cmd); */
+
 	switch (cmd) {
 	case VCODEC_ALLOC_NON_CACHE_BUFFER:
 	case VCODEC_FREE_NON_CACHE_BUFFER:
-	{
-		struct COMPAT_VAL_MEMORY_T __user *data32;
-		struct VAL_MEMORY_T __user *data;
-		int err;
+	case VCODEC_INC_PWR_USER:
+	case VCODEC_DEC_PWR_USER:
+		return vcodec_unlocked_ioctl(file, cmd, arg);
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(struct VAL_MEMORY_T));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = compat_copy_struct(VAL_MEMORY_TYPE, COPY_FROM_USER,
-					(void *)data32, (void *)data);
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, cmd,
-						(unsigned long)data);
-
-		err = compat_copy_struct(VAL_MEMORY_TYPE, COPY_TO_USER,
-					(void *)data32, (void *)data);
-
-		if (err)
-			return err;
-		return ret;
-	}
-	break;
 	case VCODEC_LOCKHW:
 	case VCODEC_UNLOCKHW:
 	{
-		struct COMPAT_VAL_HW_LOCK_T __user *data32;
-		struct VAL_HW_LOCK_T __user *data;
+		struct COMPAT_VAL_HW_LOCK_T __user *data32 = compat_ptr(arg);
+		struct VAL_HW_LOCK_T data;
 		int err;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(struct VAL_HW_LOCK_T));
-		if (data == NULL)
-			return -EFAULT;
 
 		err = compat_copy_struct(VAL_HW_LOCK_TYPE, COPY_FROM_USER,
-					(void *)data32, (void *)data);
+					 data32, &data);
 		if (err)
 			return err;
 
-		ret = file->f_op->unlocked_ioctl(file, cmd,
-						(unsigned long)data);
+		ret = (cmd == VCODEC_LOCKHW) ?
+			vcodec_lockhw_k(&data) : vcodec_unlockhw_k(&data);
+		if (ret)
+			return ret;
 
 		err = compat_copy_struct(VAL_HW_LOCK_TYPE, COPY_TO_USER,
-					(void *)data32, (void *)data);
-
-		if (err)
-			return err;
-		return ret;
+					 data32, &data);
+		return err ? err : ret;
 	}
-	break;
-
-	case VCODEC_INC_PWR_USER:
-	case VCODEC_DEC_PWR_USER:
-	{
-		struct COMPAT_VAL_POWER_T __user *data32;
-		struct VAL_POWER_T __user *data;
-		int err;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(struct VAL_POWER_T));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = compat_copy_struct(VAL_POWER_TYPE, COPY_FROM_USER,
-					(void *)data32, (void *)data);
-
-		if (err)
-			return err;
-
-		ret = file->f_op->unlocked_ioctl(file, cmd,
-						(unsigned long)data);
-
-		err = compat_copy_struct(VAL_POWER_TYPE, COPY_TO_USER,
-					(void *)data32, (void *)data);
-
-		if (err)
-			return err;
-		return ret;
-	}
-	break;
 
 	case VCODEC_WAITISR:
 	{
-		struct COMPAT_VAL_ISR_T __user *data32;
-		struct VAL_ISR_T __user *data;
+		struct COMPAT_VAL_ISR_T __user *data32 = compat_ptr(arg);
+		struct VAL_ISR_T data;
+		bool updated = false;
 		int err;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(struct VAL_ISR_T));
-		if (data == NULL)
-			return -EFAULT;
-
 		err = compat_copy_struct(VAL_ISR_TYPE, COPY_FROM_USER,
-					(void *)data32, (void *)data);
+					 data32, &data);
 		if (err)
 			return err;
 
-		ret = file->f_op->unlocked_ioctl(file, VCODEC_WAITISR,
-						(unsigned long)data);
+		ret = vcodec_waitisr_k(&data, &updated);
+		if (ret)
+			return ret;
 
-		err = compat_copy_struct(VAL_ISR_TYPE, COPY_TO_USER,
-					(void *)data32, (void *)data);
-
-		if (err)
-			return err;
+		if (updated) {
+			err = compat_copy_struct(VAL_ISR_TYPE, COPY_TO_USER,
+						 data32, &data);
+			if (err)
+				return err;
+		}
 		return ret;
 	}
-	break;
 
 	case VCODEC_SET_FRAME_INFO:
 	{
-		struct COMPAT_VAL_FRAME_INFO_T __user *data32;
-		struct VAL_FRAME_INFO_T __user *data;
+		struct COMPAT_VAL_FRAME_INFO_T __user *data32 = compat_ptr(arg);
+		struct VAL_FRAME_INFO_T data;
 		int err;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(struct VAL_FRAME_INFO_T));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = compat_copy_struct(VAL_FRAME_INFO_TYPE,
-				COPY_FROM_USER, (void *)data32, (void *)data);
+		err = compat_copy_struct(VAL_FRAME_INFO_TYPE, COPY_FROM_USER,
+					 data32, &data);
 		if (err)
 			return err;
 
-		ret = file->f_op->unlocked_ioctl(file, VCODEC_SET_FRAME_INFO,
-						(unsigned long)data);
+		ret = vcodec_set_frame_info_k(&data);
+		if (ret)
+			return ret;
 
 		err = compat_copy_struct(VAL_FRAME_INFO_TYPE, COPY_TO_USER,
-					(void *)data32, (void *)data);
-
-		if (err)
-			return err;
+					 data32, &data);
+		return err ? err : ret;
 	}
 
 	default:
-		return vcodec_unlocked_ioctl(file, cmd, arg);
+		return vcodec_unlocked_ioctl(file, cmd,
+					     (unsigned long)compat_ptr(arg));
 	}
-	return 0;
 }
 #else
 #define vcodec_unlocked_compat_ioctl NULL
@@ -2893,13 +2769,13 @@ static int vcodec_release(struct inode *inode, struct file *file)
 	return 0;
 }
 
-void vcodec_vma_open(struct vm_area_struct *vma)
+static void vcodec_vma_open(struct vm_area_struct *vma)
 {
 	pr_debug("%s, virt %lx, phys %lx\n", __func__, vma->vm_start,
 			vma->vm_pgoff << PAGE_SHIFT);
 }
 
-void vcodec_vma_close(struct vm_area_struct *vma)
+static void vcodec_vma_close(struct vm_area_struct *vma)
 {
 	pr_debug("%s, virt %lx, phys %lx\n", __func__, vma->vm_start,
 			vma->vm_pgoff << PAGE_SHIFT);
@@ -3100,7 +2976,7 @@ static int vcodec_probe(struct platform_device *dev)
 		pr_info("[VCODEC] Can't add Vcodec Device\n");
 	}
 
-	vcodec_class = class_create(THIS_MODULE, VCODEC_DEVNAME);
+	vcodec_class = class_create(VCODEC_DEVNAME);
 	if (IS_ERR(vcodec_class)) {
 		ret = PTR_ERR(vcodec_class);
 		pr_info("[VCODEC] Unable to create class err = %d ",
@@ -3125,7 +3001,7 @@ static int vcodec_probe(struct platform_device *dev)
 		pr_info("[VCODEC] Can't add Vcodec Device 2\n");
 	}
 
-	vcodec_class2 = class_create(THIS_MODULE, VCODEC_DEVNAME2);
+	vcodec_class2 = class_create(VCODEC_DEVNAME2);
 	if (IS_ERR(vcodec_class2)) {
 		ret = PTR_ERR(vcodec_class2);
 		pr_info("[VCODEC] Unable to create class 2, err = %d", ret);
@@ -3254,10 +3130,9 @@ static int vcodec_probe(struct platform_device *dev)
 	return 0;
 }
 
-static int vcodec_remove(struct platform_device *pDev)
+static void vcodec_remove(struct platform_device *pDev)
 {
 	pr_debug("%s\n", __func__);
-	return 0;
 }
 
 #ifdef CONFIG_MTK_HIBERNATION

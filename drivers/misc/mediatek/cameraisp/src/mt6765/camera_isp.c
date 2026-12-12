@@ -29,6 +29,7 @@
 #include <linux/uaccess.h>
 #include <linux/atomic.h>
 #include <linux/sched.h>
+#include <linux/sched/clock.h>
 #include <linux/mm.h>
 #include <linux/vmalloc.h>
 #include <linux/of_platform.h>
@@ -4928,34 +4929,16 @@ EXIT:
  *****************************************************************************/
 static atomic_t g_imem_ref_cnt[ISP_REF_CNT_ID_MAX];
 /*  */
-/* static long ISP_REF_CNT_CTRL_FUNC(unsigned int Param) */
-static long ISP_REF_CNT_CTRL_FUNC(unsigned long Param)
+static long ISP_REF_CNT_CTRL_FUNC_K(struct ISP_REF_CNT_CTRL_STRUCT *pRefCntCtrl)
 {
 	signed int Ret = 0;
-	struct ISP_REF_CNT_CTRL_STRUCT ref_cnt_ctrl;
+	struct ISP_REF_CNT_CTRL_STRUCT ref_cnt_ctrl = *pRefCntCtrl;
 	signed int imem_ref_cnt = 0;
 
-	/* pr_info("[rc]+ QQ"); */ /* for memory corruption check */
-
-
-	/* //////////////////---add lock here */
-	/* spin_lock_irq(&(IspInfo.SpinLock)); */
-	/* ////////////////// */
-	/*  */
 	if (IspInfo.DebugMask & ISP_DBG_REF_CNT_CTRL)
 		pr_info("[rc]+");
 
-	/*  */
-	if (NULL == (void __user *)Param)  {
-		pr_err("[rc]NULL Param");
-		/* //////////////////---add unlock here */
-		/* spin_unlock_irqrestore(&(IspInfo.SpinLock), flags); */
-		/* ////////////////// */
-		return -EFAULT;
-	}
-	/*  */
-	if (copy_from_user(&ref_cnt_ctrl, (void __user *)Param,
-	    sizeof(struct ISP_REF_CNT_CTRL_STRUCT)) == 0) {
+	if (1) {
 
 
 		if (IspInfo.DebugMask & ISP_DBG_REF_CNT_CTRL)
@@ -5044,12 +5027,23 @@ static long ISP_REF_CNT_CTRL_FUNC(unsigned long Param)
 	if (IspInfo.DebugMask & ISP_DBG_REF_CNT_CTRL)
 		pr_info("[rc]-");
 
-	/* pr_info("[rc]QQ return value:(%d)", Ret); */
-	/*  */
-	/* //////////////////---add unlock here */
-	/* spin_unlock_irqrestore(&(IspInfo.SpinLock), flags); */
-	/* ////////////////// */
 	return Ret;
+}
+
+static long ISP_REF_CNT_CTRL_FUNC(unsigned long Param)
+{
+	struct ISP_REF_CNT_CTRL_STRUCT ref_cnt_ctrl;
+
+	if ((void __user *)Param == NULL) {
+		pr_err("[rc]NULL Param");
+		return -EFAULT;
+	}
+	if (copy_from_user(&ref_cnt_ctrl, (void __user *)Param,
+	    sizeof(struct ISP_REF_CNT_CTRL_STRUCT)) != 0) {
+		pr_err("[rc]copy_from_user failed");
+		return -EFAULT;
+	}
+	return ISP_REF_CNT_CTRL_FUNC_K(&ref_cnt_ctrl);
 }
 /******************************************************************************
  *
@@ -5083,31 +5077,14 @@ static struct S_START_T gSTime[ISP_IRQ_TYPE_AMOUNT] = {{0} };
 static unsigned int m_LastMNum[_cam_max_] = {0}; /* imgo/rrzo */
 
 #endif
-/* static long ISP_Buf_CTRL_FUNC(unsigned int Param) */
-static long ISP_Buf_CTRL_FUNC(unsigned long Param)
+static long ISP_Buf_CTRL_FUNC_K(struct ISP_BUFFER_CTRL_STRUCT *pBufCtrl)
 {
 	signed int Ret = 0;
 	enum _isp_dma_enum_ rt_dma;
 	unsigned int i = 0;
-	/*    unsigned int x = 0;*/
-	/*    unsigned int iBuf = 0;*/
-	/*    unsigned int size = 0;*/
-	/*    unsigned int bWaitBufRdy = 0;*/
-	struct ISP_BUFFER_CTRL_STRUCT         rt_buf_ctrl;
-	/*    unsigned int flags;*/
-	/*    struct ISP_RT_BUF_INFO_STRUCT       rt_buf_info;*/
-	/*    struct ISP_DEQUE_BUF_INFO_STRUCT    deque_buf;*/
-	/*    enum ISP_IRQ_TYPE_ENUM irqT = ISP_IRQ_TYPE_AMOUNT;*/
-	/*    enum ISP_IRQ_TYPE_ENUM irqT_Lock = ISP_IRQ_TYPE_AMOUNT;*/
-	/*    bool CurVF_En = MFALSE;*/
-	/*  */
-	if ((void __user *)Param == NULL)  {
-		pr_err("[rtbc]NULL Param");
-		return -EFAULT;
-	}
-	/*  */
-	if (copy_from_user(&rt_buf_ctrl, (void __user *)Param,
-	    sizeof(struct ISP_BUFFER_CTRL_STRUCT)) == 0) {
+	struct ISP_BUFFER_CTRL_STRUCT rt_buf_ctrl = *pBufCtrl;
+
+	if (1) {
 		if (rt_buf_ctrl.module >= ISP_IRQ_TYPE_AMOUNT ||
 		    rt_buf_ctrl.module < 0) {
 			pr_err("[rtbc]not supported module:0x%x\n",
@@ -5272,6 +5249,22 @@ static long ISP_Buf_CTRL_FUNC(unsigned long Param)
 	}
 
 	return Ret;
+}
+
+static long ISP_Buf_CTRL_FUNC(unsigned long Param)
+{
+	struct ISP_BUFFER_CTRL_STRUCT rt_buf_ctrl;
+
+	if ((void __user *)Param == NULL) {
+		pr_err("[rtbc]NULL Param");
+		return -EFAULT;
+	}
+	if (copy_from_user(&rt_buf_ctrl, (void __user *)Param,
+	    sizeof(struct ISP_BUFFER_CTRL_STRUCT)) != 0) {
+		pr_err("[rtbc]copy_from_user failed");
+		return -EFAULT;
+	}
+	return ISP_Buf_CTRL_FUNC_K(&rt_buf_ctrl);
 }
 
 #ifndef EP_NO_PMQOS
@@ -6310,8 +6303,8 @@ static signed int ISP_REGISTER_IRQ_USERKEY(char *userName)
 			/* IrqUserKey_UserInfo[i].userName=userName; */
 			memset((void *)IrqUserKey_UserInfo[i].userName, 0,
 				sizeof(IrqUserKey_UserInfo[i].userName));
-			strncpy((void *)IrqUserKey_UserInfo[i].userName,
-				userName, USERKEY_STR_LEN-1);
+			strscpy(IrqUserKey_UserInfo[i].userName,
+				userName, sizeof(IrqUserKey_UserInfo[i].userName));
 			IrqUserKey_UserInfo[i].userKey = FirstUnusedIrqUserKey;
 			key = FirstUnusedIrqUserKey;
 			FirstUnusedIrqUserKey++;
@@ -8735,7 +8728,7 @@ static long ISP_ioctl(struct file *pFile, unsigned int Cmd, unsigned long Param)
 		break;
 	}
 	case  ISP_SET_SEC_DAPC_REG:
-		pr_info("ISP_SET_SEC_DAPC_REG = %d\n", ISP_SET_SEC_DAPC_REG);
+		pr_info("ISP_SET_SEC_DAPC_REG = %lu\n", (unsigned long)ISP_SET_SEC_DAPC_REG);
 		if (copy_from_user(
 		    Dapc_Reg,
 		    (void *)Param,
@@ -8820,127 +8813,96 @@ EXIT:
  *****************************************************************************/
 static int compat_get_isp_read_register_data(
 	struct compat_ISP_REG_IO_STRUCT __user *data32,
-	struct ISP_REG_IO_STRUCT __user *data)
+	struct ISP_REG_IO_STRUCT *data)
 {
 	compat_uint_t count;
 	compat_uptr_t uptr;
 	int err = 0;
 
 	err = get_user(uptr, &data32->pData);
-	err |= put_user(compat_ptr(uptr), &data->pData);
+	data->pData = compat_ptr(uptr);
 	err |= get_user(count, &data32->Count);
-	err |= put_user(count, &data->Count);
+	data->Count = count;
 	return err;
 }
 
 static int compat_put_isp_read_register_data(
 	struct compat_ISP_REG_IO_STRUCT __user *data32,
-	struct ISP_REG_IO_STRUCT __user *data)
+	struct ISP_REG_IO_STRUCT *data)
 {
-	compat_uint_t count;
-	/*      compat_uptr_t uptr;*/
-	int err = 0;
-	/* Assume data pointer is unchanged. */
-	/* err = get_user(compat_ptr(uptr),     &data->pData); */
-	/* err |= put_user(uptr, &data32->pData); */
-	err |= get_user(count, &data->Count);
-	err |= put_user(count, &data32->Count);
-	return err;
+	return put_user(data->Count, &data32->Count);
 }
-
-
-
-
 
 static int compat_get_isp_buf_ctrl_struct_data(
 	struct compat_ISP_BUFFER_CTRL_STRUCT __user *data32,
-	struct ISP_BUFFER_CTRL_STRUCT __user *data)
+	struct ISP_BUFFER_CTRL_STRUCT *data)
 {
 	compat_uint_t tmp, tmp2, tmp3;
 	compat_uptr_t uptr;
 	int err = 0;
 
 	err = get_user(tmp, &data32->ctrl);
-	err |= put_user(tmp, &data->ctrl);
+	data->ctrl = tmp;
 	err |= get_user(tmp2, &data32->module);
-	err |= put_user(tmp2, &data->module);
+	data->module = tmp2;
 	err |= get_user(tmp3, &data32->buf_id);
-	err |= put_user(tmp3, &data->buf_id);
+	data->buf_id = tmp3;
 	err |= get_user(uptr, &data32->data_ptr);
-	err |= put_user(compat_ptr(uptr), &data->data_ptr);
+	data->data_ptr = compat_ptr(uptr);
 	err |= get_user(uptr, &data32->ex_data_ptr);
-	err |= put_user(compat_ptr(uptr), &data->ex_data_ptr);
+	data->ex_data_ptr = compat_ptr(uptr);
 	err |= get_user(uptr, &data32->pExtend);
-	err |= put_user(compat_ptr(uptr), &data->pExtend);
+	data->pExtend = compat_ptr(uptr);
 
 	return err;
 }
 
 static int compat_put_isp_buf_ctrl_struct_data(
 	struct compat_ISP_BUFFER_CTRL_STRUCT __user *data32,
-	struct ISP_BUFFER_CTRL_STRUCT __user *data)
+	struct ISP_BUFFER_CTRL_STRUCT *data)
 {
-	compat_uint_t tmp, tmp2, tmp3;
-	/*      compat_uptr_t uptr;*/
 	int err = 0;
 
-	err = get_user(tmp, &data->ctrl);
-	err |= put_user(tmp, &data32->ctrl);
-	err |= get_user(tmp2, &data->module);
-	err |= put_user(tmp2, &data32->module);
-	err |= get_user(tmp3, &data->buf_id);
-	err |= put_user(tmp3, &data32->buf_id);
-	/* Assume data pointer is unchanged. */
-	/* err |= get_user(compat_ptr(uptr), &data->data_ptr); */
-	/* err |= put_user(uptr, &data32->data_ptr); */
-	/* err |= get_user(compat_ptr(uptr), &data->ex_data_ptr); */
-	/* err |= put_user(uptr, &data32->ex_data_ptr); */
-	/* err |= get_user(compat_ptr(uptr), &data->pExtend); */
-	/* err |= put_user(uptr, &data32->pExtend); */
+	err = put_user(data->ctrl, &data32->ctrl);
+	err |= put_user(data->module, &data32->module);
+	err |= put_user(data->buf_id, &data32->buf_id);
 
 	return err;
 }
 
 static int compat_get_isp_ref_cnt_ctrl_struct_data(
 	struct compat_ISP_REF_CNT_CTRL_STRUCT __user *data32,
-	struct ISP_REF_CNT_CTRL_STRUCT __user *data)
+	struct ISP_REF_CNT_CTRL_STRUCT *data)
 {
 	compat_uint_t tmp, tmp2;
 	compat_uptr_t uptr;
 	int err = 0;
 
 	err = get_user(tmp, &data32->ctrl);
-	err |= put_user(tmp, &data->ctrl);
+	data->ctrl = tmp;
 	err |= get_user(tmp2, &data32->id);
-	err |= put_user(tmp2, &data->id);
+	data->id = tmp2;
 	err |= get_user(uptr, &data32->data_ptr);
-	err |= put_user(compat_ptr(uptr), &data->data_ptr);
+	data->data_ptr = compat_ptr(uptr);
 
 	return err;
 }
 
 static int compat_put_isp_ref_cnt_ctrl_struct_data(
 	struct compat_ISP_REF_CNT_CTRL_STRUCT __user *data32,
-	struct ISP_REF_CNT_CTRL_STRUCT __user *data)
+	struct ISP_REF_CNT_CTRL_STRUCT *data)
 {
-	compat_uint_t tmp, tmp2;
-	/*      compat_uptr_t uptr;*/
 	int err = 0;
 
-	err = get_user(tmp, &data->ctrl);
-	err |= put_user(tmp, &data32->ctrl);
-	err |= get_user(tmp2, &data->id);
-	err |= put_user(tmp2, &data32->id);
-	/* Assume data pointer is unchanged. */
-	/* err |= get_user(compat_ptr(uptr), &data->data_ptr); */
-	/* err |= put_user(uptr, &data32->data_ptr); */
+	err = put_user(data->ctrl, &data32->ctrl);
+	err |= put_user(data->id, &data32->id);
 
 	return err;
 }
 
 static int compat_get_isp_dump_buffer(
 	struct compat_ISP_DUMP_BUFFER_STRUCT __user *data32,
-	struct ISP_DUMP_BUFFER_STRUCT __user *data)
+	struct ISP_DUMP_BUFFER_STRUCT *data)
 {
 	compat_uint_t count;
 	compat_uint_t cmd;
@@ -8948,17 +8910,17 @@ static int compat_get_isp_dump_buffer(
 	int err = 0;
 
 	err = get_user(cmd, &data32->DumpCmd);
-	err |= put_user(cmd, &data->DumpCmd);
+	data->DumpCmd = cmd;
 	err |= get_user(uptr, &data32->pBuffer);
-	err |= put_user(compat_ptr(uptr), &data->pBuffer);
+	data->pBuffer = compat_ptr(uptr);
 	err |= get_user(count, &data32->BytesofBufferSize);
-	err |= put_user(count, &data->BytesofBufferSize);
+	data->BytesofBufferSize = count;
 	return err;
 }
 
 static int compat_get_isp_mem_info(
 	struct compat_ISP_MEM_INFO_STRUCT __user *data32,
-	struct ISP_MEM_INFO_STRUCT __user *data)
+	struct ISP_MEM_INFO_STRUCT *data)
 {
 	compat_uint_t cmd;
 	compat_uint_t mempa;
@@ -8967,50 +8929,15 @@ static int compat_get_isp_mem_info(
 	int err = 0;
 
 	err = get_user(cmd, &data32->MemInfoCmd);
-	err |= put_user(cmd, &data->MemInfoCmd);
+	data->MemInfoCmd = cmd;
 	err |= get_user(mempa, &data32->MemPa);
-	err |= put_user(mempa, &data->MemPa);
+	data->MemPa = mempa;
 	err |= get_user(uptr, &data32->MemVa);
-	err |= put_user(compat_ptr(uptr), &data->MemVa);
+	data->MemVa = compat_ptr(uptr);
 	err |= get_user(size, &data32->MemSizeDiff);
-	err |= put_user(size, &data->MemSizeDiff);
+	data->MemSizeDiff = size;
 	return err;
 }
-
-#if 0
-static int compat_get_isp_register_userkey_struct_data(
-	compat_ISP_REGISTER_USERKEY_STRUCT __user *data32,
-	struct ISP_REGISTER_USERKEY_STRUCT __user *data)
-{
-	compat_uint_t tmp;
-	compat_uptr_t uptr;
-	int err = 0;
-
-	err = get_user(tmp, &data32->userKey);
-	err |= put_user(tmp, &data->userKey);
-	err |= get_user(uptr, &data32->userName);
-	/* err |= put_user(compat_ptr(uptr), &data->userName); */
-
-	return err;
-}
-
-static int compat_put_isp_register_userkey_struct_data(
-	compat_ISP_REGISTER_USERKEY_STRUCT __user *data32,
-	struct ISP_REGISTER_USERKEY_STRUCT __user *data)
-{
-	compat_uint_t tmp;
-	/*      compat_uptr_t uptr;*/
-	int err = 0;
-
-	err = get_user(tmp, &data->userKey);
-	err |= put_user(tmp, &data32->userKey);
-	/* Assume data pointer is unchanged. */
-	/* err |= get_user(uptr, &data->userName); */
-	/* err |= put_user(uptr, &data32->userName); */
-
-	return err;
-}
-#endif
 
 static long ISP_ioctl_compat(struct file *filp, unsigned int cmd,
 			unsigned long arg)
@@ -9022,24 +8949,20 @@ static long ISP_ioctl_compat(struct file *filp, unsigned int cmd,
 
 	switch (cmd) {
 	case COMPAT_ISP_READ_REGISTER: {
-		struct compat_ISP_REG_IO_STRUCT __user *data32;
-		struct ISP_REG_IO_STRUCT __user *data;
-
+		struct compat_ISP_REG_IO_STRUCT __user *data32 = compat_ptr(arg);
+		struct ISP_REG_IO_STRUCT data;
 		int err = 0;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL || filp->private_data == NULL)
 			return -EFAULT;
 
-		err = compat_get_isp_read_register_data(data32, data);
+		err = compat_get_isp_read_register_data(data32, &data);
 		if (err) {
 			pr_info("compat_get_isp_read_register_data error!!!\n");
 			return err;
 		}
-		ret = filp->f_op->unlocked_ioctl(filp, ISP_READ_REGISTER,
-			(unsigned long)data);
-		err = compat_put_isp_read_register_data(data32, data);
+		ret = ISP_ReadReg(&data);
+		err = compat_put_isp_read_register_data(data32, &data);
 		if (err) {
 			pr_info("compat_put_isp_read_register_data error!!!\n");
 			return err;
@@ -9047,206 +8970,141 @@ static long ISP_ioctl_compat(struct file *filp, unsigned int cmd,
 		return ret;
 	}
 	case COMPAT_ISP_WRITE_REGISTER: {
-		struct compat_ISP_REG_IO_STRUCT __user *data32;
-		struct ISP_REG_IO_STRUCT __user *data;
-
+		struct compat_ISP_REG_IO_STRUCT __user *data32 = compat_ptr(arg);
+		struct ISP_REG_IO_STRUCT data;
 		int err = 0;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL || filp->private_data == NULL)
 			return -EFAULT;
 
-		err = compat_get_isp_read_register_data(data32, data);
+		err = compat_get_isp_read_register_data(data32, &data);
 		if (err) {
 			pr_info("COMPAT_ISP_WRITE_REGISTER error!!!\n");
 			return err;
 		}
-		ret = filp->f_op->unlocked_ioctl(filp, ISP_WRITE_REGISTER,
-			(unsigned long)data);
-		return ret;
+		return ISP_WriteReg(&data);
 	}
 	case COMPAT_ISP_BUFFER_CTRL: {
-		struct compat_ISP_BUFFER_CTRL_STRUCT __user *data32;
-		struct ISP_BUFFER_CTRL_STRUCT __user *data;
-
+		struct compat_ISP_BUFFER_CTRL_STRUCT __user *data32 = compat_ptr(arg);
+		struct ISP_BUFFER_CTRL_STRUCT data;
 		int err = 0;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL || filp->private_data == NULL)
 			return -EFAULT;
 
-		err = compat_get_isp_buf_ctrl_struct_data(data32, data);
-		if (err)
-			return err;
-
+		err = compat_get_isp_buf_ctrl_struct_data(data32, &data);
 		if (err) {
 			pr_info("compat_get_isp_buf_ctrl error!!!\n");
 			return err;
 		}
-		ret = filp->f_op->unlocked_ioctl(filp, ISP_BUFFER_CTRL,
-			(unsigned long)data);
-		err = compat_put_isp_buf_ctrl_struct_data(data32, data);
-
+		ret = ISP_Buf_CTRL_FUNC_K(&data);
+		err = compat_put_isp_buf_ctrl_struct_data(data32, &data);
 		if (err) {
 			pr_info("compat_put_isp_buf_ctrl error!!!\n");
 			return err;
 		}
 		return ret;
-
 	}
 	case COMPAT_ISP_REF_CNT_CTRL: {
-		struct compat_ISP_REF_CNT_CTRL_STRUCT __user *data32;
-		struct ISP_REF_CNT_CTRL_STRUCT __user *data;
-
+		struct compat_ISP_REF_CNT_CTRL_STRUCT __user *data32 = compat_ptr(arg);
+		struct ISP_REF_CNT_CTRL_STRUCT data;
 		int err = 0;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL || filp->private_data == NULL)
 			return -EFAULT;
 
-		err = compat_get_isp_ref_cnt_ctrl_struct_data(data32, data);
+		err = compat_get_isp_ref_cnt_ctrl_struct_data(data32, &data);
 		if (err) {
 			pr_info("compat_get_isp_ref_cnt_ctrl error!!!\n");
 			return err;
 		}
-		ret = filp->f_op->unlocked_ioctl(filp, ISP_REF_CNT_CTRL,
-			(unsigned long)data);
-		err = compat_put_isp_ref_cnt_ctrl_struct_data(data32, data);
+		ret = ISP_REF_CNT_CTRL_FUNC_K(&data);
+		err = compat_put_isp_ref_cnt_ctrl_struct_data(data32, &data);
 		if (err) {
 			pr_info("compat_put_isp_ref_cnt_ctrl_ error!!!\n");
 			return err;
 		}
 		return ret;
 	}
-#if 0
-	case COMPAT_ISP_REGISTER_IRQ_USER_KEY: {
-		compat_ISP_REGISTER_USERKEY_STRUCT __user *data32;
-		struct ISP_REGISTER_USERKEY_STRUCT __user *data;
-
-		int err = 0;
-
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
-			return -EFAULT;
-
-		err = compat_get_isp_register_userkey_struct_data(data32, data);
-		if (err) {
-			pr_info("compat_get_isp_register_userkey error!!!\n");
-			return err;
-		}
-		ret = filp->f_op->unlocked_ioctl(filp,
-				ISP_REGISTER_IRQ_USER_KEY, (unsigned long)data);
-		err = compat_put_isp_register_userkey_struct_data(data32, data);
-		if (err) {
-			pr_info("compat_put_isp_register_userkey error!!!\n");
-			return err;
-		}
-		return ret;
-	}
-#endif
 	case COMPAT_ISP_DEBUG_FLAG: {
-		/* compat_ptr(arg) will convert the arg */
 		ret = filp->f_op->unlocked_ioctl(filp, ISP_DEBUG_FLAG,
 			(unsigned long)compat_ptr(arg));
 		return ret;
 	}
 	case COMPAT_ISP_GET_INT_ERR: {
-		/* compat_ptr(arg) will convert the arg */
-		ret =
-			filp->f_op->unlocked_ioctl(filp, ISP_GET_INT_ERR,
-					   (unsigned long)compat_ptr(arg));
+		ret = filp->f_op->unlocked_ioctl(filp, ISP_GET_INT_ERR,
+			(unsigned long)compat_ptr(arg));
 		return ret;
 	}
 	case COMPAT_ISP_GET_DMA_ERR: {
-		/* compat_ptr(arg) will convert the arg */
-		ret =
-			filp->f_op->unlocked_ioctl(filp, ISP_GET_DMA_ERR,
-					   (unsigned long)compat_ptr(arg));
+		ret = filp->f_op->unlocked_ioctl(filp, ISP_GET_DMA_ERR,
+			(unsigned long)compat_ptr(arg));
 		return ret;
 	}
 	case COMPAT_ISP_WAKELOCK_CTRL: {
-		ret =
-			filp->f_op->unlocked_ioctl(filp, ISP_WAKELOCK_CTRL,
-					   (unsigned long)compat_ptr(arg));
+		ret = filp->f_op->unlocked_ioctl(filp, ISP_WAKELOCK_CTRL,
+			(unsigned long)compat_ptr(arg));
 		return ret;
 	}
 	case COMPAT_ISP_GET_DROP_FRAME: {
-		ret =
-			filp->f_op->unlocked_ioctl(filp, ISP_GET_DROP_FRAME,
-					   (unsigned long)compat_ptr(arg));
+		ret = filp->f_op->unlocked_ioctl(filp, ISP_GET_DROP_FRAME,
+			(unsigned long)compat_ptr(arg));
 		return ret;
 	}
 	case COMPAT_ISP_GET_CUR_SOF: {
-		ret =
-			filp->f_op->unlocked_ioctl(filp, ISP_GET_CUR_SOF,
-					   (unsigned long)compat_ptr(arg));
+		ret = filp->f_op->unlocked_ioctl(filp, ISP_GET_CUR_SOF,
+			(unsigned long)compat_ptr(arg));
 		return ret;
 	}
 	case COMPAT_ISP_RESET_BY_HWMODULE: {
-		ret =
-			filp->f_op->unlocked_ioctl(filp, ISP_RESET_BY_HWMODULE,
-					   (unsigned long)compat_ptr(arg));
+		ret = filp->f_op->unlocked_ioctl(filp, ISP_RESET_BY_HWMODULE,
+			(unsigned long)compat_ptr(arg));
 		return ret;
 	}
 	case COMPAT_ISP_DUMP_ISR_LOG: {
-		ret =
-			filp->f_op->unlocked_ioctl(filp, ISP_DUMP_ISR_LOG,
-					   (unsigned long)compat_ptr(arg));
+		ret = filp->f_op->unlocked_ioctl(filp, ISP_DUMP_ISR_LOG,
+			(unsigned long)compat_ptr(arg));
 		return ret;
 	}
 	case COMPAT_ISP_VF_LOG: {
-		ret =
-			filp->f_op->unlocked_ioctl(filp, ISP_VF_LOG,
-					   (unsigned long)compat_ptr(arg));
+		ret = filp->f_op->unlocked_ioctl(filp, ISP_VF_LOG,
+			(unsigned long)compat_ptr(arg));
 		return ret;
 	}
 	case COMPAT_ISP_GET_START_TIME: {
-		ret =
-			filp->f_op->unlocked_ioctl(filp, ISP_GET_START_TIME,
-					   (unsigned long)compat_ptr(arg));
+		ret = filp->f_op->unlocked_ioctl(filp, ISP_GET_START_TIME,
+			(unsigned long)compat_ptr(arg));
 		return ret;
 	}
 	case COMPAT_ISP_DUMP_BUFFER: {
-		struct compat_ISP_DUMP_BUFFER_STRUCT __user *data32;
-		struct ISP_DUMP_BUFFER_STRUCT __user *data;
-
+		struct compat_ISP_DUMP_BUFFER_STRUCT __user *data32 = compat_ptr(arg);
+		struct ISP_DUMP_BUFFER_STRUCT data;
 		int err = 0;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL || filp->private_data == NULL)
 			return -EFAULT;
 
-		err = compat_get_isp_dump_buffer(data32, data);
+		err = compat_get_isp_dump_buffer(data32, &data);
 		if (err) {
 			pr_info("COMPAT_ISP_DUMP_BUFFER error!!!\n");
 			return err;
 		}
-		ret = filp->f_op->unlocked_ioctl(filp, ISP_DUMP_BUFFER,
-			(unsigned long)data);
-		return ret;
+		return ISP_DumpBuffer(&data);
 	}
 	case COMPAT_ISP_SET_MEM_INFO: {
-		struct compat_ISP_MEM_INFO_STRUCT __user *data32;
-		struct ISP_MEM_INFO_STRUCT __user *data;
+		struct compat_ISP_MEM_INFO_STRUCT __user *data32 = compat_ptr(arg);
+		struct ISP_MEM_INFO_STRUCT data;
 		int err = 0;
 
-		data32 = compat_ptr(arg);
-		data = compat_alloc_user_space(sizeof(*data));
-		if (data == NULL)
+		if (data32 == NULL || filp->private_data == NULL)
 			return -EFAULT;
-		err = compat_get_isp_mem_info(data32, data);
+
+		err = compat_get_isp_mem_info(data32, &data);
 		if (err) {
 			pr_info("COMPAT_ISP_SET_MEM_INFO error!!!\n");
 			return err;
 		}
-		ret = filp->f_op->unlocked_ioctl(filp, ISP_SET_MEM_INFO,
-			(unsigned long)data);
-		return ret;
+		return ISP_SetMemInfo(&data);
 	}
 	case COMPAT_ISP_TRANSFOR_CCU_REG: {
 		ret =
@@ -9360,8 +9218,9 @@ pr_info("- E. register IRQ:\n");
 	/*  */
 	for (i = 0; i < IRQ_USER_NUM_MAX; i++) {
 		FirstUnusedIrqUserKey = 1;
-		strncpy((void *)IrqUserKey_UserInfo[i].userName,
-			"DefaultUserNametoAllocMem", USERKEY_STR_LEN);
+		strscpy(IrqUserKey_UserInfo[i].userName,
+			"DefaultUserNametoAllocMem",
+			sizeof(IrqUserKey_UserInfo[i].userName));
 		IrqUserKey_UserInfo[i].userKey = -1;
 	}
 pr_info("- E. register IRQ: done\n");
@@ -9557,9 +9416,9 @@ static inline void ISP_StopHW(signed int module)
 	char moduleName[128];
 
 	if (module == ISP_CAM_A_IDX)
-		strncpy(moduleName, "CAMA", 5);
+		strscpy(moduleName, "CAMA", sizeof(moduleName));
 	else
-		strncpy(moduleName, "CAMB", 5);
+		strscpy(moduleName, "CAMB", sizeof(moduleName));
 
 	/* wait TG idle*/
 	loopCnt = 3;
@@ -9744,8 +9603,9 @@ static signed int ISP_release(
 	/*      */
 	for (i = 0; i < IRQ_USER_NUM_MAX; i++) {
 		FirstUnusedIrqUserKey = 1;
-		strncpy((void *)IrqUserKey_UserInfo[i].userName,
-			"DefaultUserNametoAllocMem", USERKEY_STR_LEN);
+		strscpy(IrqUserKey_UserInfo[i].userName,
+			"DefaultUserNametoAllocMem",
+			sizeof(IrqUserKey_UserInfo[i].userName));
 		IrqUserKey_UserInfo[i].userKey = -1;
 	}
 	if (IspInfo.BufInfo.Read.pData != NULL) {
@@ -10173,7 +10033,7 @@ static signed int ISP_probe(struct platform_device *pDev)
 
 
 		/* Create class register */
-		pIspClass = class_create(THIS_MODULE, "ispdrv");
+		pIspClass = class_create("ispdrv");
 		if (IS_ERR(pIspClass)) {
 			Ret = PTR_ERR(pIspClass);
 			pr_err("Unable to create class, err = %d\n", Ret);
@@ -10395,7 +10255,7 @@ EXIT:
 /******************************************************************************
  * Called when the device is being detached from the driver
  *****************************************************************************/
-static signed int ISP_remove(struct platform_device *pDev)
+static void ISP_remove(struct platform_device *pDev)
 {
 	/*    struct resource *pRes;*/
 	signed int IrqNum;
@@ -10451,7 +10311,6 @@ static signed int ISP_remove(struct platform_device *pDev)
 	class_destroy(pIspClass);
 	pIspClass = NULL;
 	/*  */
-	return 0;
 }
 
 static signed int ISP_suspend(
@@ -10471,8 +10330,7 @@ static signed int ISP_suspend(
 
 	ret = 0;
 	module = -1;
-	strncpy(moduleName, pDev->dev.of_node->name, sizeof(moduleName)-1);
-	moduleName[sizeof(moduleName)-1] = '\0';
+	strscpy(moduleName, pDev->dev.of_node->name, sizeof(moduleName));
 
 	/* update device node count*/
 	atomic_dec(&G_u4DevNodeCt);
@@ -10648,8 +10506,7 @@ static int ISP_resume(struct platform_device *pDev)
 
 	ret = 0;
 	module = -1;
-	strncpy(moduleName, pDev->dev.of_node->name, sizeof(moduleName)-1);
-	moduleName[sizeof(moduleName)-1] = '\0';
+	strscpy(moduleName, pDev->dev.of_node->name, sizeof(moduleName));
 
 	/* update device node count*/
 	atomic_inc(&G_u4DevNodeCt);
@@ -10731,7 +10588,7 @@ static int ISP_resume(struct platform_device *pDev)
 /*---------------------------------------------------------------------------*/
 #ifdef CONFIG_PM
 /*---------------------------------------------------------------------------*/
-int ISP_pm_suspend(struct device *device)
+static int ISP_pm_suspend(struct device *device)
 {
 	struct platform_device *pdev = to_platform_device(device);
 
@@ -10742,7 +10599,7 @@ int ISP_pm_suspend(struct device *device)
 	return ISP_suspend(pdev, PMSG_SUSPEND);
 }
 
-int ISP_pm_resume(struct device *device)
+static int ISP_pm_resume(struct device *device)
 {
 	struct platform_device *pdev = to_platform_device(device);
 
@@ -10755,7 +10612,7 @@ int ISP_pm_resume(struct device *device)
 
 /* extern void mt_irq_set_sens(unsigned int irq, unsigned int sens); */
 /* extern void mt_irq_set_polarity(unsigned int irq, unsigned int polarity); */
-int ISP_pm_restore_noirq(struct device *device)
+static int ISP_pm_restore_noirq(struct device *device)
 {
 	/*pr_debug("calling %s()\n", __func__);*/
 #ifndef CONFIG_OF
@@ -10992,11 +10849,10 @@ static int proc_isp_p2_ke_dump_open(struct inode *inode, struct file *file)
 {
 	return single_open(file, isp_p2_ke_dump_read, NULL);
 }
-static const struct file_operations isp_p2_ke_dump_proc_fops = {
-	.owner = THIS_MODULE,
-	.open = proc_isp_p2_ke_dump_open,
-	.read = seq_read,
-	.release = single_release,
+static const struct proc_ops isp_p2_ke_dump_proc_fops = {
+	.proc_open = proc_isp_p2_ke_dump_open,
+	.proc_read = seq_read,
+	.proc_release = single_release,
 };
 
 /******************************************************************************
@@ -11176,22 +11032,21 @@ static int proc_isp_p2_dump_open(struct inode *inode, struct file *file)
 	return single_open(file, isp_p2_dump_read, NULL);
 }
 
-static const struct file_operations isp_p2_dump_proc_fops = {
-	.owner = THIS_MODULE,
-	.open = proc_isp_p2_dump_open,
-	.read = seq_read,
-	.release = single_release,
+static const struct proc_ops isp_p2_dump_proc_fops = {
+	.proc_open = proc_isp_p2_dump_open,
+	.proc_read = seq_read,
+	.proc_release = single_release,
 };
 /******************************************************************************
  *
  *****************************************************************************/
-static const struct file_operations fcameraisp_proc_fops = {
-	.read = ISP_DumpRegToProc,
-	.write = ISP_RegDebug,
+static const struct proc_ops fcameraisp_proc_fops = {
+	.proc_read = ISP_DumpRegToProc,
+	.proc_write = ISP_RegDebug,
 };
-static const struct file_operations fcameraio_proc_fops = {
-	.read = CAMIO_DumpRegToProc,
-	.write = CAMIO_RegDebug,
+static const struct proc_ops fcameraio_proc_fops = {
+	.proc_read = CAMIO_DumpRegToProc,
+	.proc_write = CAMIO_RegDebug,
 };
 /******************************************************************************
  *
@@ -11728,7 +11583,7 @@ static signed int DMAErrHandler(void)
 #endif
 
 
-void IRQ_INT_ERR_CHECK_CAM(unsigned int WarnStatus, unsigned int ErrStatus,
+static void IRQ_INT_ERR_CHECK_CAM(unsigned int WarnStatus, unsigned int ErrStatus,
 			enum ISP_IRQ_TYPE_ENUM module)
 {
 	/* ERR print */
@@ -11831,7 +11686,7 @@ void IRQ_INT_ERR_CHECK_CAM(unsigned int WarnStatus, unsigned int ErrStatus,
 }
 
 
-enum CAM_FrameST Irq_CAM_FrameStatus(enum ISP_DEV_NODE_ENUM module,
+static enum CAM_FrameST Irq_CAM_FrameStatus(enum ISP_DEV_NODE_ENUM module,
 	enum ISP_IRQ_TYPE_ENUM irq_mod, unsigned int delayCheck)
 {
 	unsigned int dma_arry_map[_cam_max_] = {
@@ -12800,7 +12655,7 @@ irqreturn_t ISP_Irq_CAMSV_0(signed int  Irq, void *DeviceId)
 	unsigned int time_stamp;
 	/*  */
 	unsigned int cur_v_cnt = 0;
-	struct timeval time_frmb;
+	struct timespec64 time_frmb;
 	unsigned long long  sec = 0;
 	unsigned long       usec = 0;
 	ktime_t             time;
@@ -12816,7 +12671,7 @@ irqreturn_t ISP_Irq_CAMSV_0(signed int  Irq, void *DeviceId)
 	sec = cpu_clock(0);     /* ns */
 	do_div(sec, 1000);    /* usec */
 	usec = do_div(sec, 1000000);    /* sec and usec */
-	time_frmb.tv_usec = usec;
+	time_frmb.tv_nsec = usec * NSEC_PER_USEC;
 	time_frmb.tv_sec = sec;
 
 	#if (ISP_BOTTOMHALF_WORKQ == 1)
@@ -12968,7 +12823,7 @@ irqreturn_t ISP_Irq_CAMSV_0(signed int  Irq, void *DeviceId)
 				if (tmp & 0x1) {
 					IspInfo.IrqInfo.LastestSigTime_usec
 					    [module][cnt] =
-						(unsigned int)time_frmb.tv_usec;
+						(unsigned int)(time_frmb.tv_nsec / NSEC_PER_USEC);
 					IspInfo.IrqInfo.LastestSigTime_sec
 					    [module][cnt] =
 						(unsigned int) time_frmb.tv_sec;
@@ -13027,7 +12882,7 @@ irqreturn_t ISP_Irq_CAMSV_1(signed int  Irq, void *DeviceId)
 	unsigned int time_stamp;
 	/* */
 	unsigned int cur_v_cnt = 0;
-	struct timeval time_frmb;
+	struct timespec64 time_frmb;
 	unsigned long long  sec = 0;
 	unsigned long       usec = 0;
 	ktime_t             time;
@@ -13043,7 +12898,7 @@ irqreturn_t ISP_Irq_CAMSV_1(signed int  Irq, void *DeviceId)
 	sec = cpu_clock(0);     /* ns */
 	do_div(sec, 1000);    /* usec */
 	usec = do_div(sec, 1000000);    /* sec and usec */
-	time_frmb.tv_usec = usec;
+	time_frmb.tv_nsec = usec * NSEC_PER_USEC;
 	time_frmb.tv_sec = sec;
 
 	#if (ISP_BOTTOMHALF_WORKQ == 1)
@@ -13193,7 +13048,7 @@ irqreturn_t ISP_Irq_CAMSV_1(signed int  Irq, void *DeviceId)
 				if (tmp & 0x1) {
 					IspInfo.IrqInfo.LastestSigTime_usec
 					    [module][cnt] =
-						(unsigned int)time_frmb.tv_usec;
+						(unsigned int)(time_frmb.tv_nsec / NSEC_PER_USEC);
 					IspInfo.IrqInfo.LastestSigTime_sec
 					    [module][cnt] =
 						(unsigned int) time_frmb.tv_sec;
@@ -13252,7 +13107,7 @@ irqreturn_t ISP_Irq_CAMSV_2(signed int  Irq, void *DeviceId)
 	unsigned int time_stamp;
 	/* */
 	unsigned int cur_v_cnt = 0;
-	struct timeval time_frmb;
+	struct timespec64 time_frmb;
 	unsigned long long  sec = 0;
 	unsigned long       usec = 0;
 	ktime_t             time;
@@ -13268,7 +13123,7 @@ irqreturn_t ISP_Irq_CAMSV_2(signed int  Irq, void *DeviceId)
 	sec = cpu_clock(0);     /* ns */
 	do_div(sec, 1000);    /* usec */
 	usec = do_div(sec, 1000000);    /* sec and usec */
-	time_frmb.tv_usec = usec;
+	time_frmb.tv_nsec = usec * NSEC_PER_USEC;
 	time_frmb.tv_sec = sec;
 
 	#if (ISP_BOTTOMHALF_WORKQ == 1)
@@ -13419,7 +13274,7 @@ irqreturn_t ISP_Irq_CAMSV_2(signed int  Irq, void *DeviceId)
 				if (tmp & 0x1) {
 					IspInfo.IrqInfo.LastestSigTime_usec
 					    [module][cnt] =
-						(unsigned int)time_frmb.tv_usec;
+						(unsigned int)(time_frmb.tv_nsec / NSEC_PER_USEC);
 					IspInfo.IrqInfo.LastestSigTime_sec
 					    [module][cnt] =
 						(unsigned int) time_frmb.tv_sec;
@@ -13477,7 +13332,7 @@ irqreturn_t ISP_Irq_CAMSV_3(signed int  Irq, void *DeviceId)
 	unsigned int time_stamp;
 	/* */
 	unsigned int cur_v_cnt = 0;
-	struct timeval time_frmb;
+	struct timespec64 time_frmb;
 	unsigned long long  sec = 0;
 	unsigned long       usec = 0;
 	ktime_t             time;
@@ -13493,7 +13348,7 @@ irqreturn_t ISP_Irq_CAMSV_3(signed int  Irq, void *DeviceId)
 	sec = cpu_clock(0);     /* ns */
 	do_div(sec, 1000);    /* usec */
 	usec = do_div(sec, 1000000);    /* sec and usec */
-	time_frmb.tv_usec = usec;
+	time_frmb.tv_nsec = usec * NSEC_PER_USEC;
 	time_frmb.tv_sec = sec;
 
 	#if (ISP_BOTTOMHALF_WORKQ == 1)
@@ -13643,7 +13498,7 @@ irqreturn_t ISP_Irq_CAMSV_3(signed int  Irq, void *DeviceId)
 				if (tmp & 0x1) {
 					IspInfo.IrqInfo.LastestSigTime_usec
 					    [module][cnt] =
-						(unsigned int)time_frmb.tv_usec;
+						(unsigned int)(time_frmb.tv_nsec / NSEC_PER_USEC);
 					IspInfo.IrqInfo.LastestSigTime_sec
 					    [module][cnt] =
 						(unsigned int) time_frmb.tv_sec;
@@ -13701,7 +13556,7 @@ irqreturn_t ISP_Irq_CAMSV_4(signed int  Irq, void *DeviceId)
 	unsigned int time_stamp;
 	/* */
 	unsigned int cur_v_cnt = 0;
-	struct timeval time_frmb;
+	struct timespec64 time_frmb;
 	unsigned long long  sec = 0;
 	unsigned long       usec = 0;
 	ktime_t             time;
@@ -13717,7 +13572,7 @@ irqreturn_t ISP_Irq_CAMSV_4(signed int  Irq, void *DeviceId)
 	sec = cpu_clock(0);     /* ns */
 	do_div(sec, 1000);    /* usec */
 	usec = do_div(sec, 1000000);    /* sec and usec */
-	time_frmb.tv_usec = usec;
+	time_frmb.tv_nsec = usec * NSEC_PER_USEC;
 	time_frmb.tv_sec = sec;
 
 	#if (ISP_BOTTOMHALF_WORKQ == 1)
@@ -13867,7 +13722,7 @@ irqreturn_t ISP_Irq_CAMSV_4(signed int  Irq, void *DeviceId)
 				if (tmp & 0x1) {
 					IspInfo.IrqInfo.LastestSigTime_usec
 					    [module][cnt] =
-						(unsigned int)time_frmb.tv_usec;
+						(unsigned int)(time_frmb.tv_nsec / NSEC_PER_USEC);
 					IspInfo.IrqInfo.LastestSigTime_sec
 					    [module][cnt] =
 						(unsigned int) time_frmb.tv_sec;
@@ -13926,7 +13781,7 @@ irqreturn_t ISP_Irq_CAMSV_5(signed int  Irq, void *DeviceId)
 	unsigned int time_stamp;
 	/* */
 	unsigned int cur_v_cnt = 0;
-	struct timeval time_frmb;
+	struct timespec64 time_frmb;
 	unsigned long long  sec = 0;
 	unsigned long       usec = 0;
 	ktime_t             time;
@@ -13942,7 +13797,7 @@ irqreturn_t ISP_Irq_CAMSV_5(signed int  Irq, void *DeviceId)
 	sec = cpu_clock(0);     /* ns */
 	do_div(sec, 1000);    /* usec */
 	usec = do_div(sec, 1000000);    /* sec and usec */
-	time_frmb.tv_usec = usec;
+	time_frmb.tv_nsec = usec * NSEC_PER_USEC;
 	time_frmb.tv_sec = sec;
 
 	#if (ISP_BOTTOMHALF_WORKQ == 1)
@@ -14092,7 +13947,7 @@ irqreturn_t ISP_Irq_CAMSV_5(signed int  Irq, void *DeviceId)
 				if (tmp & 0x1) {
 					IspInfo.IrqInfo.LastestSigTime_usec
 					    [module][cnt] =
-						(unsigned int)time_frmb.tv_usec;
+						(unsigned int)(time_frmb.tv_nsec / NSEC_PER_USEC);
 					IspInfo.IrqInfo.LastestSigTime_sec
 					    [module][cnt] =
 						(unsigned int) time_frmb.tv_sec;
@@ -14147,7 +14002,7 @@ irqreturn_t ISP_Irq_CAM_A(signed int Irq, void *DeviceId)
 	union FBC_CTRL_1 fbc_ctrl1[2];
 	union FBC_CTRL_2 fbc_ctrl2[2];
 	unsigned int cur_v_cnt = 0;
-	struct timeval time_frmb;
+	struct timespec64 time_frmb;
 	unsigned long long  sec = 0;
 	unsigned long       usec = 0;
 	ktime_t             time;
@@ -14164,7 +14019,7 @@ irqreturn_t ISP_Irq_CAM_A(signed int Irq, void *DeviceId)
 	sec = cpu_clock(0);  /* ns */
 	do_div(sec, 1000);    /* usec */
 	usec = do_div(sec, 1000000);    /* sec and usec */
-	time_frmb.tv_usec = usec;
+	time_frmb.tv_nsec = usec * NSEC_PER_USEC;
 	time_frmb.tv_sec = sec;
 
 	#if (ISP_BOTTOMHALF_WORKQ == 1)
@@ -14698,7 +14553,7 @@ LB_CAMA_SOF_IGNORE:
 				if (tmp & 0x1) {
 					IspInfo.IrqInfo.LastestSigTime_usec
 					    [module][cnt] =
-						(unsigned int)time_frmb.tv_usec;
+						(unsigned int)(time_frmb.tv_nsec / NSEC_PER_USEC);
 					IspInfo.IrqInfo.LastestSigTime_sec
 					    [module][cnt] =
 						(unsigned int) time_frmb.tv_sec;
@@ -14793,7 +14648,7 @@ irqreturn_t ISP_Irq_CAM_B(signed int  Irq, void *DeviceId)
 	union FBC_CTRL_1 fbc_ctrl1[2];
 	union FBC_CTRL_2 fbc_ctrl2[2];
 	unsigned int cur_v_cnt = 0;
-	struct timeval time_frmb;
+	struct timespec64 time_frmb;
 	unsigned long long  sec = 0;
 	unsigned long       usec = 0;
 	ktime_t             time;
@@ -14810,7 +14665,7 @@ irqreturn_t ISP_Irq_CAM_B(signed int  Irq, void *DeviceId)
 	sec = cpu_clock(0);  /* ns */
 	do_div(sec, 1000);    /* usec */
 	usec = do_div(sec, 1000000);    /* sec and usec */
-	time_frmb.tv_usec = usec;
+	time_frmb.tv_nsec = usec * NSEC_PER_USEC;
 	time_frmb.tv_sec = sec;
 
 	#if (ISP_BOTTOMHALF_WORKQ == 1)
@@ -15340,7 +15195,7 @@ LB_CAMB_SOF_IGNORE:
 				if (tmp & 0x1) {
 					IspInfo.IrqInfo.LastestSigTime_usec
 					    [module][cnt] =
-					    (unsigned int) time_frmb.tv_usec;
+					    (unsigned int)(time_frmb.tv_nsec / NSEC_PER_USEC);
 					IspInfo.IrqInfo.LastestSigTime_sec
 					    [module][cnt] =
 					    (unsigned int) time_frmb.tv_sec;

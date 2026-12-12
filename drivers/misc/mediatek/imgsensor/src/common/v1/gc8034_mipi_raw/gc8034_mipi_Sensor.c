@@ -42,6 +42,7 @@
 #include "kd_imgsensor_errcode.h"
 
 #include "gc8034_mipi_Sensor.h"
+#include "imgsensor_sensor_list.h"
 
 /****************************Modify Following Strings for Debug****************************/
 #define PFX "GC8034_camera_sensor"

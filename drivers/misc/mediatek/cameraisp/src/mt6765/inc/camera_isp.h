@@ -859,6 +859,7 @@ int32_t ISP_BeginGCECallback(uint32_t taskID, uint32_t *regCount,
 				uint32_t **regAddress);
 int32_t ISP_EndGCECallback(uint32_t taskID, uint32_t regCount,
 				uint32_t *regValues);
+void ISP_Halt_Mask(unsigned int isphaltMask);
 
 #endif
 

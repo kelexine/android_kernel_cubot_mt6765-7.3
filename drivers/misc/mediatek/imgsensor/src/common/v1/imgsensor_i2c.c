@@ -37,37 +37,32 @@ static const struct of_device_id gof_device_id_3[] = {
 };
 #endif
 
-static int
-imgsensor_i2c_probe_0(struct i2c_client *client, const struct i2c_device_id *id)
+static int imgsensor_i2c_probe_0(struct i2c_client *client)
 {
 	gi2c.inst[IMGSENSOR_I2C_DEV_0].pi2c_client = client;
 	return 0;
 }
 
-static int
-imgsensor_i2c_probe_1(struct i2c_client *client, const struct i2c_device_id *id)
+static int imgsensor_i2c_probe_1(struct i2c_client *client)
 {
 	gi2c.inst[IMGSENSOR_I2C_DEV_1].pi2c_client = client;
 	return 0;
 }
 
-static int
-imgsensor_i2c_probe_2(struct i2c_client *client, const struct i2c_device_id *id)
+static int imgsensor_i2c_probe_2(struct i2c_client *client)
 {
 	gi2c.inst[IMGSENSOR_I2C_DEV_2].pi2c_client = client;
 	return 0;
 }
-static int
-imgsensor_i2c_probe_3(struct i2c_client *client, const struct i2c_device_id *id)
+static int imgsensor_i2c_probe_3(struct i2c_client *client)
 {
 	gi2c.inst[IMGSENSOR_I2C_DEV_3].pi2c_client = client;
 	return 0;
 }
 
 
-static int imgsensor_i2c_remove(struct i2c_client *client)
+static void imgsensor_i2c_remove(struct i2c_client *client)
 {
-	return 0;
 }
 
 static struct i2c_driver gi2c_driver[IMGSENSOR_I2C_DEV_MAX_NUM] = {
