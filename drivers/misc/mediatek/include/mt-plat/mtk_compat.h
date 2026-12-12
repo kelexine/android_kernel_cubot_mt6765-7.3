@@ -19,6 +19,28 @@
 #include <linux/proc_fs.h>
 #include <linux/timer.h>
 #include <linux/sched/clock.h>
+#include <linux/topology.h>
+#include <linux/arch_topology.h>
+
+static inline int mtk_arch_cpu_cluster_id(int cpu)
+{
+	int id = topology_physical_package_id(cpu);
+
+	return id >= 0 ? id : 0;
+}
+
+static inline int mtk_arch_nr_clusters(void)
+{
+	int cpu, max_id = 0;
+
+	for_each_possible_cpu(cpu) {
+		int id = mtk_arch_cpu_cluster_id(cpu);
+
+		if (id > max_id)
+			max_id = id;
+	}
+	return max_id + 1;
+}
 
 /* timeval / do_gettimeofday replacement using ktime_get_real_ts64 */
 static inline void mtk_get_real_time(s64 *sec, long *usec)

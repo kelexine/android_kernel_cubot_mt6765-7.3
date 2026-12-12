@@ -39,7 +39,7 @@ static int perfmgr_resume(struct device *dev)
 {
 	return 0;
 }
-static int perfmgr_remove(struct platform_device *dev)
+static void perfmgr_remove(struct platform_device *dev)
 {
 		/*TODO: workaround for k414
 		 * topo_ctrl_exit();
@@ -47,7 +47,6 @@ static int perfmgr_remove(struct platform_device *dev)
 #if API_READY
 		cpu_ctrl_exit();
 #endif
-	return 0;
 }
 static struct platform_driver perfmgr_driver = {
 	.probe      = perfmgr_probe,

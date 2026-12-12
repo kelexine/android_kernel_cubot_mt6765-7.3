@@ -201,5 +201,14 @@ void fpsgo_fstb2xgf_do_recycle(int fstb_active);
 void fpsgo_create_render_dep(void);
 int has_xgf_dep(pid_t tid);
 
+struct gbe_runtime;
+struct fpsgo_loading;
+int gbe2xgf_get_dep_list_num(int pid, unsigned long long bufID);
+int fpsgo_fbt2xgf_get_dep_list_num(int pid, unsigned long long bufID);
+int gbe2xgf_get_dep_list(int pid, int count,
+	struct gbe_runtime *arr, unsigned long long bufID);
+int fpsgo_fbt2xgf_get_dep_list(int pid, int count,
+	struct fpsgo_loading *arr, unsigned long long bufID);
+
 int __init init_xgf(void);
 #endif

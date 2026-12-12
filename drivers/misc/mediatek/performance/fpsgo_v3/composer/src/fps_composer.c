@@ -62,7 +62,7 @@ static inline int fpsgo_com_check_is_surfaceflinger(int pid)
 	return is_surfaceflinger;
 }
 
-struct connect_api_info *fpsgo_com_search_and_add_connect_api_info(int pid,
+static struct connect_api_info *fpsgo_com_search_and_add_connect_api_info(int pid,
 	unsigned long long buffer_id, int force)
 {
 	struct rb_node **p = &connect_api_tree.rb_node;
@@ -110,7 +110,7 @@ struct connect_api_info *fpsgo_com_search_and_add_connect_api_info(int pid,
 	return tmp;
 }
 
-int fpsgo_com_check_frame_type(int api, int type)
+static int fpsgo_com_check_frame_type(int api, int type)
 {
 	int new_type = 0;
 
@@ -124,7 +124,7 @@ int fpsgo_com_check_frame_type(int api, int type)
 	return type;
 }
 
-int fpsgo_com_update_render_api_info(struct render_info *f_render)
+static int fpsgo_com_update_render_api_info(struct render_info *f_render)
 {
 	struct connect_api_info *connect_api;
 	int new_type;
@@ -617,7 +617,7 @@ void fpsgo_ctrl2comp_bqid(int pid, unsigned long long buffer_id,
 	fpsgo_render_tree_unlock(__func__);
 }
 
-void fpsgo_com_clear_connect_api_render_list(
+static void fpsgo_com_clear_connect_api_render_list(
 	struct connect_api_info *connect_api)
 {
 	struct render_info *pos, *next;

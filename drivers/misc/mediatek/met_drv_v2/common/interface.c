@@ -1137,7 +1137,7 @@ EXPORT_SYMBOL(met_deregister);
 
 int met_set_platform(const char *plf_name, int flag)
 {
-	strncpy(met_platform, plf_name, sizeof(met_platform) - 1);
+	strscpy(met_platform, plf_name, sizeof(met_platform));
 #if 0
 	int ret;
 
@@ -1170,7 +1170,7 @@ int met_set_chip_id(const unsigned int chip_id)
 }
 EXPORT_SYMBOL(met_set_chip_id);
 
-const unsigned int met_get_chip_id(void)
+unsigned int met_get_chip_id(void)
 {
 	return met_chip_id;
 }
@@ -1202,7 +1202,7 @@ unsigned int met_get_chipid_from_atag(void)
 
 int met_set_topology(const char *topology_name, int flag)
 {
-	strncpy(met_topology, topology_name, sizeof(met_topology) - 1);
+	strscpy(met_topology, topology_name, sizeof(met_topology));
 #if 0
 	int ret;
 
@@ -1260,9 +1260,13 @@ void force_sample(void *unused)
 
 #define MET_SUSPEND_HAND
 #ifdef MET_SUSPEND_HAND
-static struct syscore_ops met_hrtimer_ops = {
+static const struct syscore_ops met_hrtimer_ops = {
 	.suspend = met_hrtimer_suspend,
 	.resume = met_hrtimer_resume,
+};
+
+static struct syscore met_hrtimer_syscore = {
+	.ops = &met_hrtimer_ops,
 };
 #endif
 
@@ -1275,7 +1279,7 @@ int fs_reg(int met_minor)
 
 #ifdef MET_SUSPEND_HAND
 	/* suspend/resume function handle register */
-	register_syscore_ops(&met_hrtimer_ops);
+	register_syscore(&met_hrtimer_syscore);
 #endif
 
 	calc_timer_value(sample_rate);
@@ -1537,7 +1541,7 @@ void fs_unreg(void)
 	misc_deregister(&met_device);
 #ifdef MET_SUSPEND_HAND
 	/* suspend/resume function handle register */
-	unregister_syscore_ops(&met_hrtimer_ops);
+	unregister_syscore(&met_hrtimer_syscore);
 #endif
 }
 

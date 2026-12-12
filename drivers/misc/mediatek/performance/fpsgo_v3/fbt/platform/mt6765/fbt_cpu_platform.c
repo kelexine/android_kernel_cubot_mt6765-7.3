@@ -3,6 +3,9 @@
  * Copyright (c) 2019 MediaTek Inc.
  */
 
+#include <linux/sched.h>
+#include <linux/sched/task.h>
+#include <uapi/linux/sched/types.h>
 #include "mt-plat/eas_ctrl.h"
 #include "fbt_cpu_platform.h"
 #include <mt-plat/fpsgo_common.h>
@@ -91,7 +94,26 @@ void fbt_set_per_task_min_cap(int pid, unsigned int base_blc)
 	base_blc_1024 = clamp(base_blc_1024, 1U, 1024U);
 
 #ifdef CONFIG_UCLAMP_TASK
-	ret = set_task_util_min(pid, base_blc_1024);
+	{
+		struct task_struct *p;
+		struct sched_attr attr = {
+			.size = sizeof(attr),
+			.sched_flags = SCHED_FLAG_KEEP_ALL |
+				       SCHED_FLAG_UTIL_CLAMP_MIN,
+			.sched_util_min = base_blc_1024,
+		};
+
+		rcu_read_lock();
+		p = find_task_by_vpid(pid);
+		if (p)
+			get_task_struct(p);
+		rcu_read_unlock();
+
+		if (p) {
+			ret = sched_setattr_nocheck(p, &attr);
+			put_task_struct(p);
+		}
+	}
 #endif
 	if (ret != 0) {
 		fpsgo_systrace_c_fbt(pid, 0, ret, "uclamp fail");

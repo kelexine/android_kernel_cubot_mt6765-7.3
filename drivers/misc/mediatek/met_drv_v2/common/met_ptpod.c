@@ -37,7 +37,7 @@ static int ptpod_started;
 static struct kobject *kobj_ptpod;
 static struct delayed_work get_volt_dwork;
 
-noinline void ms_ptpod(void)
+static noinline void ms_ptpod(void)
 {
 	char *SOB, *EOB;
 

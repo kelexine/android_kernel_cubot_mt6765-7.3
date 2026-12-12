@@ -10,6 +10,7 @@
 #include <linux/pm_qos.h>
 #include <trace/events/power.h>
 #include <linux/dma-mapping.h>
+#include <linux/dma-map-ops.h>
 
 #include <linux/kallsyms.h>
 #include <linux/printk.h>
@@ -37,13 +38,14 @@ EXPORT_SYMBOL(met_register_api);
 MET_DEFINE_PROBE(sched_switch,
 		 TP_PROTO(bool preempt,
 			  struct task_struct *prev,
-			  struct task_struct *next))
+			  struct task_struct *next,
+			  unsigned int prev_state))
 {
 	if (met_register_api.met_sched_switch)
 		met_register_api.met_sched_switch(prev, next);
 }
 
-int met_reg_switch(void)
+static int met_reg_switch(void)
 {
 	if (MET_REGISTER_TRACE(sched_switch)) {
 		pr_debug("can not register callback of sched_switch\n");
@@ -52,16 +54,16 @@ int met_reg_switch(void)
 		return 0;
 }
 
-void met_unreg_switch(void)
+static void met_unreg_switch(void)
 {
 	MET_UNREGISTER_TRACE(sched_switch);
 }
 
 MET_DEFINE_PROBE(pm_qos_update_request,
-	TP_PROTO(int pm_qos_class, s32 value))
+	TP_PROTO(s32 value))
 {
 	if (met_register_api.met_pm_qos_update_request)
-		met_register_api.met_pm_qos_update_request(pm_qos_class, value);
+		met_register_api.met_pm_qos_update_request(0, value);
 }
 
 MET_DEFINE_PROBE(pm_qos_update_target,
@@ -72,7 +74,7 @@ MET_DEFINE_PROBE(pm_qos_update_target,
 			prev_value, curr_value);
 }
 
-int met_reg_event_power(void)
+static int met_reg_event_power(void)
 {
 	do {
 		if (MET_REGISTER_TRACE(pm_qos_update_request)) {
@@ -88,45 +90,45 @@ int met_reg_event_power(void)
 	return 0;
 }
 
-void met_unreg_event_power(void)
+static void met_unreg_event_power(void)
 {
 	MET_UNREGISTER_TRACE(pm_qos_update_request);
 	MET_UNREGISTER_TRACE(pm_qos_update_target);
 }
 
 #if	!defined(CONFIG_MET_ARM_32BIT)
-void met_get_cpuinfo(int cpu, struct cpuinfo_arm64 **cpuinfo)
+static void met_get_cpuinfo(int cpu, struct cpuinfo_arm64 **cpuinfo)
 {
 	*cpuinfo = &per_cpu(cpu_data, cpu);
 }
 #endif
 
-void met_cpu_frequency(unsigned int frequency, unsigned int cpu_id)
+static void met_cpu_frequency(unsigned int frequency, unsigned int cpu_id)
 {
 	trace_cpu_frequency(frequency, cpu_id);
 }
 
-void met_set_kptr_restrict(int value)
+static void met_set_kptr_restrict(int value)
 {
 	kptr_restrict = value;
 }
 
-int met_get_kptr_restrict(void)
+static int met_get_kptr_restrict(void)
 {
 	return kptr_restrict;
 }
 
-void met_arch_setup_dma_ops(struct device *dev)
+static void met_arch_setup_dma_ops(struct device *dev)
 {
-	arch_setup_dma_ops(dev, 0, 0, NULL, false);
+	arch_setup_dma_ops(dev, false);
 }
 
-int met_perf_event_read_local(struct perf_event *ev, u64 *value)
+static int met_perf_event_read_local(struct perf_event *ev, u64 *value)
 {
 	return perf_event_read_local(ev, value, NULL, NULL);
 }
 
-int met_smp_call_function_single(
+static int met_smp_call_function_single(
 	int cpu,
 	smp_call_func_t func,
 	void *info,
@@ -135,14 +137,19 @@ int met_smp_call_function_single(
 	return smp_call_function_single(cpu, func, info, wait);
 }
 
-u64 met_arch_counter_get_cntvct(void)
+static u64 met_arch_counter_get_cntvct(void)
 {
-	return arch_counter_get_cntvct();
+	return __arch_counter_get_cntvct();
 }
 
-void met_arch_send_call_function_single_ipi(int cpu)
+static void met_arch_send_call_function_single_ipi(int cpu)
 {
 	return arch_send_call_function_single_ipi(cpu);
+}
+
+static struct module *met_module_address(unsigned long addr)
+{
+	return __module_address(addr);
 }
 
 struct met_export_tbl met_export_api = {
@@ -162,6 +169,7 @@ struct met_export_tbl met_export_api = {
 	.met_arch_counter_get_cntvct = met_arch_counter_get_cntvct,
 	.met_arch_send_call_function_single_ipi =
 		met_arch_send_call_function_single_ipi,
+	.met_module_address = met_module_address,
 };
 EXPORT_SYMBOL(met_export_api);
 

@@ -14,6 +14,7 @@
 #include <mt-plat/cpu_ctrl.h>
 #include <mt-plat/mtk_ppm_api.h>
 #include "boost_ctrl.h"
+#include "cpu_ctrl_cfp.h"
 #include "mtk_perfmgr_internal.h"
 #include "load_track.h"
 
@@ -392,7 +393,7 @@ int cpu_ctrl_cfp_init(struct proc_dir_entry *parent)
 
 	struct pentry {
 		const char *name;
-		const struct file_operations *fops;
+		const struct proc_ops *fops;
 	};
 
 	const struct pentry entries[] = {

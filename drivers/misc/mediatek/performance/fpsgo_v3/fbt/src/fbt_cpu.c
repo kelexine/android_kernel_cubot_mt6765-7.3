@@ -27,6 +27,7 @@
 #include <linux/string.h>
 #include <asm/div64.h>
 #include <linux/topology.h>
+#include <mt-plat/mtk_compat.h>
 #include <linux/slab.h>
 #include <linux/hrtimer.h>
 #include <linux/list.h>
@@ -70,7 +71,9 @@
 #define DEF_RESCUE_PERCENT 50
 #define DEF_RESCUE_NS_TH 0
 
+#ifndef MAX
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
+#endif
 
 #define SEQ_printf(m, x...)\
 do {\
@@ -283,7 +286,7 @@ int fbt_cpu_set_rescue_percent(int percent)
 	return 0;
 }
 
-int fbt_cpu_set_min_rescue_percent(int percent)
+static int __maybe_unused fbt_cpu_set_min_rescue_percent(int percent)
 {
 	if (percent < 0 || percent > 100)
 		return -EINVAL;
@@ -295,7 +298,7 @@ int fbt_cpu_set_min_rescue_percent(int percent)
 	return 0;
 }
 
-int fbt_cpu_set_run_time_percent(int percent)
+static int __maybe_unused fbt_cpu_set_run_time_percent(int percent)
 {
 	if (percent < 0 || percent > 100)
 		return -EINVAL;
@@ -307,7 +310,7 @@ int fbt_cpu_set_run_time_percent(int percent)
 	return 0;
 }
 
-int fbt_cpu_set_short_rescue_ns(int value)
+static int __maybe_unused fbt_cpu_set_short_rescue_ns(int value)
 {
 	mutex_lock(&fbt_mlock);
 	short_rescue_ns = value;
@@ -316,7 +319,7 @@ int fbt_cpu_set_short_rescue_ns(int value)
 	return 0;
 }
 
-int fbt_cpu_set_short_min_rescue_p(int percent)
+static int __maybe_unused fbt_cpu_set_short_min_rescue_p(int percent)
 {
 	if (percent < 0 || percent > 100)
 		return -EINVAL;
@@ -1174,8 +1177,8 @@ static inline void fbt_init_jerk(struct fbt_jerk *jerk, int id)
 {
 	jerk->id = id;
 
-	hrtimer_init(&jerk->timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	jerk->timer.function = &fbt_jerk_tfn;
+	hrtimer_setup(&jerk->timer, fbt_jerk_tfn, CLOCK_MONOTONIC,
+		      HRTIMER_MODE_REL);
 	INIT_WORK(&jerk->work, fbt_do_jerk);
 }
 
@@ -2517,8 +2520,8 @@ static void fbt_update_pwd_tbl(void)
 	for (cluster = 0; cluster < cluster_num ; cluster++) {
 
 		for_each_possible_cpu(cpu) {
-			if (arch_cpu_cluster_id(cpu) == cluster)
-				cap_orig = capacity_orig_of(cpu);
+			if (mtk_arch_cpu_cluster_id(cpu) == cluster)
+				cap_orig = arch_scale_cpu_capacity(cpu);
 		}
 
 
@@ -2606,7 +2609,7 @@ int fpsgo_ctrl2fbt_switch_fbt(int enable)
 	return 0;
 }
 
-int fbt_switch_idleprefer(int enable)
+static int fbt_switch_idleprefer(int enable)
 {
 	int last_enable;
 
@@ -2653,7 +2656,7 @@ int fbt_switch_ceiling(int enable)
 	return 0;
 }
 
-int fbt_switch_force_walt_off(int off)
+static int __maybe_unused fbt_switch_force_walt_off(int off)
 {
 	mutex_lock(&fbt_mlock);
 
@@ -2677,7 +2680,7 @@ int fbt_switch_force_walt_off(int off)
 	return 0;
 }
 
-int fbt_switch_uclamp_onoff(int enable)
+static int fbt_switch_uclamp_onoff(int enable)
 {
 	mutex_lock(&fbt_mlock);
 
@@ -2696,7 +2699,7 @@ int fbt_switch_uclamp_onoff(int enable)
 	return 0;
 }
 
-int fbt_switch_to_ta(int input)
+static int fbt_switch_to_ta(int input)
 {
 	if (input < 0 || input > 1)
 		return -EINVAL;
@@ -3337,7 +3340,7 @@ int __init fbt_cpu_init(void)
 	boost_ta = fbt_get_default_boost_ta();
 	adjust_loading = fbt_get_default_adj_loading();
 
-	cluster_num = arch_nr_clusters();
+	cluster_num = mtk_arch_nr_clusters();
 
 	max_cap_cluster = min((cluster_num - 1), 0);
 

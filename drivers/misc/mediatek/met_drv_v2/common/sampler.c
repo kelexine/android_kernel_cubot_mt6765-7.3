@@ -219,8 +219,8 @@ static void __met_hrtimer_register(void *unused)
 	if (!(met_switch.mode & MT_SWITCH_EVENT_TIMER)) {
 
 		hrtimer = &met_cpu_ptr->hrtimer;
-		hrtimer_init(hrtimer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-		hrtimer->function = met_hrtimer_notify;
+		hrtimer_setup(hrtimer, met_hrtimer_notify, CLOCK_MONOTONIC,
+			      HRTIMER_MODE_REL);
 
 		if (DEFAULT_HRTIMER_EXPIRE) {
 			met_cpu_ptr->work_enabled = 1;
@@ -453,8 +453,8 @@ int sampler_start(void)
 		met_cpu_ptr = &per_cpu(met_cpu, cpu);
 		met_cpu_ptr->work_enabled = 0;
 		met_cpu_ptr->hrtimer_online_check = 0;
-		hrtimer_init(&met_cpu_ptr->hrtimer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-		met_cpu_ptr->hrtimer.function = met_hrtimer_notify;
+		hrtimer_setup(&met_cpu_ptr->hrtimer, met_hrtimer_notify,
+			      CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 		INIT_DELAYED_WORK(&met_cpu_ptr->dwork, wq_sync_buffer);
 	}
 
@@ -507,7 +507,7 @@ int sampler_start(void)
 		}
 	}
 
-	get_online_cpus();
+	cpus_read_lock();
 	online_cpu_map = 0;
 	for_each_online_cpu(cpu) {
 		online_cpu_map |= (1 << cpu);
@@ -544,7 +544,7 @@ int sampler_start(void)
 										__met_hrtimer_register, NULL, 1);
 		}
 	}
-	put_online_cpus();
+	cpus_read_unlock();
 
 	return ret;
 }
@@ -557,7 +557,7 @@ void sampler_stop(void)
 	struct delayed_work *dw;
 
 
-	get_online_cpus();
+	cpus_read_lock();
 	//on_each_cpu(__met_hrtimer_stop, NULL, 1);
 	online_cpu_map = 0;
 	for_each_online_cpu(cpu) {
@@ -578,7 +578,7 @@ void sampler_stop(void)
 		/* sync_samples(cpu); */
 	}
 	start = 0;
-	put_online_cpus();
+	cpus_read_unlock();
 
 	cpuhp_remove_state_nocalls(CPUHP_AP_ONLINE_DYN);
 
@@ -630,7 +630,7 @@ static noinline void tracing_mark_write(int op)
 }
 #endif
 
-int met_hrtimer_suspend(void)
+int met_hrtimer_suspend(void *data)
 {
 	struct metdevice *c;
 
@@ -646,16 +646,16 @@ int met_hrtimer_suspend(void)
 	}
 
 	/* get current COUNT */
-	MET_TRACE("TS: %llu GPT: %llX", sched_clock(), arch_counter_get_cntvct());
+	MET_TRACE("TS: %llu GPT: %llX", sched_clock(), __arch_counter_get_cntvct());
 	return 0;
 }
 
-void met_hrtimer_resume(void)
+void met_hrtimer_resume(void *data)
 {
 	struct metdevice *c;
 
 	/* get current COUNT */
-	MET_TRACE("TS: %llu GPT: %llX", sched_clock(), arch_counter_get_cntvct());
+	MET_TRACE("TS: %llu GPT: %llX", sched_clock(), __arch_counter_get_cntvct());
 
 	/* tracing_mark_write(MET_RESUME); */
 	tracing_mark_write(TYPE_MET_RESUME, 0, 0, 0, 0, 0);

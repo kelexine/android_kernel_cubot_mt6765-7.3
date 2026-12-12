@@ -17,9 +17,12 @@ struct tag_chipid {
 };
 extern unsigned int met_get_chipid_from_atag(void);
 
-#ifdef MET_USER_EVENT_SUPPORT
+struct file_operations;
+struct kobject;
 extern int tag_reg(struct file_operations *const fops, struct kobject *kobj);
 extern int tag_unreg(void);
+
+#ifdef MET_USER_EVENT_SUPPORT
 #include "met_drv.h"
 #include "met_tag.h"
 extern struct bltable_t bltab;

@@ -56,8 +56,8 @@ met-y := $(MET_CORE)/met_main.o \
     $(MET_CORE)/core_plf_init.o \
     $(MET_CORE)/core_plf_trace.o
 
-CFLAGS_interface.o += -DMET_USER_EVENT_SUPPORT
-CFLAGS_met_tag_ex.o += -DMET_USER_EVENT_SUPPORT
+CFLAGS_$(MET_CORE)/interface.o += -DMET_USER_EVENT_SUPPORT
+CFLAGS_$(MET_CORE)/met_tag_ex.o += -DMET_USER_EVENT_SUPPORT
 
 ################################################################################
 # MET feature declaration

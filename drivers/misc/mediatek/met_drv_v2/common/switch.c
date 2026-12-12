@@ -6,6 +6,7 @@
 /* include <asm/percpu.h> */
 #include <trace/events/sched.h>
 #include <linux/module.h>
+#include <linux/interrupt.h>
 #include <trace/events/irq.h>
 #include <trace/events/power.h>
 
@@ -30,7 +31,7 @@ static DEFINE_PER_CPU(unsigned int, first_log);
 #include <linux/compat.h>
 #endif
 
-noinline void mt_switch(struct task_struct *prev, struct task_struct *next)
+static noinline void mt_switch(struct task_struct *prev, struct task_struct *next)
 {
 	int cpu;
 	int prev_state = 0, next_state = 0;

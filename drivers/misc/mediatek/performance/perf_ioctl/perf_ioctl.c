@@ -32,7 +32,7 @@ void (*rsu_getstate_fp)(int *throttled);
 static unsigned long perfctl_copy_from_user(void *pvTo,
 		const void __user *pvFrom, unsigned long ulBytes)
 {
-	if (access_ok(VERIFY_READ, pvFrom, ulBytes))
+	if (access_ok(pvFrom, ulBytes))
 		return __copy_from_user(pvTo, pvFrom, ulBytes);
 
 	return ulBytes;
@@ -41,7 +41,7 @@ static unsigned long perfctl_copy_from_user(void *pvTo,
 static unsigned long perfctl_copy_to_user(void __user *pvTo,
 		const void *pvFrom, unsigned long ulBytes)
 {
-	if (access_ok(VERIFY_WRITE, pvTo, ulBytes))
+	if (access_ok(pvTo, ulBytes))
 		return __copy_to_user(pvTo, pvFrom, ulBytes);
 
 	return ulBytes;
@@ -262,13 +262,13 @@ unlock_and_return:
 	return ret;
 }
 
-static const struct file_operations eara_Fops = {
-	.unlocked_ioctl = eara_ioctl,
-	.compat_ioctl = eara_compat_ioctl,
-	.open = eara_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops eara_Fops = {
+	.proc_ioctl = eara_ioctl,
+	.proc_compat_ioctl = eara_compat_ioctl,
+	.proc_open = eara_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 
 /*--------------------INIT------------------------*/
@@ -359,13 +359,13 @@ ret_ioctl:
 	return ret;
 }
 
-static const struct file_operations Fops = {
-	.unlocked_ioctl = device_ioctl,
-	.compat_ioctl = device_ioctl,
-	.open = device_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops Fops = {
+	.proc_ioctl = device_ioctl,
+	.proc_compat_ioctl = device_ioctl,
+	.proc_open = device_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 
 /*--------------------INIT------------------------*/

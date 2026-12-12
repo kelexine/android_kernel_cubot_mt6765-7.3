@@ -41,7 +41,7 @@ static int sspm_ipi_thread_started;
 int sspm_buffer_dumping;
 int sspm_recv_thread_comp;
 
-void log_done_cb(const void *p)
+static void log_done_cb(const void *p)
 {
 	uint32_t ret;
 	uint32_t rdata = 0;
@@ -57,7 +57,7 @@ void log_done_cb(const void *p)
 	}
 }
 #ifndef SSPM_VERSION_V2
-int ondiemet_sspm_recv_thread(void *data)
+static int ondiemet_sspm_recv_thread(void *data)
 {
 	uint32_t rdata = 0, cmd, ret;
 	uint32_t ridx, widx, wlen;

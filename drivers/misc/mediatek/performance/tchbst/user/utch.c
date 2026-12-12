@@ -36,7 +36,7 @@ void switch_usrtch(int enable)
 	mutex_unlock(&notify_lock);
 }
 
-void switch_init_opp(int boost_opp)
+static void switch_init_opp(int boost_opp)
 {
 	int i;
 
@@ -50,11 +50,11 @@ void switch_init_opp(int boost_opp)
 #endif
 }
 
-void switch_init_duration(int duration)
+static void switch_init_duration(int duration)
 {
 	touch_boost_duration = duration;
 }
-void switch_active_time(int duration)
+static void switch_active_time(int duration)
 {
 	active_time = duration;
 }
@@ -120,7 +120,7 @@ static int notify_touch(int action)
 	return ret;
 }
 
-void switch_init_boost(int boost_value)
+static void switch_init_boost(int boost_value)
 {
 	touch_boost_value = boost_value;
 }
@@ -217,12 +217,12 @@ ret_ioctl:
 	return ret >= 0 ? ret : 0;
 }
 
-static const struct file_operations Fops = {
-	.open = device_open,
-	.write = device_write,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops Fops = {
+	.proc_open = device_open,
+	.proc_write = device_write,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 /*--------------------usrdebug OP------------------------*/
 static ssize_t mt_usrdebug_write(struct file *filp, const char *ubuf,
@@ -260,12 +260,12 @@ static int mt_usrdebug_open(struct inode *inode, struct file *file)
 {
 	return single_open(file, mt_usrdebug_show, inode->i_private);
 }
-static const struct file_operations fop = {
-	.open = mt_usrdebug_open,
-	.write = mt_usrdebug_write,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops fop = {
+	.proc_open = mt_usrdebug_open,
+	.proc_write = mt_usrdebug_write,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 /*--------------------INIT------------------------*/
 int init_utch(struct proc_dir_entry *parent)
@@ -304,8 +304,8 @@ int init_utch(struct proc_dir_entry *parent)
 		return -ENOMEM;
 	}
 
-	hrtimer_init(&hrt1, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	hrt1.function = &mt_touch_timeout;
+	hrtimer_setup(&hrt1, mt_touch_timeout, CLOCK_MONOTONIC,
+		      HRTIMER_MODE_REL);
 
 	usrtch = proc_create("usrtch", 0664, usrtch_root, &Fops);
 	if (!usrtch) {

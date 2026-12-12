@@ -22,6 +22,7 @@
 #include "fstb.h"
 #include "xgf.h"
 #include "mini_top.h"
+#include "fbt_usedext.h"
 #include "sched/sched.h"
 
 
@@ -110,17 +111,17 @@ static enum hrtimer_restart mt_mini_top(struct hrtimer *timer)
 	return HRTIMER_NORESTART;
 }
 
-void getMaxTaskUtil(int tasks[], int utils[])
+static void getMaxTaskUtil(int tasks[], int utils[])
 {
 	int cpu;
 	struct task_struct *p;
 	unsigned long task_util;
-	unsigned long flags;
+	struct rq_flags rf;
 	unsigned long min_utils = 0;
 
 	for_each_possible_cpu(cpu) {
 
-		raw_spin_lock_irqsave(&cpu_rq(cpu)->lock, flags);
+		rq_lock_irqsave(cpu_rq(cpu), &rf);
 		utils[cpu] = 0;
 		min_utils = 0;
 		list_for_each_entry(p, &cpu_rq(cpu)->cfs_tasks, se.group_node) {
@@ -131,7 +132,7 @@ void getMaxTaskUtil(int tasks[], int utils[])
 				min_utils = task_util;
 			}
 		}
-		raw_spin_unlock_irqrestore(&cpu_rq(cpu)->lock, flags);
+		rq_unlock_irqrestore(cpu_rq(cpu), &rf);
 	}
 }
 
@@ -830,7 +831,7 @@ static ssize_t name##_store(struct kobject *kobj, \
 		struct kobj_attribute *attr, \
 		const char *buf, size_t count) \
 { \
-	int val; \
+	int val = -1; \
 	char acBuffer[FPSGO_SYSFS_MAX_BUFF_SIZE]; \
 	int arg; \
 \
@@ -996,7 +997,7 @@ static ssize_t enable_store(struct kobject *kobj,
 		struct kobj_attribute *attr,
 		const char *buf, size_t count)
 {
-	int val;
+	int val = -1;
 	char acBuffer[FPSGO_SYSFS_MAX_BUFF_SIZE];
 	int arg;
 
@@ -1073,8 +1074,7 @@ int __init minitop_init(void)
 		goto err;
 
 
-	hrtimer_init(&hrt, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	hrt.function = &mt_mini_top;
+	hrtimer_setup(&hrt, mt_mini_top, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 
 	atomic_set(&__minitop_enable, 1);
 

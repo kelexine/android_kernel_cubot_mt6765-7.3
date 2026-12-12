@@ -835,7 +835,7 @@ static int cpupmu_process_argument(const char *arg, int len)
 			continue;
 
 		if (met_cpu_pmu_method) {
-			nr_counters = perf_num_counters();
+			nr_counters = met_perf_num_counters();
 		} else {
 			nr_counters = cpu_pmu->event_count[cpu];
 		}
@@ -974,7 +974,7 @@ static int cycle_count_mode_enabled(int cpu) {
 	pmu = cpu_pmu->pmu[cpu];
 
 	if (met_cpu_pmu_method) {
-		event_cnt = perf_num_counters();
+		event_cnt = met_perf_num_counters();
 	} else {
 		event_cnt = cpu_pmu->event_count[cpu];
 	}
@@ -1027,8 +1027,8 @@ static void ipi_config_pmu_counter_cnt(void) {
 		ipi_buf[0] = MET_MAIN_ID | (MID_PMU << MID_BIT_SHIFT) | MET_ARGU | SET_PMU_BASE_OFFSET;
 		ipi_buf[1] = (cpu << 16) | (base_offset & 0xffff);
 
-		MET_TRACE("[MET_PMU][IPI_CONFIG] core=%d, base offset set to %lu\n", cpu, base_offset);
-		pr_debug("[MET_PMU][IPI_CONFIG] core=%d, base offset set to %lu\n", cpu, base_offset);
+		MET_TRACE("[MET_PMU][IPI_CONFIG] core=%d, base offset set to %u\n", cpu, base_offset);
+		pr_debug("[MET_PMU][IPI_CONFIG] core=%d, base offset set to %u\n", cpu, base_offset);
 
 		if (sspm_buf_available == 1) {
 			ret = met_ipi_to_sspm_command((void *) ipi_buf, 0, &rdata, 1);

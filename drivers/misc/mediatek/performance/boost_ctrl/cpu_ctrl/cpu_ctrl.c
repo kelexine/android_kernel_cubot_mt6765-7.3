@@ -381,7 +381,7 @@ int cpu_ctrl_init(struct proc_dir_entry *parent)
 
 	struct pentry {
 		const char *name;
-		const struct file_operations *fops;
+		const struct proc_ops *fops;
 	};
 
 	const struct pentry entries[] = {

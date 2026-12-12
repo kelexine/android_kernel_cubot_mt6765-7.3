@@ -15,6 +15,7 @@
 #include <linux/string.h>
 #include <linux/average.h>
 #include <linux/topology.h>
+#include <mt-plat/mtk_compat.h>
 #include <linux/vmalloc.h>
 #include <linux/sched/clock.h>
 #include <asm/div64.h>
@@ -231,7 +232,7 @@ int switch_sample_window(long long time_usec)
 	return 0;
 }
 
-int switch_margin_mode(int mode)
+static int switch_margin_mode(int mode)
 {
 	if (mode > 2 || mode < 0)
 		return -EINVAL;
@@ -244,7 +245,7 @@ int switch_margin_mode(int mode)
 	return 0;
 }
 
-int switch_margin_mode_dbnc_a(int val)
+static int switch_margin_mode_dbnc_a(int val)
 {
 	if (val < 1)
 		return -EINVAL;
@@ -257,7 +258,7 @@ int switch_margin_mode_dbnc_a(int val)
 	return 0;
 }
 
-int switch_margin_mode_dbnc_b(int val)
+static int switch_margin_mode_dbnc_b(int val)
 {
 	if (val < 1)
 		return -EINVAL;
@@ -270,7 +271,7 @@ int switch_margin_mode_dbnc_b(int val)
 	return 0;
 }
 
-int switch_jump_check_num(int val)
+static int switch_jump_check_num(int val)
 {
 	if (val < 1 || val > JUMP_VOTE_MAX_I)
 		return -EINVAL;
@@ -356,14 +357,9 @@ static int switch_redner_fps_range(char *proc_name,
 
 		if (mode == 0) {
 			new_render_target_fps->pid = 0;
-			if (!strncpy(
-					new_render_target_fps->process_name,
-					proc_name, 16)) {
-				kfree(new_render_target_fps);
-				ret = -ENOMEM;
-				goto err;
-			}
-			new_render_target_fps->process_name[15] = '\0';
+			strscpy(new_render_target_fps->process_name,
+				proc_name,
+				sizeof(new_render_target_fps->process_name));
 		} else if (mode == 1) {
 			new_render_target_fps->pid = pid;
 			new_render_target_fps->process_name[0] = '\0';
@@ -435,7 +431,7 @@ void fpsgo_ctrl2fstb_dfrc_fps(int fps)
 		mutex_unlock(&fstb_lock);
 }
 
-void gpu_time_update(long long t_gpu, unsigned int cur_freq,
+static void gpu_time_update(long long t_gpu, unsigned int cur_freq,
 		unsigned int cur_max_freq, u64 ulID)
 {
 	struct FSTB_FRAME_INFO *iter;
@@ -1000,8 +996,8 @@ void fpsgo_comp2fstb_queue_time_update(int pid, unsigned long long bufID,
 		rcu_read_unlock();
 
 		if (gtsk) {
-			strncpy(new_frame_info->proc_name, gtsk->comm, 16);
-			new_frame_info->proc_name[15] = '\0';
+			strscpy(new_frame_info->proc_name, gtsk->comm,
+				sizeof(new_frame_info->proc_name));
 			put_task_struct(gtsk);
 		} else {
 			new_frame_info->proc_name[0] = '\0';
@@ -1697,11 +1693,11 @@ static ssize_t fstb_fps_list_store(struct kobject *kobj,
 			sepstr = acBuffer;
 
 			substr = strsep(&sepstr, " ");
-			if (!substr || !strncpy(proc_name, substr, 16)) {
+			if (!substr) {
 				ret = -EINVAL;
 				goto err;
 			}
-			proc_name[15] = '\0';
+			strscpy(proc_name, substr, sizeof(proc_name));
 
 			if (kstrtoint(proc_name, 10, &pid) != 0)
 				mode = 0; /* process mode*/
@@ -1754,7 +1750,7 @@ static ssize_t fstb_tune_window_size_show(struct kobject *kobj,
 		struct kobj_attribute *attr,
 		char *buf)
 {
-	return scnprintf(buf, PAGE_SIZE, "%d\n", FRAME_TIME_WINDOW_SIZE_US);
+	return scnprintf(buf, PAGE_SIZE, "%lld\n", FRAME_TIME_WINDOW_SIZE_US);
 }
 
 static ssize_t fstb_tune_window_size_store(struct kobject *kobj,
@@ -2011,7 +2007,7 @@ int mtk_fstb_init(void)
 
 	mtk_fstb_dprintk_always("init\n");
 
-	num_cluster = arch_nr_clusters();
+	num_cluster = mtk_arch_nr_clusters();
 
 	ged_kpi_output_gfx_info2_fp = gpu_time_update;
 
@@ -2047,8 +2043,7 @@ int mtk_fstb_init(void)
 	if (!wq)
 		goto err;
 
-	hrtimer_init(&hrt, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	hrt.function = &mt_fstb;
+	hrtimer_setup(&hrt, mt_fstb, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 
 	mtk_fstb_dprintk_always("init done\n");
 

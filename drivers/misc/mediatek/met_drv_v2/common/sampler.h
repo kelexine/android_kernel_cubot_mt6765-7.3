@@ -33,8 +33,8 @@ void sampler_stop(void);
 
 extern struct list_head met_list;
 extern void add_cookie(struct pt_regs *regs, int cpu);
-extern int met_hrtimer_suspend(void);
-extern void met_hrtimer_resume(void);
+extern int met_hrtimer_suspend(void *data);
+extern void met_hrtimer_resume(void *data);
 extern void met_event_timer_notify(void);
 
 #if IS_ENABLED(CONFIG_CPU_FREQ)

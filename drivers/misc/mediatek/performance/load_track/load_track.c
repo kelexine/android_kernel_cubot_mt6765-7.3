@@ -10,6 +10,7 @@
 #include <linux/list.h>
 #include <linux/slab.h>
 #include <linux/cpufreq.h>
+#include "load_track.h"
 #ifdef OPLUS_FEATURE_CAMERA_COMMON
 #include <linux/cpumask.h>
 #endif /*OPLUS_FEATURE_CAMERA_COMMON*/

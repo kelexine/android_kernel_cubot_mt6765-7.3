@@ -35,6 +35,7 @@ struct met_export_tbl {
 					void *info, int wait);
 	u64 (*met_arch_counter_get_cntvct)(void);
 	void (*met_arch_send_call_function_single_ipi)(int cpu);
+	struct module *(*met_module_address)(unsigned long addr);
 };
 
 extern struct met_register_tbl met_register_api;

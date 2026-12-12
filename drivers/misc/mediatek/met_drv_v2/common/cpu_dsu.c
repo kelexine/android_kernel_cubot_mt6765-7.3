@@ -36,7 +36,7 @@ static ssize_t perf_type_store(struct kobject *kobj, struct kobj_attribute *attr
 }
 static struct kobj_attribute perf_type_attr = __ATTR(perf_type, 0664, perf_type_show, perf_type_store);
 
-noinline void mp_dsu(unsigned char cnt, unsigned int *value)
+static noinline void mp_dsu(unsigned char cnt, unsigned int *value)
 {
 	MET_GENERAL_PRINT(MET_TRACE, cnt, value);
 }
@@ -135,7 +135,7 @@ static int perf_thread_set_perf_events(unsigned int cpu)
 	return 0;
 }
 
-void met_perf_cpudsu_down(void)
+static void met_perf_cpudsu_down(void)
 {
 	int i;
 	struct perf_event *ev;
@@ -190,7 +190,7 @@ static void cpudsu_delete_subfs(void)
 {
 }
 
-void met_perf_cpudsu_polling(unsigned long long stamp, int cpu)
+static void met_perf_cpudsu_polling(unsigned long long stamp, int cpu)
 {
 	perf_cpudsu_polling(stamp, cpu);
 }
@@ -319,7 +319,7 @@ static int cpudsu_process_argument(const char *arg, int len)
 	 * because the selected events are stored in pmu,
 	 * so nr_counters can't large then event count in pmu.
 	 */
-	counters = perf_num_counters();
+	counters = met_perf_num_counters();
 	if (counters < nr_counters)
 		nr_counters = counters;
 

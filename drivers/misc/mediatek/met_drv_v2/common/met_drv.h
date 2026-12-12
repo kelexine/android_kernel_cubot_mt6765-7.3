@@ -47,7 +47,7 @@ DECLARE_PER_CPU(char[MET_STRBUF_SIZE], met_strbuf);
 		preempt_disable(); \
 		if (in_nmi()) \
 			pmet_strbuf = per_cpu(met_strbuf_nmi, smp_processor_id()); \
-		else if (in_irq()) \
+		else if (in_hardirq()) \
 			pmet_strbuf = per_cpu(met_strbuf_irq, smp_processor_id()); \
 		else if (in_softirq()) \
 			pmet_strbuf = per_cpu(met_strbuf_sirq, smp_processor_id()); \
@@ -70,7 +70,7 @@ DECLARE_PER_CPU(char[MET_STRBUF_SIZE], met_strbuf);
 		preempt_disable(); \
 		if (in_nmi()) \
 			pmet_strbuf = per_cpu(met_strbuf_nmi, smp_processor_id()); \
-		else if (in_irq()) \
+		else if (in_hardirq()) \
 			pmet_strbuf = per_cpu(met_strbuf_irq, smp_processor_id()); \
 		else if (in_softirq()) \
 			pmet_strbuf = per_cpu(met_strbuf_sirq, smp_processor_id()); \
@@ -94,7 +94,7 @@ DECLARE_PER_CPU(char[MET_STRBUF_SIZE], met_strbuf);
 		preempt_disable(); \
 		if (in_nmi()) \
 			*pSOB = per_cpu(met_strbuf_nmi, smp_processor_id()); \
-		else if (in_irq()) \
+		else if (in_hardirq()) \
 			*pSOB = per_cpu(met_strbuf_irq, smp_processor_id()); \
 		else if (in_softirq()) \
 			*pSOB = per_cpu(met_strbuf_sirq, smp_processor_id()); \
@@ -107,9 +107,22 @@ DECLARE_PER_CPU(char[MET_STRBUF_SIZE], met_strbuf);
 
 #define MET_TRACE_PUTBUF(SOB, EOB) \
 	({ \
-		__trace_puts(_THIS_IP_, (SOB), (uintptr_t)((EOB)-(SOB))); \
+		*(EOB) = '\0'; \
+		__trace_puts(_THIS_IP_, (SOB)); \
 		my_preempt_enable(); \
 	})
+
+static inline int met_perf_num_counters(void)
+{
+#ifdef CONFIG_ARM64
+	u64 pmcr;
+
+	asm volatile("mrs %0, pmcr_el0" : "=r" (pmcr));
+	return (int)(((pmcr >> 11) & 0x1f) + 1);
+#else
+	return 0;
+#endif
+}
 
 #define MET_FTRACE_DUMP(TRACE_NAME, args...)			\
 	do {							\
@@ -268,5 +281,35 @@ extern int met_show_clk_tree_real(const char *name, unsigned int addr, unsigned 
 extern int met_reg_clk_tree_real(void *fp);
 extern int enable_met_backlight_tag_real(void);
 extern int output_met_backlight_tag_real(int level);
+
+noinline void cookie(char *strbuf);
+
+noinline void cookie2(char *strbuf);
+
+noinline void memstat(unsigned int cnt, unsigned int *value);
+
+char *met_get_platform(void);
+
+unsigned int met_get_chip_id(void);
+
+void force_sample(void *unused);
+
+unsigned int get_ctrl_flags(void);
+
+void met_sched_switch(struct task_struct *prev, struct task_struct *next);
+
+char *ms_formatD(char *__restrict__ buf, unsigned char cnt, unsigned int *__restrict__ value);
+
+noinline void vcorefs(unsigned char cnt, unsigned int *value);
+
+noinline void vcorefs_kicker(unsigned char cnt, int *value);
+
+noinline void ms_vcorefs(unsigned char cnt, unsigned int *value);
+
+void vcoredvfs_irq(int opp);
+
+void met_smi_delete(void);
+
+noinline void cpu_frequency(unsigned int frequency, unsigned int cpu_id);
 
 #endif	/* MET_DRV */

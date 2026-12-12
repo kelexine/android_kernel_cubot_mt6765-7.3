@@ -23,6 +23,9 @@
 #define	ARMV8_PMCR_N_SHIFT	11		/* Number of counters supported */
 #define	ARMV8_PMCR_N_MASK	0x1f
 #define	ARMV8_PMCR_MASK		0x3f		/* Mask for writable bits */
+#ifndef ARMV8_PMU_EVTYPE_EVENT
+#define	ARMV8_PMU_EVTYPE_EVENT	0xffff
+#endif
 
 /*
  * PMOVSR: counters overflow flag status reg

@@ -107,7 +107,7 @@ noinline int tracing_mark_write(int type, unsigned int class_id,
 	return 0;
 }
 
-int met_tag_init(void)
+static int met_tag_init(void)
 {
 	memset(&bltab, 0, sizeof(struct bltable_t));
 	bltab.flag = MET_CLASS_ALL;
@@ -115,7 +115,7 @@ int met_tag_init(void)
 	return 0;
 }
 
-int met_tag_uninit(void)
+static int met_tag_uninit(void)
 {
 	met_set_dump_buffer_real(0);
 	return 0;
@@ -308,7 +308,6 @@ int met_save_dump_buffer_real(const char *pathname)
 {
 	int size, ret = 0;
 	struct file *outfp = NULL;
-	mm_segment_t oldfs;
 
 	if (dump_data_size == 0)
 		return 0;
@@ -327,16 +326,13 @@ int met_save_dump_buffer_real(const char *pathname)
 	if (size >= dump_buffer_size)
 		return -1;
 
-	oldfs = get_fs();
-	set_fs(KERNEL_DS);
-
 	outfp = filp_open(pathname, O_WRONLY | O_TRUNC | O_CREAT, 0664);
-	if (unlikely(outfp == NULL)) {
+	if (unlikely(IS_ERR_OR_NULL(outfp))) {
 		ERRF("can not open saved file for write\n");
 		return -EIO;
 	}
 
-	ret = vfs_write(outfp, dump_buffer, size, &(outfp->f_pos));
+	ret = kernel_write(outfp, dump_buffer, size, &(outfp->f_pos));
 	if (ret < 0)
 		ERRF("can not write to dump file\n");
 	else {
@@ -346,10 +342,7 @@ int met_save_dump_buffer_real(const char *pathname)
 		dump_seq_no = 0;
 	}
 
-	set_fs(oldfs);
-
-	if (outfp != NULL)
-		filp_close(outfp, NULL);
+	filp_close(outfp, NULL);
 
 	return 0;
 }
@@ -360,18 +353,19 @@ int met_save_log_real(const char *pathname)
 	struct file *infp = NULL;
 	struct file *outfp = NULL;
 	void *ptr = NULL;
-	mm_segment_t oldfs;
 
 	infp = filp_open("/sys/kernel/debug/tracing/trace", O_RDONLY, 0);
-	if (unlikely(infp == NULL)) {
+	if (unlikely(IS_ERR_OR_NULL(infp))) {
 		ERRF("can not open trace file for read\n");
+		infp = NULL;
 		ret = -1;
 		goto save_out;
 	}
 
 	outfp = filp_open(pathname, O_WRONLY | O_TRUNC | O_CREAT, 0664);
-	if (unlikely(outfp == NULL)) {
+	if (unlikely(IS_ERR_OR_NULL(outfp))) {
 		ERRF("can not open saved file for write\n");
+		outfp = NULL;
 		ret = -2;
 		goto save_out;
 	}
@@ -383,11 +377,8 @@ int met_save_log_real(const char *pathname)
 		goto save_out;
 	}
 
-	oldfs = get_fs();
-	set_fs(KERNEL_DS);
-
 	while (1) {
-		len = vfs_read(infp, ptr, PAGE_SIZE << 2, &(infp->f_pos));
+		len = kernel_read(infp, ptr, PAGE_SIZE << 2, &(infp->f_pos));
 		if (len < 0) {
 			ERRF("can not read from trace file\n");
 			ret = -3;
@@ -396,14 +387,12 @@ int met_save_log_real(const char *pathname)
 			break;
 		}
 
-		ret = vfs_write(outfp, ptr, len, &(outfp->f_pos));
+		ret = kernel_write(outfp, ptr, len, &(outfp->f_pos));
 		if (ret < 0) {
 			ERRF("can not write to saved file\n");
 			break;
 		}
 	}
-
-	set_fs(oldfs);
 
 save_out:
 	if (ptr != NULL)
@@ -592,8 +581,12 @@ int tag_unreg(void)
 
 #else				/* not MET_USER_EVENT_SUPPORT */
 
+#include <linux/fs.h>
+#include <linux/kobject.h>
+#include "interface.h"
+
 #ifdef BUILD_WITH_MET
-int tag_reg(void *p, void *q)
+int tag_reg(struct file_operations *const fops, struct kobject *kobj)
 {
 	return 0;
 }

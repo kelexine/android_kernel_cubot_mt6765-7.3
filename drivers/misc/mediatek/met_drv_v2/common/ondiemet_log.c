@@ -119,20 +119,12 @@ int ondiemet_log_req_enq(const char *src, size_t num, void (*on_fini_cb)(const v
 }
 
 /*int down_freezable_interruptible(struct semaphore *sem) */
-int down_freezable_interruptible(struct completion *comp)
+static int down_freezable_interruptible(struct completion *comp)
 {
-
-	int ret;
-
-	freezer_do_not_count();
-	/* ret = down_interruptible(sem); */
-	ret = wait_for_completion_interruptible(comp);
-	freezer_count();
-
-	return ret;
+	return wait_for_completion_interruptible(comp);
 }
 
-struct ondiemet_log_req *__ondiemet_log_req_deq(void)
+static struct ondiemet_log_req *__ondiemet_log_req_deq(void)
 {
 	struct ondiemet_log_req *ret_req;
 
@@ -148,14 +140,14 @@ struct ondiemet_log_req *__ondiemet_log_req_deq(void)
 	return ret_req;
 }
 
-void __ondiemet_log_req_open(void)
+static void __ondiemet_log_req_open(void)
 {
 	mutex_lock(&ondiemet_log_req_q.lockq);
 	ondiemet_log_req_q.closeq_flag = 0;
 	mutex_unlock(&ondiemet_log_req_q.lockq);
 }
 
-int __ondiemet_log_req_closed(void)
+static int __ondiemet_log_req_closed(void)
 {
 	int ret;
 
@@ -166,7 +158,7 @@ int __ondiemet_log_req_closed(void)
 	return ret;
 }
 
-int __ondiemet_log_req_working(void)
+static int __ondiemet_log_req_working(void)
 {
 	int ret;
 
@@ -305,6 +297,7 @@ static int ondiemet_trace_open(struct inode *inode, struct file *fp)
 	return seq_open(fp, &ondiemet_trace_seq_ops);
 }
 
+#ifdef ONDIEMET_MOUNT_DEBUGFS
 static const struct file_operations ondiemet_trace_fops = {
 	.owner = THIS_MODULE,
 	.open = ondiemet_trace_open,
@@ -312,6 +305,14 @@ static const struct file_operations ondiemet_trace_fops = {
 	.llseek = seq_lseek,
 	.release = seq_release
 };
+#else
+static const struct proc_ops ondiemet_trace_fops = {
+	.proc_open = ondiemet_trace_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = seq_release
+};
+#endif
 
 /*struct semaphore log_start_sema;*/
 struct completion log_start_comp;
@@ -371,7 +372,7 @@ int ondiemet_log_manager_stop(void)
 	return wait_for_completion_killable(&log_stop_comp);
 }
 
-int ondiemet_parse_num(const char *str, unsigned int *value, int len)
+static int __maybe_unused ondiemet_parse_num(const char *str, unsigned int *value, int len)
 {
 	int ret;
 

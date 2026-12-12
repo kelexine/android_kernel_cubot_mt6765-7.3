@@ -30,11 +30,13 @@ enum {
 
 #define FPSFO_DECLARE_SYSTRACE(prefix, name) \
 	extern struct tracepoint __tracepoint_##name; \
+	int prefix##_reg_trace_##name(void *probe, void *data); \
 	int prefix##_reg_trace_##name(void *probe, void *data) \
 	{ \
 		return tracepoint_probe_register( \
 			&__tracepoint_##name, (void *)probe, data); \
 	} \
+	int prefix##_unreg_trace_##name(void *probe, void *data); \
 	int prefix##_unreg_trace_##name(void *probe, void *data) \
 	{ \
 		return tracepoint_probe_unregister( \

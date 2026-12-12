@@ -177,6 +177,28 @@ source "drivers/misc/mediatek/nfc/Kconfig"
 source "drivers/misc/mediatek/geniezone/Kconfig"
 source "drivers/misc/mediatek/trusted_mem/Kconfig"
 
+config MTK_PERFORMANCE_MODULE
+	bool "MediaTek Performance Module"
+	depends on ARCH_MEDIATEK
+	help
+	  For MediaTek Performance Module, such as Boost controller
+	  and FPSGO.
+	  Select "y" if you want to enable performance features.
+	  Select "n" if unsure.
+
+source "drivers/misc/mediatek/performance/Kconfig"
+
+config MTK_MET
+	bool "Mediatek Embedded Technology"
+	depends on FTRACE && TRACING
+	help
+	  For Mediatek Embedded Technology features.
+	  It depends on FTRACE and TRACING.
+	  Select "Y" if you want to use.
+	  Select "N" if you are not sure.
+
+source "drivers/misc/mediatek/met_drv/Kconfig"
+
 config MTK_ICE_DEBUG
 	bool "ICE_DEBUG"
 	default y if ARCH_MEDIATEK

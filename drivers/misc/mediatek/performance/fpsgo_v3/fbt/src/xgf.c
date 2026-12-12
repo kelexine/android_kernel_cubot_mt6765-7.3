@@ -22,6 +22,7 @@
 #include <trace/events/irq.h>
 
 #include "xgf.h"
+#include "fbt_usedext.h"
 #include "fpsgo_base.h"
 #include "fpsgo_sysfs.h"
 
@@ -192,7 +193,7 @@ EXPORT_SYMBOL(xgf_get_task_pid);
 
 long xgf_get_task_state(struct task_struct *t)
 {
-	return t->state;
+	return READ_ONCE(t->__state);
 }
 EXPORT_SYMBOL(xgf_get_task_state);
 

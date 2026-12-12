@@ -10,9 +10,11 @@
 #include <linux/string.h>
 #include <linux/slab.h>
 #include <linux/topology.h>
+#include <mt-plat/mtk_compat.h>
 #include <sched/sched.h>
 
 #include "topo_ctrl.h"
+#include "boost_ctrl.h"
 #include "mtk_perfmgr_internal.h"
 
 /* data type */
@@ -42,7 +44,7 @@ static void topo_platform_init(void)
 	int i, j, bit = 0, cpu, clus_id;
 
 	/* get cluster num */
-	topo_cluster_num = arch_nr_clusters();
+	topo_cluster_num = mtk_arch_nr_clusters();
 	if (topo_cluster_num <= 0)
 		return;
 
@@ -59,7 +61,7 @@ static void topo_platform_init(void)
 
 	/* calculate cpu number */
 	for_each_possible_cpu(cpu) {
-		clus_id = arch_cpu_cluster_id(cpu);
+		clus_id = mtk_arch_cpu_cluster_id(cpu);
 		if (clus_id < topo_cluster_num && clus_id >= 0)
 			topo_cluster_info[clus_id].core_num += 1;
 	}
@@ -99,8 +101,8 @@ static void calc_min_cpucap(void)
 		calc_cpu_num[i] = cpumask_weight(&cpu_online_cpumask);
 
 		for_each_possible_cpu(cpu) {
-			if (arch_cpu_cluster_id(cpu) == i) {
-				cap_orig = capacity_orig_of(cpu);
+			if (mtk_arch_cpu_cluster_id(cpu) == i) {
+				cap_orig = arch_scale_cpu_capacity(cpu);
 				break;
 			}
 		}
@@ -189,7 +191,7 @@ int topo_ctrl_init(struct proc_dir_entry *parent)
 
 	struct pentry {
 		const char *name;
-		const struct file_operations *fops;
+		const struct proc_ops *fops;
 	};
 
 	const struct pentry entries[] = {

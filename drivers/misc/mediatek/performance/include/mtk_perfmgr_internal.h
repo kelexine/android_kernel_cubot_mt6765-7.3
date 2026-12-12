@@ -12,15 +12,14 @@ static int perfmgr_ ## name ## _proc_open(\
 	struct inode *inode, struct file *file) \
 { \
 	return single_open(file,\
-	 perfmgr_ ## name ## _proc_show, PDE_DATA(inode));\
+	 perfmgr_ ## name ## _proc_show, pde_data(inode));\
 } \
-static const struct file_operations perfmgr_ ## name ## _proc_fops = { \
-	.owner	= THIS_MODULE, \
-	.open	= perfmgr_ ## name ## _proc_open, \
-	.read	= seq_read, \
-	.llseek	= seq_lseek,\
-	.release = single_release,\
-	.write	= perfmgr_ ## name ## _proc_write,\
+static const struct proc_ops perfmgr_ ## name ## _proc_fops = { \
+	.proc_open	= perfmgr_ ## name ## _proc_open, \
+	.proc_read	= seq_read, \
+	.proc_lseek	= seq_lseek,\
+	.proc_release = single_release,\
+	.proc_write	= perfmgr_ ## name ## _proc_write,\
 }
 
 #define PROC_FOPS_RO(name) \
@@ -28,19 +27,22 @@ static int perfmgr_ ## name ## _proc_open(\
 	struct inode *inode, struct file *file) \
 {  \
 	return single_open(file,\
-	 perfmgr_ ## name ## _proc_show, PDE_DATA(inode));\
+	 perfmgr_ ## name ## _proc_show, pde_data(inode));\
 }  \
-static const struct file_operations perfmgr_ ## name ## _proc_fops = { \
-	.owner	= THIS_MODULE, \
-	.open	= perfmgr_ ## name ## _proc_open, \
-	.read	= seq_read, \
-	.llseek	= seq_lseek,\
-	.release = single_release, \
+static const struct proc_ops perfmgr_ ## name ## _proc_fops = { \
+	.proc_open	= perfmgr_ ## name ## _proc_open, \
+	.proc_read	= seq_read, \
+	.proc_lseek	= seq_lseek,\
+	.proc_release = single_release, \
 }
 
 #define PROC_ENTRY(name) {__stringify(name), &perfmgr_ ## name ## _proc_fops}
+#ifndef MAX
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
+#endif
+#ifndef MIN
 #define MIN(a, b) (((a) < (b)) ? (a) : (b))
+#endif
 #define for_each_perfmgr_clusters(i)	\
 	for (i = 0; i < topo_cluster_num; i++)
 

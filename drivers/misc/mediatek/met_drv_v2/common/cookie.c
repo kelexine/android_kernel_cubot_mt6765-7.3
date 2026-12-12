@@ -15,6 +15,7 @@
 #include <linux/stacktrace.h>
 #include "interface.h"
 #include "met_drv.h"
+#include "met_kernel_symbol.h"
 
 #define LINE_SIZE	256
 
@@ -51,10 +52,12 @@ static void get_kernel_cookie(unsigned long pc, struct cookie_info *pinfo)
 	int ret;
 #if IS_ENABLED(CONFIG_MODULES)
 	off_t off;
-	struct module *mod = __module_address(pc);
+	struct module *mod = met_export_api_symbol &&
+		met_export_api_symbol->met_module_address ?
+		met_export_api_symbol->met_module_address(pc) : NULL;
 
 	if (mod) {
-		off = pc - (unsigned long)mod->core_layout.base;
+		off = pc - (unsigned long)mod->mem[MOD_TEXT].base;
 		ret = snprintf(pinfo->strbuf + pinfo->strlen, LINE_SIZE - pinfo->strlen,
 			       ",%s.ko,%lx", mod->name, off);
 		pinfo->strlen += ret;
@@ -101,7 +104,7 @@ static void kernel_backtrace(struct pt_regs *const regs, struct cookie_info *pin
 }
 
 
-void met_cookie_polling(unsigned long long stamp, int cpu)
+static void met_cookie_polling(unsigned long long stamp, int cpu)
 {
 	struct pt_regs *regs;
 	struct cookie_info *pinfo;
@@ -125,18 +128,15 @@ void met_cookie_polling(unsigned long long stamp, int cpu)
 	if (user_mode(regs)) {
 		struct mm_struct *mm;
 		struct vm_area_struct *vma;
-		struct path *ppath;
+		const struct path *ppath;
 
 		mm = current->mm;
-		for (vma = find_vma(mm, pc); vma; vma = vma->vm_next) {
-
-			if (pc < vma->vm_start || pc >= vma->vm_end)
-				continue;
-
+		vma = mm ? find_vma(mm, pc) : NULL;
+		if (vma && pc >= vma->vm_start && pc < vma->vm_end) {
 			if (vma->vm_file) {
 				ppath = &(vma->vm_file->f_path);
 
-				if (vma->vm_flags & VM_DENYWRITE)
+				if (vma->vm_file == mm->exe_file)
 					off = pc;
 				else
 					off = (vma->vm_pgoff << PAGE_SHIFT) + pc - vma->vm_start;
@@ -155,7 +155,6 @@ void met_cookie_polling(unsigned long long stamp, int cpu)
 				pinfo->strlen += ret;
 				outflag = 1;
 			}
-			break;
 		}
 	} else {
 		/* kernel mode code */

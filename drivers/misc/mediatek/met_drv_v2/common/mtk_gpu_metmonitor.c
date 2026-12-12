@@ -60,7 +60,7 @@ static unsigned long g_u4AvailableInfo;
 static unsigned int output_header_pmu_len;
 static unsigned int output_pmu_str_len;
 
-noinline void GPU_Loading(unsigned char cnt, unsigned int *value)
+static noinline void GPU_Loading(unsigned char cnt, unsigned int *value)
 {
 	switch (cnt) {
 	case 1:
@@ -81,12 +81,12 @@ noinline void GPU_Loading(unsigned char cnt, unsigned int *value)
 
 }
 
-noinline void GPU_Sub_Loading(unsigned int loading)
+static noinline void GPU_Sub_Loading(unsigned int loading)
 {
 	MET_TRACE("%u\n", loading);
 }
 
-noinline void GPU_3D_Fences_Count(int count)
+static noinline void GPU_3D_Fences_Count(int count)
 {
 	MET_TRACE("%d\n", count);
 }
@@ -258,13 +258,13 @@ static enum MTK_GPU_DVFS_TYPE gpu_dvfs_type_prev;
 static unsigned long gpu_dvfs_type_freq_prev;
 static unsigned int gpu_dvfs_type_freq[ARRAY_SIZE(gpu_dvfs_type_name)];
 
-noinline void GPU_DVFS(unsigned int Freq, unsigned int ThermalLimit,
+static noinline void GPU_DVFS(unsigned int Freq, unsigned int ThermalLimit,
 			unsigned int CustomBoost, unsigned int CustomUpbound)
 {
 	MET_TRACE("%u,%u,%u,%u\n", Freq, ThermalLimit, CustomBoost, CustomUpbound);
 }
 
-noinline void GPU_DVFS_TYPE(void)
+static noinline void GPU_DVFS_TYPE(void)
 {
 	char	*SOB, *EOB;
 
@@ -273,12 +273,12 @@ noinline void GPU_DVFS_TYPE(void)
 	MET_TRACE_PUTBUF(SOB, EOB);
 }
 
-noinline void GPU_DVFS_VSYNC(unsigned long freq)
+static noinline void GPU_DVFS_VSYNC(unsigned long freq)
 {
 	MET_TRACE("%lu\n", freq);
 }
 
-noinline void GPU_VSYNC_OFFSET_STATUS(unsigned int event_status, unsigned int debug_status)
+static noinline void GPU_VSYNC_OFFSET_STATUS(unsigned int event_status, unsigned int debug_status)
 {
 	MET_TRACE("%u,%u\n", event_status, debug_status);
 }
@@ -411,7 +411,7 @@ static void gpu_mem_monitor_start(void)
 	g_u4MemProfileIsOn = 1;
 }
 
-noinline void GPU_MEM(unsigned long long stamp, int cpu)
+static noinline void GPU_MEM(unsigned long long stamp, int cpu)
 {
 	unsigned int u4Value = 0;
 
@@ -480,7 +480,7 @@ static void GPU_PowerNotify(unsigned long long stamp, int cpu)
 		schedule_delayed_work(&gpu_pwr_dwork, 0);
 }
 #else
-noinline void GPU_Power(unsigned long long stamp, int cpu)
+static noinline void GPU_Power(unsigned long long stamp, int cpu)
 {
 	unsigned int u4Value = 0;
 
@@ -570,7 +570,7 @@ static int pmu_cnt;
 static struct GPU_PMU *pmu_list;
 
 
-noinline void GPU_PMU_RAW(
+static noinline void GPU_PMU_RAW(
 	unsigned long long stamp,
 	int cpu)
 {
@@ -724,7 +724,8 @@ static int gpu_pmu_print_header(
 		if( (strlen(pmu_str) - output_pmu_str_len) > PAGE_SIZE ){
 			char output_buf[PAGE_SIZE/4];
 
-			strncpy(output_buf, pmu_str+output_pmu_str_len, PAGE_SIZE/4);
+			strscpy(output_buf, pmu_str + output_pmu_str_len,
+				sizeof(output_buf));
 			len = snprintf(buf, PAGE_SIZE, "%s", output_buf);
 			output_pmu_str_len += len;
 		}

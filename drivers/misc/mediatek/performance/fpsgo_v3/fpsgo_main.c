@@ -8,6 +8,7 @@
 #include <linux/sched.h>
 #include <linux/cpufreq.h>
 #include <linux/topology.h>
+#include <mt-plat/mtk_compat.h>
 
 #include "mt-plat/fpsgo_common.h"
 #include "fpsgo_base.h"
@@ -267,7 +268,7 @@ static void fpsgo_notifier_wq_cb(struct work_struct *psWork)
 	fpsgo_free(vpPush, sizeof(struct FPSGO_NOTIFIER_PUSH_TAG));
 }
 
-void fpsgo_notify_qudeq(int qudeq,
+static void fpsgo_notify_qudeq(int qudeq,
 		unsigned int startend,
 		int pid, unsigned long long id)
 {
@@ -306,7 +307,7 @@ void fpsgo_notify_qudeq(int qudeq,
 	INIT_WORK(&vpPush->sWork, fpsgo_notifier_wq_cb);
 	queue_work(g_psNotifyWorkQueue, &vpPush->sWork);
 }
-void fpsgo_notify_connect(int pid,
+static void fpsgo_notify_connect(int pid,
 		int connectedAPI, unsigned long long id)
 {
 	struct FPSGO_NOTIFIER_PUSH_TAG *vpPush;
@@ -339,7 +340,7 @@ void fpsgo_notify_connect(int pid,
 	queue_work(g_psNotifyWorkQueue, &vpPush->sWork);
 }
 
-void fpsgo_notify_bqid(int pid, unsigned long long bufID,
+static void fpsgo_notify_bqid(int pid, unsigned long long bufID,
 	int queue_SF, unsigned long long id, int create)
 {
 	struct FPSGO_NOTIFIER_PUSH_TAG *vpPush;
@@ -456,7 +457,7 @@ int fpsgo_notify_gpu_block(int tid, unsigned long long mid, int start)
 	return g_enable;
 }
 
-void fpsgo_notify_vsync(void)
+static void fpsgo_notify_vsync(void)
 {
 	struct FPSGO_NOTIFIER_PUSH_TAG *vpPush;
 
@@ -487,7 +488,7 @@ void fpsgo_notify_vsync(void)
 }
 
 
-void fpsgo_notify_cpufreq(int cid, unsigned long freq)
+static void fpsgo_notify_cpufreq(int cid, unsigned long freq)
 {
 	FPSGO_LOGI("[FPSGO_CTRL] cid %d, cpufreq %lu\n", cid, freq);
 
@@ -500,7 +501,7 @@ void fpsgo_notify_cpufreq(int cid, unsigned long freq)
 	fpsgo_ctrl2fbt_cpufreq_cb(cid, freq);
 }
 
-void dfrc_fps_limit_cb(unsigned int fps_limit)
+static void __maybe_unused dfrc_fps_limit_cb(unsigned int fps_limit)
 {
 	unsigned int vTmp = TARGET_UNLIMITED_FPS;
 	struct FPSGO_NOTIFIER_PUSH_TAG *vpPush;
@@ -610,13 +611,13 @@ int fpsgo_fstb_fps_range(int nr_level,
 	return switch_fps_range(nr_level, level);
 }
 
-int fpsgo_fstb_process_fps_range(char *proc_name,
+static int __maybe_unused fpsgo_fstb_process_fps_range(char *proc_name,
 	int nr_level, struct fps_level *level)
 {
 	return switch_process_fps_range(proc_name, nr_level, level);
 }
 
-int fpsgo_fstb_thread_fps_range(pid_t pid,
+static int __maybe_unused fpsgo_fstb_thread_fps_range(pid_t pid,
 	int nr_level, struct fps_level *level)
 {
 	return switch_thread_fps_range(pid, nr_level, level);
@@ -632,8 +633,25 @@ int fpsgo_fstb_percentile_frametime(int ratio)
 	return switch_percentile_frametime(ratio);
 }
 
+static int fpsgo_cpufreq_transition_cb(struct notifier_block *nb,
+				       unsigned long val, void *data)
+{
+	struct cpufreq_freqs *freqs = data;
+
+	if (val == CPUFREQ_POSTCHANGE && freqs && freqs->policy)
+		fpsgo_notify_cpufreq(mtk_arch_cpu_cluster_id(freqs->policy->cpu),
+				     freqs->new);
+	return NOTIFY_OK;
+}
+
+static struct notifier_block fpsgo_cpufreq_nb = {
+	.notifier_call = fpsgo_cpufreq_transition_cb,
+};
+
 static void __exit fpsgo_exit(void)
 {
+	cpufreq_unregister_notifier(&fpsgo_cpufreq_nb,
+				    CPUFREQ_TRANSITION_NOTIFIER);
 	fpsgo_notifier_wq_cb_enable(0);
 
 	if (g_psNotifyWorkQueue) {
@@ -673,7 +691,8 @@ static int __init fpsgo_init(void)
 
 	fpsgo_switch_enable(1);
 
-	cpufreq_notifier_fp = fpsgo_notify_cpufreq;
+	cpufreq_register_notifier(&fpsgo_cpufreq_nb,
+				  CPUFREQ_TRANSITION_NOTIFIER);
 
 	fpsgo_notify_vsync_fp = fpsgo_notify_vsync;
 

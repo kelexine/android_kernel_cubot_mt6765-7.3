@@ -13,7 +13,6 @@
 #include <linux/profile.h>
 #include <linux/dcache.h>
 #include <linux/types.h>
-#include <linux/dcookies.h>
 #include <linux/sched.h>
 #include <linux/fs.h>
 /* #include <mt-plat/mtk_chip.h> */
@@ -127,8 +126,8 @@ static void get_cpu_type_name(const char *compatible, char *cpu_type)
 	for (i = 0; i < MET_KNOWN_CPU_TYPE_COUNT; i++) {
 		if (!strncmp(compatible, met_known_cpu_type[i].full_name,
 					strlen(met_known_cpu_type[i].full_name)))
-			strncpy(cpu_type, met_known_cpu_type[i].abbr_name,
-					strlen(met_known_cpu_type[i].abbr_name) + 1);
+			strscpy(cpu_type, met_known_cpu_type[i].abbr_name,
+				strlen(met_known_cpu_type[i].abbr_name) + 1);
 	}
 }
 
@@ -300,7 +299,7 @@ static int __init met_drv_init(void)
 			memset(buf, 0x0, 7);
 			buf[0] = 'm';
 			buf[1] = 't';
-			strncpy(&buf[2], &platform_name[found+2], 4);
+			memcpy(&buf[2], &platform_name[found + 2], 4);
 			met_set_platform(buf, 1);
 			PR_BOOTMSG("Get platform info from dts, platform_name=%s\n", buf);
 		} else {

@@ -13,6 +13,7 @@
 #include <linux/uaccess.h>
 #include <linux/soc/mediatek/mtk_dvfsrc.h>
 #include <linux/soc/mediatek/mtk-pm-qos.h>
+#include "boost_ctrl.h"
 
 struct mtk_dram_ctrl {
 	struct device *dev;
@@ -29,7 +30,7 @@ static struct mtk_pm_qos_request ddr_request;
 static ssize_t ddr_ctrl_proc_write(struct file *filp, const char *ubuf,
 		size_t cnt, loff_t *data)
 {
-	struct mtk_dram_ctrl *dram_ctrl = PDE_DATA(file_inode(filp));
+	struct mtk_dram_ctrl *dram_ctrl = pde_data(file_inode(filp));
 
 	char buf[64];
 	int val;
@@ -83,16 +84,15 @@ static int ddr_ctrl_proc_show(struct seq_file *m, void *v)
 
 static int ddr_ctrl_proc_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, ddr_ctrl_proc_show, PDE_DATA(inode));
+	return single_open(file, ddr_ctrl_proc_show, pde_data(inode));
 }
 
-static const struct file_operations ddr_ctrl_proc_fops = {
-	.owner		= THIS_MODULE,
-	.open		= ddr_ctrl_proc_open,
-	.read		= seq_read,
-	.llseek		= seq_lseek,
-	.release	= single_release,
-	.write		= ddr_ctrl_proc_write,
+static const struct proc_ops ddr_ctrl_proc_fops = {
+	.proc_open	= ddr_ctrl_proc_open,
+	.proc_read	= seq_read,
+	.proc_lseek	= seq_lseek,
+	.proc_release	= single_release,
+	.proc_write	= ddr_ctrl_proc_write,
 };
 
 static int mtk_dram_ctrl_probe(struct platform_device *pdev)
@@ -146,9 +146,8 @@ static int mtk_dram_ctrl_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtk_dram_ctrl_remove(struct platform_device *pdev)
+static void mtk_dram_ctrl_remove(struct platform_device *pdev)
 {
-	return 0;
 }
 
 
@@ -182,7 +181,7 @@ int dram_ctrl_init(struct proc_dir_entry *parent)
 	return ret;
 }
 
-void dram_ctrl_exit(void)
+static void __maybe_unused dram_ctrl_exit(void)
 {
 	platform_driver_unregister(&mtk_dram_ctrl_driver);
 }

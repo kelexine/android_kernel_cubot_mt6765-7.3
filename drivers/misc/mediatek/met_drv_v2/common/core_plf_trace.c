@@ -7,6 +7,7 @@
 #include <linux/module.h>
 
 #include "met_drv.h"
+#include "core_plf_trace.h"
 #include "interface.h"
 #include "trace.h"
 

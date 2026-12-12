@@ -16,6 +16,8 @@
 #include "mtk_perfmgr_internal.h"
 //#include <mt-plat/mtk_sched.h>
 #include <linux/sched.h>
+#include <linux/cpu.h>
+#include <linux/cpumask.h>
 
 #ifdef CONFIG_TRACING
 #include <linux/kallsyms.h>
@@ -24,6 +26,8 @@
 
 /* boost value */
 static struct mutex boost_eas;
+static DEFINE_MUTEX(eas_iso_lock);
+static cpumask_t eas_isolated_mask;
 
 static bool perf_sched_big_task_rotation;
 static pid_t last_cpu_prefer_pid;
@@ -167,10 +171,14 @@ static ssize_t perfmgr_set_sched_isolation_proc_write(struct file *filp,
 	if (sscanf(buf, "%iu", &cpu_id) != 1)
 		return -EINVAL;
 
-	if (cpu_id >= nr_cpu_ids)
+	if (cpu_id == 0 || cpu_id >= nr_cpu_ids)
 		return cnt;
 
-	sched_isolate_cpu(cpu_id);
+	mutex_lock(&eas_iso_lock);
+	if (!cpumask_test_cpu(cpu_id, &eas_isolated_mask) &&
+	    remove_cpu(cpu_id) == 0)
+		cpumask_set_cpu(cpu_id, &eas_isolated_mask);
+	mutex_unlock(&eas_iso_lock);
 
 	return cnt;
 }
@@ -198,16 +206,24 @@ static ssize_t perfmgr_set_sched_deisolation_proc_write(struct file *filp,
 	if (cpu_id >= nr_cpu_ids)
 		return cnt;
 
-	sched_unisolate_cpu(cpu_id);
+	mutex_lock(&eas_iso_lock);
+	if (cpumask_test_cpu(cpu_id, &eas_isolated_mask) &&
+	    add_cpu(cpu_id) == 0)
+		cpumask_clear_cpu(cpu_id, &eas_isolated_mask);
+	mutex_unlock(&eas_iso_lock);
 
 	return cnt;
 }
 
 static int perfmgr_sched_isolated_proc_show(struct seq_file *m, void *v)
 {
+	unsigned long mask;
 
-	seq_printf(m, "cpu_isolated_mask=0x%lx\n",
-		__cpu_isolated_mask.bits[0]);
+	mutex_lock(&eas_iso_lock);
+	mask = cpumask_bits(&eas_isolated_mask)[0];
+	mutex_unlock(&eas_iso_lock);
+
+	seq_printf(m, "cpu_isolated_mask=0x%lx\n", mask);
 
 	return 0;
 }
@@ -227,7 +243,7 @@ int eas_ctrl_init(struct proc_dir_entry *parent)
 
 	struct pentry {
 		const char *name;
-		const struct file_operations *fops;
+		const struct proc_ops *fops;
 	};
 
 	const struct pentry entries[] = {

@@ -92,7 +92,7 @@ static bool sentuevent(const char *src)
 
 	/*send uevent*/
 	if (uevent_enable) {
-		strlcpy(event_string, src, string_size);
+		strscpy(event_string, src, string_size);
 		if (event_string[0] == '\0') { /*string is null*/
 
 			perfmgr_trace_printk("cpu_loading", "string is null");
@@ -483,7 +483,7 @@ int init_uload_ind(struct proc_dir_entry *parent)
 
 	struct pentry {
 		const char *name;
-		const struct file_operations *fops;
+		const struct proc_ops *fops;
 	};
 
 	const struct pentry entries[] = {
