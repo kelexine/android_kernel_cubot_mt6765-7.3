@@ -137,6 +137,9 @@ int free_reserved_memory(phys_addr_t start_phys,
 	phys_addr_t pos;
 	unsigned long pages = 0;
 
+	start_phys = PAGE_ALIGN(start_phys);
+	end_phys = PAGE_ALIGN_DOWN(end_phys);
+
 	if (end_phys <= start_phys) {
 
 		pr_notice("%s end_phys is smaller than start_phys start_phys:%pa end_phys:%pa\n"
@@ -152,8 +155,19 @@ int free_reserved_memory(phys_addr_t start_phys,
 
 	memblock_phys_free(start_phys, (end_phys - start_phys));
 
-	for (pos = start_phys; pos < end_phys; pos += PAGE_SIZE, pages++)
-		free_reserved_page(phys_to_page(pos));
+	for (pos = start_phys; pos < end_phys; pos += PAGE_SIZE) {
+		struct page *page;
+
+		if (!pfn_valid(__phys_to_pfn(pos)))
+			continue;
+
+		page = phys_to_page(pos);
+		if (!PageReserved(page))
+			continue;
+
+		free_reserved_page(page);
+		pages++;
+	}
 
 	if (pages)
 		pr_info("Freeing modem memory: %ldK from phys %llx\n",
