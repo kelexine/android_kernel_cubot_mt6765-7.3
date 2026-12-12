@@ -948,7 +948,7 @@ void ilitek_tddi_report_ap_mode(u8 *buf, int len)
 	ilitek_tddi_touch_send_debug_data(buf, len);
 }
 
-void ilitek_tddi_debug_mode_report_point(u8 *buf, int len)
+static void ilitek_tddi_debug_mode_report_point(u8 *buf, int len)
 {
 	int i = 0;
 	u32 xop = 0, yop = 0;

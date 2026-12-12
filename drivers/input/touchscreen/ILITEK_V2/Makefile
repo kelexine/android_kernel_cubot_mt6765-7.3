@@ -2,7 +2,7 @@ BUILD_INFAE := i2c
 BUILD_PLATFORM := mtk
 BUILD_MODULE := n
 
-ccflags-y += -Wall -Wno-unused-but-set-variable -Wno-unused-variable
+ccflags-y += -Wall
 
 ifeq ($(BUILD_PLATFORM),mtk)
 platform=ilitek_plat_mtk

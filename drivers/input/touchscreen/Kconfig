@@ -1414,4 +1414,13 @@ config TOUCHSCREEN_HIMAX_HX83112B
 	  To compile this driver as a module, choose M here: the
 	  module will be called himax_hx83112b.
 
+source "drivers/input/touchscreen/chipone_ICNL_9916/Kconfig"
+
+config TOUCHSCREEN_MTK_TOUCH
+	string "Touch IC name for Mediatek package"
+	help
+	  Set touch IC name if you have touch panel.
+
+	  To compile this driver for used touch IC.
+
 endif

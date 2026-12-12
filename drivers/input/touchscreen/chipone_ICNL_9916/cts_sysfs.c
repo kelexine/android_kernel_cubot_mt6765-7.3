@@ -3,6 +3,7 @@
 #include "cts_config.h"
 #include "cts_platform.h"
 #include "cts_core.h"
+#include "cts_sysfs.h"
 #include "cts_test.h"
 #include "cts_sfctrl.h"
 #include "cts_spi_flash.h"
@@ -3446,7 +3447,7 @@ static int cts_fw_class_init(void *_data, bool create)
 		}
 
 		cts_info("Create class 'touchscreen'");
-		touchscreen_class = class_create(THIS_MODULE, "touchscreen");
+		touchscreen_class = class_create("touchscreen");
 		if (IS_ERR(touchscreen_class)) {
 			cts_err("Create class 'touchscreen' failed %ld",
 				PTR_ERR(touchscreen_class));

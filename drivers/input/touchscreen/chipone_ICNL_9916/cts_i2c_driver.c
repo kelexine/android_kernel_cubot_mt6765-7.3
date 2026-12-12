@@ -314,8 +314,7 @@ static int cts_get_panel(void)
 }
 #endif
 #ifdef CONFIG_CTS_I2C_HOST
-static int cts_driver_probe(struct i2c_client *client,
-	const struct i2c_device_id *id)
+static int cts_driver_probe(struct i2c_client *client)
 #else
 static int cts_driver_probe(struct spi_device *client)
 #endif
@@ -577,9 +576,9 @@ err_free_cts_data:
 }
 
 #ifdef CONFIG_CTS_I2C_HOST
-static int cts_driver_remove(struct i2c_client *client)
+static void cts_driver_remove(struct i2c_client *client)
 #else
-static int cts_driver_remove(struct spi_device *client)
+static void cts_driver_remove(struct spi_device *client)
 #endif
 {
 	struct chipone_ts_data *cts_data;
@@ -650,10 +649,8 @@ static int cts_driver_remove(struct spi_device *client)
 	} else {
 		cts_warn
 		    ("Chipone i2c driver remove while NULL chipone_ts_data");
-		return -EINVAL;
+		return;
 	}
-
-	return ret;
 }
 
 #ifdef CONFIG_CTS_PM_LEGACY
@@ -1057,9 +1054,6 @@ static void __exit chipone_tpd_driver_exit(void)
 module_init(chipone_tpd_driver_init);
 module_exit(chipone_tpd_driver_exit);
 
-#if KERNEL_VERSION(5, 4, 0) <= LINUX_VERSION_CODE
-MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
-#endif
 MODULE_DESCRIPTION("Chipone TDDI touchscreen Driver for QualComm platform");
 MODULE_VERSION(CFG_CTS_DRIVER_VERSION);
 MODULE_AUTHOR("Miao Defang <dfmiao@chiponeic.com>");

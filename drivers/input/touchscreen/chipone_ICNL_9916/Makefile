@@ -1,5 +1,4 @@
 ccflags-y += -I$(srctree)/drivers/input/touchscreen/chipone_ICNL_9916/
-ccflags-y += -Wno-unused-variable -Wno-unused-but-set-variable -Wno-unused-function
 
 obj-$(CONFIG_TOUCHSCREEN_CHIPONE) += cts_i2c_driver.o \
 	cts_core.o \

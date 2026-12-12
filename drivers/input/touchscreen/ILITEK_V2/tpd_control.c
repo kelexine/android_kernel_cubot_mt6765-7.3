@@ -192,7 +192,7 @@ void tpd_gpio_output(int pin, int level)
 	}
 	mutex_unlock(&tpd_set_gpio_mutex);
 }
-int tpd_get_gpio_info(struct platform_device *pdev)
+static int tpd_get_gpio_info(struct platform_device *pdev)
 {
 	int ret = 0;
 
@@ -327,11 +327,9 @@ static long tpd_unlocked_ioctl(struct file *file,
 	long err = 0;
 
 	if (_IOC_DIR(cmd) & _IOC_READ)
-		err = !access_ok(VERIFY_WRITE,
-			(void __user *)arg, _IOC_SIZE(cmd));
+		err = !access_ok((void __user *)arg, _IOC_SIZE(cmd));
 	else if (_IOC_DIR(cmd) & _IOC_WRITE)
-		err = !access_ok(VERIFY_READ,
-			(void __user *)arg, _IOC_SIZE(cmd));
+		err = !access_ok((void __user *)arg, _IOC_SIZE(cmd));
 	if (err) {
 		pr_info("tpd: access error: %08X, (%2d, %2d)\n",
 			cmd, _IOC_DIR(cmd), _IOC_SIZE(cmd));
@@ -422,7 +420,7 @@ static struct miscdevice tpd_misc_device = {
 static int __init tpd_device_init(void);
 static void __exit tpd_device_exit(void);
 static int tpd_probe(struct platform_device *pdev);
-static int tpd_remove(struct platform_device *pdev);
+static void tpd_remove(struct platform_device *pdev);
 static struct work_struct tpd_init_work;
 static struct workqueue_struct *tpd_init_workqueue;
 static int tpd_suspend_flag;
@@ -769,10 +767,9 @@ static int tpd_probe(struct platform_device *pdev)
 
 	return 0;
 }
-static int tpd_remove(struct platform_device *pdev)
+static void tpd_remove(struct platform_device *pdev)
 {
 	input_unregister_device(tpd->dev);
-	return 0;
 }
 
 /* called when loaded into kernel */

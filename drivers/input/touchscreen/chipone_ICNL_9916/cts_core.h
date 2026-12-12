@@ -481,29 +481,6 @@ struct chipone_ts_data {
 
 };
 
-static inline u32 get_unaligned_le24(const void *p)
-{
-	const u8 *puc = (const u8 *)p;
-
-	return (puc[0] | (puc[1] << 8) | (puc[2] << 16));
-}
-
-static inline u32 get_unaligned_be24(const void *p)
-{
-	const u8 *puc = (const u8 *)p;
-
-	return (puc[2] | (puc[1] << 8) | (puc[0] << 16));
-}
-
-static inline void put_unaligned_be24(u32 v, void *p)
-{
-	u8 *puc = (u8 *) p;
-
-	puc[0] = (v >> 16) & 0xFF;
-	puc[1] = (v >> 8) & 0xFF;
-	puc[2] = (v >> 0) & 0xFF;
-}
-
 #define wrap(max, x)        ((max) - 1 - (x))
 
 extern void cts_lock_device(const struct cts_device *cts_dev);
@@ -922,12 +899,10 @@ extern bool cts_is_device_enabled(const struct cts_device *cts_dev);
 extern int cts_start_device(struct cts_device *cts_dev);
 extern int cts_stop_device(struct cts_device *cts_dev);
 
-#ifdef CFG_CTS_FW_LOG_REDIRECT
 extern int cts_enable_fw_log_redirect(struct cts_device *cts_dev);
 extern int cts_disable_fw_log_redirect(struct cts_device *cts_dev);
 extern bool cts_is_fw_log_redirect(struct cts_device *cts_dev);
 extern int cts_fw_log_show_finish(struct cts_device *cts_dev);
-#endif
 
 #ifdef CFG_CTS_UPDATE_CRCCHECK
 extern int cts_sram_writesb_boot_crc_retry(const struct cts_device *cts_dev,

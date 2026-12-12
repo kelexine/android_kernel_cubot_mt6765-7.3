@@ -108,7 +108,7 @@ int ilitek_i2c_write(void *buf, int len)
 	return 0;
 }
 
-static int ilitek_i2c_probe(struct i2c_client *client, const struct i2c_device_id *id)
+static int ilitek_i2c_probe(struct i2c_client *client)
 {
 	struct touch_bus_info *info;
 	int ret;
@@ -219,12 +219,11 @@ static int ilitek_i2c_probe(struct i2c_client *client, const struct i2c_device_i
 	return ret;
 }
 
-static int ilitek_i2c_remove(struct i2c_client *client)
+static void ilitek_i2c_remove(struct i2c_client *client)
 {
 	ipio_info("ilitek i2c remove\n");
 	if (idev && idev->hwif && idev->hwif->plat_remove)
 		idev->hwif->plat_remove();
-	return 0;
 }
 
 static void ilitek_i2c_shutdown(struct i2c_client *client)

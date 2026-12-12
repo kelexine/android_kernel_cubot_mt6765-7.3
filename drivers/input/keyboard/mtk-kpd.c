@@ -9,6 +9,7 @@
 #include <linux/delay.h>
 #include <linux/fs.h>
 #include <linux/gpio.h>
+#include <linux/gpio/consumer.h>
 #include <linux/init.h>
 #include <linux/input.h>
 #include <linux/interrupt.h>
@@ -107,18 +108,18 @@ static enum hrtimer_restart vol_down_timer_func(struct hrtimer *timer);
 
 
 static irqreturn_t kpd_volumeup_irq_handler(int irq, void *dev_id);
-static void kpd_volumeup_task_process(unsigned long data);
-static DECLARE_TASKLET(kpd_volumekey_up_tasklet, kpd_volumeup_task_process, 0);
+static void kpd_volumeup_task_process(struct tasklet_struct *t);
+static DECLARE_TASKLET(kpd_volumekey_up_tasklet, kpd_volumeup_task_process);
 static irqreturn_t kpd_volumedown_irq_handler(int irq, void *dev_id);
-static void kpd_volumedown_task_process(unsigned long data);
-static DECLARE_TASKLET(kpd_volumekey_down_tasklet, kpd_volumedown_task_process, 0);
+static void kpd_volumedown_task_process(struct tasklet_struct *t);
+static DECLARE_TASKLET(kpd_volumekey_down_tasklet, kpd_volumedown_task_process);
 
 int aee_kpd_enable = 1;
 
 void kpd_aee_handler(u32 keycode, u16 pressed);
 static inline void kpd_update_aee_state(void);
 
-static void kpd_volumeup_task_process(unsigned long data)
+static void kpd_volumeup_task_process(struct tasklet_struct *t)
 {
 	pr_err("%s vol_up_val: %d\n", __func__, vol_key_info.vol_up_val);
 	input_report_key(g_keypad->input_dev, KEY_VOLUMEUP, !vol_key_info.vol_up_val);
@@ -169,7 +170,7 @@ static irqreturn_t kpd_volumeup_irq_handler(int irq, void *dev_id)
 	return IRQ_HANDLED;
 }
 
-static void kpd_volumedown_task_process(unsigned long data)
+static void kpd_volumedown_task_process(struct tasklet_struct *t)
 {
 	pr_err("%s vol_down val:%d, last val:%d\n", __func__, vol_key_info.vol_down_val, vol_down_last_val);
 	if (vol_down_last_val != vol_key_info.vol_down_val) {
@@ -496,7 +497,7 @@ static int kpd_request_named_gpio(struct vol_info *kpd,
 	}
 
 	*gpio = rc;
-	rc = devm_gpio_request(dev, *gpio, label);
+	rc = gpio_request(*gpio, label);
 	if (rc) {
 		dev_err(dev, "failed to request gpio %d\n", *gpio);
 		return rc;
@@ -558,7 +559,8 @@ static int init_custom_gpio_state(struct platform_device *client) {
 				return -1;
 			}
 			if (vol_key_info.vol_up_gpio > 0 && debounce_time)
-				gpio_set_debounce(vol_key_info.vol_up_gpio, debounce_time);
+				gpiod_set_debounce(gpio_to_desc(vol_key_info.vol_up_gpio),
+						   debounce_time);
 		}
 	}
 
@@ -586,8 +588,8 @@ static int init_custom_gpio_state(struct platform_device *client) {
 			return -1;
 		}
 
-		hrtimer_init(&vol_down_timer,CLOCK_MONOTONIC,HRTIMER_MODE_REL);
-		vol_down_timer.function = vol_down_timer_func;
+		hrtimer_setup(&vol_down_timer, vol_down_timer_func,
+			      CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 
 		ret = of_property_read_u32(node, "debounce", &debounce_time);
 		if (ret) {
@@ -601,7 +603,8 @@ static int init_custom_gpio_state(struct platform_device *client) {
 			return -1;
 		}
 		if (vol_key_info.vol_down_gpio > 0 && debounce_time)
-			gpio_set_debounce(vol_key_info.vol_down_gpio, debounce_time);
+			gpiod_set_debounce(gpio_to_desc(vol_key_info.vol_down_gpio),
+					   debounce_time);
 	}
 
 	pr_err(" init_custom_gpio_state End\n");
@@ -638,8 +641,9 @@ static ssize_t aee_kpd_enable_write(struct file *filp, const char __user *buff,
 				size_t len, loff_t *data)
 {
 	char temp[16] = {0};
+	size_t copy_len = min(len, sizeof(temp) - 1);
 
-	if (copy_from_user(temp, buff, len)) {
+	if (copy_from_user(temp, buff, copy_len)) {
 		pr_err("aee_kpd_enable_write error.\n");
 		return -EFAULT;
 	}
@@ -649,9 +653,9 @@ static ssize_t aee_kpd_enable_write(struct file *filp, const char __user *buff,
 	return len;
 }
 
-static const struct file_operations aee_kpd_enable_proc_fops = {
-	.write = aee_kpd_enable_write,
-	.read = aee_kpd_enable_read,
+static const struct proc_ops aee_kpd_enable_proc_fops = {
+	.proc_write = aee_kpd_enable_write,
+	.proc_read = aee_kpd_enable_read,
 };
 static void init_proc_aee_kpd_enable(void)
 {
@@ -781,12 +785,12 @@ static int kpd_pdrv_probe(struct platform_device *pdev)
 		goto err_irq;
 	}
 
-	hrtimer_init(&aee_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	aee_timer.function = aee_timer_func;
+	hrtimer_setup(&aee_timer, aee_timer_func, CLOCK_MONOTONIC,
+		      HRTIMER_MODE_REL);
 
 #if AEE_ENABLE_5_15
-	hrtimer_init(&aee_timer_5s, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	aee_timer_5s.function = aee_timer_5s_func;
+	hrtimer_setup(&aee_timer_5s, aee_timer_5s_func, CLOCK_MONOTONIC,
+		      HRTIMER_MODE_REL);
 #endif
 
 	g_keypad = keypad;
@@ -861,7 +865,7 @@ err_unprepare_clk:
 }
 
 
-static int kpd_pdrv_remove(struct platform_device *pdev)
+static void kpd_pdrv_remove(struct platform_device *pdev)
 {
 	struct mtk_keypad *keypad = platform_get_drvdata(pdev);
 
@@ -869,8 +873,6 @@ static int kpd_pdrv_remove(struct platform_device *pdev)
 	wakeup_source_unregister(keypad->suspend_lock);
 	input_unregister_device(keypad->input_dev);
 	clk_disable_unprepare(keypad->clk);
-
-	return 0;
 }
 
 static const struct of_device_id kpd_of_match[] = {

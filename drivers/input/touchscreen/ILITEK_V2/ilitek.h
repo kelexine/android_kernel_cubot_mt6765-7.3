@@ -1221,4 +1221,7 @@ static inline void firmware_hd_dma_crc_off_ili7807(void)
 	ilitek_ice_mode_write(0x041017, 0x03, 1);
 }
 
+int ilitek_i2c_read(void *buf, int len);
+int ilitek_i2c_write(void *buf, int len);
+
 #endif /* __ILITEK_H */

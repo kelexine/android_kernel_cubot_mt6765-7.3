@@ -892,7 +892,7 @@ const struct seq_operations selftest_seq_ops = {
 
 static int32_t self_test_proc_open(struct inode *inode, struct file *file)
 {
-    struct chipone_ts_data *cts_data = PDE_DATA(inode);
+    struct chipone_ts_data *cts_data = pde_data(inode);
     struct cts_oem_data *oem_data = NULL;
     int ret;
 
@@ -945,12 +945,11 @@ static int32_t self_test_proc_open(struct inode *inode, struct file *file)
     return 0;
 }
 
-static const struct file_operations self_test_proc_fops = {
-    .owner   = THIS_MODULE,
-    .open    = self_test_proc_open,
-    .read    = seq_read,
-    .llseek  = seq_lseek,
-    .release = seq_release,
+static const struct proc_ops self_test_proc_fops = {
+    .proc_open    = self_test_proc_open,
+    .proc_read    = seq_read,
+    .proc_lseek   = seq_lseek,
+    .proc_release = seq_release,
 };
 
 #ifdef CONFIG_CTS_TP_INFO
@@ -990,7 +989,7 @@ const struct seq_operations tp_info_seq_ops = {
 
 static int32_t tp_info_proc_open(struct inode *inode, struct file *file)
 {
-    struct chipone_ts_data *cts_data = PDE_DATA(inode);
+    struct chipone_ts_data *cts_data = pde_data(inode);
     struct cts_device *cts_dev = &cts_data->cts_dev;
 	int ret;
 
@@ -1023,12 +1022,11 @@ err_start_device:
 	return ret;
 }
 
-static const struct file_operations tp_info_proc_fops = {
-    .owner   = THIS_MODULE,
-    .open    = tp_info_proc_open,
-    .read    = seq_read,
-    .llseek  = seq_lseek,
-    .release = seq_release,
+static const struct proc_ops tp_info_proc_fops = {
+    .proc_open    = tp_info_proc_open,
+    .proc_read    = seq_read,
+    .proc_lseek   = seq_lseek,
+    .proc_release = seq_release,
 };
 #endif
 
@@ -1036,7 +1034,7 @@ static const struct file_operations tp_info_proc_fops = {
 #ifdef CONFIG_CTS_TP_LOCKDOWN_INFO
 static int __init is_lockdown_info_detect(char *str)
 {
-  	strlcpy(ts_lockdowninfo, str, sizeof(ts_lockdowninfo));
+  	strscpy(ts_lockdowninfo, str, sizeof(ts_lockdowninfo));
   	return 0;
 }
 __setup("tp_lockdown_info=", is_lockdown_info_detect);
@@ -1072,7 +1070,7 @@ const struct seq_operations tp_lockdown_info_seq_ops = {
 
 static int32_t tp_lockdown_info_proc_open(struct inode *inode, struct file *file)
 {
-    struct chipone_ts_data *cts_data = PDE_DATA(inode);
+    struct chipone_ts_data *cts_data = pde_data(inode);
     struct cts_device *cts_dev = &cts_data->cts_dev;
 	int ret;
 
@@ -1105,12 +1103,11 @@ err_start_device:
 	return ret;
 }
 
-static const struct file_operations tp_lockdown_info_proc_fops = {
-    .owner   = THIS_MODULE,
-    .open    = tp_lockdown_info_proc_open,
-    .read    = seq_read,
-    .llseek  = seq_lseek,
-    .release = seq_release,
+static const struct proc_ops tp_lockdown_info_proc_fops = {
+    .proc_open    = tp_lockdown_info_proc_open,
+    .proc_read    = seq_read,
+    .proc_lseek   = seq_lseek,
+    .proc_release = seq_release,
 };
 #endif
 /*C3T code for HQ-229304 by zenghui at 2022/10/08 end*/
@@ -1209,22 +1206,21 @@ err_free_rawdata:
 
 static int tp_data_dump_proc_open(struct inode* inode, struct file* file)
 {
-	return single_open(file, tp_data_dump_proc_show,  PDE_DATA(inode));
+	return single_open(file, tp_data_dump_proc_show,  pde_data(inode));
 }
 
-static const struct file_operations tp_data_dump_proc_fops = {
-    .owner   = THIS_MODULE,
-    .open    = tp_data_dump_proc_open,
-    .read    = seq_read,
-    .llseek  = seq_lseek,
-    .release = seq_release,
+static const struct proc_ops tp_data_dump_proc_fops = {
+    .proc_open    = tp_data_dump_proc_open,
+    .proc_read    = seq_read,
+    .proc_lseek   = seq_lseek,
+    .proc_release = seq_release,
 };
 #endif
 
 #ifdef CONFIG_CTS_TP_SELFTEST
 static int tp_selftest_proc_open(struct inode *inode, struct file *file)
 {
-    file->private_data = PDE_DATA(inode);
+    file->private_data = pde_data(inode);
     return 0;
 }
 
@@ -1284,7 +1280,7 @@ static ssize_t tp_selftest_proc_write(struct file *file, const char __user *buf,
     alloc_tp_selftest_data_mem(oem_data,
         cts_data->cts_dev.hwdata->num_row * cts_data->cts_dev.hwdata->num_col);
 
-	if (copy_from_user(tmp_data, buf, size)) {
+	if (copy_from_user(tmp_data, buf, min(size, sizeof(tmp_data) - 1))) {
 		cts_err("copy_from_user() fail.\n");
 		return -EFAULT;
 	}
@@ -1348,11 +1344,10 @@ static ssize_t tp_selftest_proc_write(struct file *file, const char __user *buf,
 	return size;
 }
 
-static const struct file_operations tp_selftest_proc_fops = {
-	.owner = THIS_MODULE,
-	.open  = tp_selftest_proc_open,
-	.read = tp_selftest_proc_read,
-	.write = tp_selftest_proc_write,
+static const struct proc_ops tp_selftest_proc_fops = {
+	.proc_open  = tp_selftest_proc_open,
+	.proc_read = tp_selftest_proc_read,
+	.proc_write = tp_selftest_proc_write,
 };
 #endif
 

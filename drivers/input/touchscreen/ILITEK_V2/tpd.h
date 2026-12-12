@@ -177,6 +177,10 @@ int LCD_LayerEnable(int id, BOOL enable);
 #include "tpd_default.h"
 
 /* switch touch panel into different mode */
+void tpd_switch_single_mode(void);
+void tpd_switch_multiple_mode(void);
+void tpd_switch_sleep_mode(void);
+void tpd_switch_normal_mode(void);
 void _tpd_switch_single_mode(void);
 void _tpd_switch_multiple_mode(void);
 void _tpd_switch_sleep_mode(void);

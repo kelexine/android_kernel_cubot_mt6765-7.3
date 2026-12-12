@@ -21,4 +21,7 @@ static inline void cts_sysfs_remove_device(struct device *dev)
 }
 #endif /* CONFIG_CTS_SYSFS */
 
+extern int parse_arg(const char *buf, size_t count);
+extern void cts_dump_int_tsdata(const u8 *data, size_t size);
+
 #endif /* CTS_SYSFS_H */

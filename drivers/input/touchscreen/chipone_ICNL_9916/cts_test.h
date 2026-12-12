@@ -100,4 +100,11 @@ extern int cts_test_short(struct cts_device *cts_dev,
 extern int cts_test_compensate_cap(struct cts_device *cts_dev,
     struct cts_test_param *param);
 
+extern int disable_fw_esd_protection(struct cts_device *cts_dev);
+extern int disable_fw_monitor_mode(struct cts_device *cts_dev);
+extern int disable_fw_auto_compensate(struct cts_device *cts_dev);
+extern int set_fw_work_mode(const struct cts_device *cts_dev, u8 mode);
+extern int set_display_state(const struct cts_device *cts_dev, bool active);
+extern bool set_short_test_type(struct cts_device *cts_dev, u8 type);
+
 #endif /* CTS_TEST_H */

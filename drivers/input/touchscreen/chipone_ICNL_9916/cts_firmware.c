@@ -455,7 +455,7 @@ static const struct cts_firmware *cts_request_newer_driver_builtin_firmware(
 #endif /* CFG_CTS_DRIVER_BUILTIN_FIRMWARE */
 
 #ifdef CFG_CTS_FIRMWARE_IN_FS
-bool is_filesystem_mounted(const char *filepath)
+static __maybe_unused bool is_filesystem_mounted(const char *filepath)
 {
 #ifdef CFG_CTS_FOR_GKI
 	cts_info("%s(): some functions are forbiddon with GKI Version!", __func__);
@@ -620,7 +620,7 @@ err_release_firmware:
 	return ret;
 }
 
-const struct cts_firmware *cts_request_newer_firmware_from_fs(
+static __maybe_unused const struct cts_firmware *cts_request_newer_firmware_from_fs(
 	const struct cts_device *cts_dev, const char *filepath, u16 curr_version)
 {
 	struct cts_firmware *firmware = NULL;

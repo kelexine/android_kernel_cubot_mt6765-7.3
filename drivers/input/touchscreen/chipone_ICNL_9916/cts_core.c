@@ -2748,7 +2748,7 @@ int cts_stop_device(struct cts_device *cts_dev)
 }
 
 #ifdef CONFIG_CTS_ESD_PROTECTION
-int cts_start_device_esdrecover(struct cts_device *cts_dev)
+static __maybe_unused int cts_start_device_esdrecover(struct cts_device *cts_dev)
 {
 	int ret;
 
@@ -2772,7 +2772,7 @@ int cts_start_device_esdrecover(struct cts_device *cts_dev)
 	return 0;
 }
 
-int cts_stop_device_esdrecover(struct cts_device *cts_dev)
+static __maybe_unused int cts_stop_device_esdrecover(struct cts_device *cts_dev)
 {
 	struct chipone_ts_data *cts_data =
 	    container_of(cts_dev, struct chipone_ts_data, cts_dev);
@@ -3119,7 +3119,7 @@ int cts_get_gesture_info(const struct cts_device *cts_dev, void *gesture_info)
 
 int cts_set_int_data_types(struct cts_device *cts_dev, u16 types)
 {
-	int ret;
+	int ret = 0;
 	u16 realtypes = types & INT_DATA_TYPE_MASK;
 
 	cts_info("Set int data types: %#06x, mask to %#06x", types, realtypes);

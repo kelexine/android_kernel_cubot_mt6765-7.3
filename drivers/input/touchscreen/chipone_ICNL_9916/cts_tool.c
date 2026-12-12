@@ -105,7 +105,7 @@ static u32 cts_tool_direct_access_addr = 0;
 
 static int cts_tool_open(struct inode *inode, struct file *file)
 {
-	file->private_data = PDE_DATA(inode);
+	file->private_data = pde_data(inode);
 	return 0;
 }
 
@@ -1270,13 +1270,12 @@ static long cts_tool_ioctl(struct file *file, unsigned int cmd,
 	return -ENOTSUPP;
 }
 
-static struct file_operations cts_tool_fops = {
-	.owner = THIS_MODULE,
-	.llseek = no_llseek,
-	.open = cts_tool_open,
-	.read = cts_tool_read,
-	.write = cts_tool_write,
-	.unlocked_ioctl = cts_tool_ioctl,
+static const struct proc_ops cts_tool_fops = {
+	.proc_lseek = noop_llseek,
+	.proc_open = cts_tool_open,
+	.proc_read = cts_tool_read,
+	.proc_write = cts_tool_write,
+	.proc_ioctl = cts_tool_ioctl,
 };
 
 int cts_tool_init(struct chipone_ts_data *cts_data)

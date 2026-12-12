@@ -134,7 +134,6 @@ static int ilitek_tddi_fw_iram_read(u8 *buf, u32 start, int len)
 int ilitek_fw_dump_iram_data(u32 start, u32 end, bool save, bool mcu)
 {
 	struct file *f = NULL;
-	mm_segment_t old_fs;
 	loff_t pos = 0;
 	int i, ret, len;
 	u8 *fw_buf = NULL;
@@ -174,12 +173,8 @@ int ilitek_fw_dump_iram_data(u32 start, u32 end, bool save, bool mcu)
 		goto out;
 	}
 
-	old_fs = get_fs();
-	set_fs(get_ds());
-	set_fs(KERNEL_DS);
 	pos = 0;
-	vfs_write(f, fw_buf, len, &pos);
-	set_fs(old_fs);
+	kernel_write(f, fw_buf, len, &pos);
 	filp_close(f, NULL);
 	ipio_info("Save iram data to %s\n", DUMP_IRAM_PATH);
 
@@ -247,7 +242,7 @@ void ilitek_tddi_flash_clear_dma(void)
 		ipio_err("Write 0xFF at %x failed\n", FLASH4_reg_rcv_data);
 }
 
-int ilitek_tddi_flash_read_int_flag(void)
+static int ilitek_tddi_flash_read_int_flag(void)
 {
 	int retry = 100;
 	u32 data = 0;
@@ -437,7 +432,7 @@ int ilitek_tddi_fw_read_hw_crc(u32 start, u32 end, u32 *flash_crc)
 	return 0;
 }
 
-int ilitek_tddi_fw_read_flash_data(u32 start, u32 end, u8 *data, int len)
+static int ilitek_tddi_fw_read_flash_data(u32 start, u32 end, u8 *data, int len)
 {
 	u32 i, j, index = 0;
 	u32 tmp;
@@ -488,7 +483,6 @@ int ilitek_tddi_fw_dump_flash_data(u32 start, u32 end, bool user, bool mcu)
 {
 	struct file *f = NULL;
 	u8 *buf = NULL;
-	mm_segment_t old_fs;
 	loff_t pos = 0;
 	u32 start_addr, end_addr;
 	int ret, length;
@@ -527,12 +521,8 @@ int ilitek_tddi_fw_dump_flash_data(u32 start, u32 end, bool user, bool mcu)
 	if (ret < 0)
 		goto out;
 
-	old_fs = get_fs();
-	set_fs(get_ds());
-	set_fs(KERNEL_DS);
 	pos = 0;
-	vfs_write(f, buf, length, &pos);
-	set_fs(old_fs);
+	kernel_write(f, buf, length, &pos);
 	filp_close(f, NULL);
 	ipio_vfree((void **)&buf);
 
@@ -1121,7 +1111,6 @@ static int ilitek_tdd_fw_hex_open(u8 op, u8 *pfw)
 	int ret = 0, fsize = 0;
 	const struct firmware *fw = NULL;
 	struct file *f = NULL;
-	mm_segment_t old_fs;
 	loff_t pos = 0;
 
 	ipio_info("Open file method = %s, path = %s\n",
@@ -1197,13 +1186,8 @@ static int ilitek_tdd_fw_hex_open(u8 op, u8 *pfw)
 			}
 		}
 
-		/* ready to map user's memory to obtain data by reading files */
-		old_fs = get_fs();
-		set_fs(get_ds());
-		set_fs(KERNEL_DS);
 		pos = 0;
-		vfs_read(f, (u8 *)idev->tp_fw.data, fsize, &pos);
-		set_fs(old_fs);
+		kernel_read(f, (u8 *)idev->tp_fw.data, fsize, &pos);
 		filp_close(f, NULL);
 		idev->tp_fw.size = fsize;
 		break;

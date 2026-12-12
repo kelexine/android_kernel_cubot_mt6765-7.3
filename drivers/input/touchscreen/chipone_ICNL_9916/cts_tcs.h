@@ -32,6 +32,7 @@ typedef struct {
 } TcsCmdValue_t;
 #pragma pack()
 
+int cts_test_polling_rawdata(struct cts_device *cts_dev, u8 *buf, size_t size);
 int cts_tcs_get_fw_ver(const struct cts_device *cts_dev, u16 *fwver);
 int cts_tcs_get_lib_ver(const struct cts_device *cts_dev, u16 *libver);
 int cts_tcs_get_ddi_ver(const struct cts_device *cts_dev, u8 *ddiver);

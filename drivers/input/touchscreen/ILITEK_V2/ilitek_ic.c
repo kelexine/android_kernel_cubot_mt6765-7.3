@@ -109,7 +109,7 @@ int ilitek_config_get_knuckle_roi_status(void)
 }
 #endif
 
-int ilitek_i2c_spi_ice_wrapper(u8 *txbuf, u32 wlen, u8 *rxbuf, u32 rlen, bool slave_int_check, bool int_check)
+static int ilitek_i2c_spi_ice_wrapper(u8 *txbuf, u32 wlen, u8 *rxbuf, u32 rlen, bool slave_int_check, bool int_check)
 {
 	int ret = 0, operate = -1;
 	u8 temp[2];
@@ -191,6 +191,7 @@ int ilitek_i2c_spi_ice_wrapper(u8 *txbuf, u32 wlen, u8 *rxbuf, u32 rlen, bool sl
 
 		if (operate == W_ONLY)
 			break;
+		fallthrough;
 	case R_ONLY:
 		ret = idev->read(rxbuf, rlen);
 		if (ret < 0) {

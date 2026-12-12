@@ -30,7 +30,7 @@
 
 static u8 dump_flag = 1;
 
-void dump_spi(const char *prefix, u8 *data, size_t datalen)
+static __maybe_unused void dump_spi(const char *prefix, u8 *data, size_t datalen)
 {
 	u8 str[1024];
 	int offset = 0;
@@ -218,7 +218,7 @@ int cts_tcs_spi_read(const struct cts_device *cts_dev,
 	return 0;
 }
 
-int cts_tcs_spi_read_1_cs(const struct cts_device *cts_dev,
+static __maybe_unused int cts_tcs_spi_read_1_cs(const struct cts_device *cts_dev,
 	enum TcsCmdIndex cmdIdx, u8 *rdata, size_t rdatalen)
 {
 	// static u8 tx[INT_DATA_MAX_SIZ];
@@ -882,7 +882,7 @@ int cts_tcs_write_fw_reg(const struct cts_device *cts_dev, u32 addr,
 	return ret;
 }
 
-int cts_tcs_calc_int_data_size(struct cts_device *cts_dev)
+static __maybe_unused int cts_tcs_calc_int_data_size(struct cts_device *cts_dev)
 {
 #define INT_DATA_TYPE_U8_SIZ		\
 	(cts_dev->hwdata->num_row * cts_dev->hwdata->num_col * sizeof(u8))
@@ -1030,34 +1030,34 @@ int cts_test_polling_rawdata(struct cts_device *cts_dev, u8 *buf, size_t size)
     return ret;
 }
 
-int cts_tcs_top_get_rawdata(struct cts_device *cts_dev, u8 *buf, size_t size)
+static __maybe_unused int cts_tcs_top_get_rawdata(struct cts_device *cts_dev, u8 *buf, size_t size)
 {
 	return polling_data(cts_dev, buf, size, INT_DATA_TYPE_RAWDATA);
 }
 
-int cts_tcs_top_get_manual_diff(struct cts_device *cts_dev, u8 *buf,
+static __maybe_unused int cts_tcs_top_get_manual_diff(struct cts_device *cts_dev, u8 *buf,
 	size_t size)
 {
 	return polling_data(cts_dev, buf, size, INT_DATA_TYPE_MANUAL_DIFF);
 }
 
-int cts_tcs_top_get_real_diff(struct cts_device *cts_dev, u8 *buf, size_t size)
+static __maybe_unused int cts_tcs_top_get_real_diff(struct cts_device *cts_dev, u8 *buf, size_t size)
 {
 	return polling_data(cts_dev, buf, size, INT_DATA_TYPE_REAL_DIFF);
 }
 
-int cts_tcs_top_get_noise_diff(struct cts_device *cts_dev, u8 *buf,
+static __maybe_unused int cts_tcs_top_get_noise_diff(struct cts_device *cts_dev, u8 *buf,
 	size_t size)
 {
 	return polling_data(cts_dev, buf, size, INT_DATA_TYPE_NOISE_DIFF);
 }
 
-int cts_tcs_top_get_basedata(struct cts_device *cts_dev, u8 *buf, size_t size)
+static __maybe_unused int cts_tcs_top_get_basedata(struct cts_device *cts_dev, u8 *buf, size_t size)
 {
 	return polling_data(cts_dev, buf, size, INT_DATA_TYPE_BASEDATA);
 }
 
-int cts_tcs_top_get_cnegdata(struct cts_device *cts_dev, u8 *buf, size_t size)
+static __maybe_unused int cts_tcs_top_get_cnegdata(struct cts_device *cts_dev, u8 *buf, size_t size)
 {
 	return polling_data(cts_dev, buf, size, INT_DATA_TYPE_CNEGDATA);
 }
@@ -1075,7 +1075,7 @@ static int cts_tcs_tp_reset(const struct cts_device *cts_dev)
 	return ret;
 }
 
-int cts_tcs_reset_device(const struct cts_device *cts_dev)
+static __maybe_unused int cts_tcs_reset_device(const struct cts_device *cts_dev)
 {
 	bool use_soft_tp_reset;
 	int ret;
@@ -1116,7 +1116,7 @@ int cts_tcs_reset_device(const struct cts_device *cts_dev)
 		return cts_plat_reset_device(cts_dev->pdata);
 }
 
-int cts_tcs_set_int_test(const struct cts_device *cts_dev, u8 enable)
+static __maybe_unused int cts_tcs_set_int_test(const struct cts_device *cts_dev, u8 enable)
 {
     int ret;
 
@@ -1129,7 +1129,7 @@ int cts_tcs_set_int_test(const struct cts_device *cts_dev, u8 enable)
     return -1;
 }
 
-int cts_tcs_set_int_pin(const struct cts_device *cts_dev, u8 high)
+static __maybe_unused int cts_tcs_set_int_pin(const struct cts_device *cts_dev, u8 high)
 {
     int ret;
 
@@ -1142,7 +1142,7 @@ int cts_tcs_set_int_pin(const struct cts_device *cts_dev, u8 high)
     return -1;
 }
 
-int cts_tcs_get_module_id(const struct cts_device *cts_dev, u32 *modId)
+static __maybe_unused int cts_tcs_get_module_id(const struct cts_device *cts_dev, u32 *modId)
 {
     int ret;
     u8 buf[4];
@@ -1157,7 +1157,7 @@ int cts_tcs_get_module_id(const struct cts_device *cts_dev, u32 *modId)
 }
 
 
-int cts_tcs_get_gestureinfo(const struct cts_device *cts_dev,
+static __maybe_unused int cts_tcs_get_gestureinfo(const struct cts_device *cts_dev,
 	struct cts_device_gesture_info *gesture_info)
 {
     int ret;
@@ -1427,7 +1427,7 @@ int cts_tcs_set_display_on(const struct cts_device *cts_dev, u8 display_on)
 }
 
 
-int cts_tcs_set_charger_plug(const struct cts_device *cts_dev, u8 set)
+static __maybe_unused int cts_tcs_set_charger_plug(const struct cts_device *cts_dev, u8 set)
 {
 	int ret;
 	u8 buf[1];
@@ -1442,7 +1442,7 @@ int cts_tcs_set_charger_plug(const struct cts_device *cts_dev, u8 set)
 	return ret;
 }
 
-int cts_tcs_get_charger_plug(const struct cts_device *cts_dev, u8 *isset)
+static __maybe_unused int cts_tcs_get_charger_plug(const struct cts_device *cts_dev, u8 *isset)
 {
 	int ret;
 	u8 buf[1];
@@ -1457,7 +1457,7 @@ int cts_tcs_get_charger_plug(const struct cts_device *cts_dev, u8 *isset)
 	return ret;
 }
 
-int cts_tcs_set_earjack_plug(const struct cts_device *cts_dev, u8 set)
+static __maybe_unused int cts_tcs_set_earjack_plug(const struct cts_device *cts_dev, u8 set)
 {
 	int ret;
 	u8 buf[1];
@@ -1472,7 +1472,7 @@ int cts_tcs_set_earjack_plug(const struct cts_device *cts_dev, u8 set)
 	return ret;
 }
 
-int cts_tcs_get_earjack_plug(const struct cts_device *cts_dev, u8 *isset)
+static __maybe_unused int cts_tcs_get_earjack_plug(const struct cts_device *cts_dev, u8 *isset)
 {
 	int ret;
 	u8 buf[1];
@@ -1487,7 +1487,7 @@ int cts_tcs_get_earjack_plug(const struct cts_device *cts_dev, u8 *isset)
 	return ret;
 }
 
-int cts_tcs_set_panel_direction(const struct cts_device *cts_dev,
+static __maybe_unused int cts_tcs_set_panel_direction(const struct cts_device *cts_dev,
 	u8 direction)
 {
 	int ret;
@@ -1502,7 +1502,7 @@ int cts_tcs_set_panel_direction(const struct cts_device *cts_dev,
 	return ret;
 }
 
-int cts_tcs_get_panel_direction(const struct cts_device *cts_dev,
+static __maybe_unused int cts_tcs_get_panel_direction(const struct cts_device *cts_dev,
 	u8 *direction)
 {
 	int ret;
@@ -1518,7 +1518,7 @@ int cts_tcs_get_panel_direction(const struct cts_device *cts_dev,
 	return ret;
 }
 
-int cts_tcs_set_game_mode(const struct cts_device *cts_dev, u8 enable)
+static __maybe_unused int cts_tcs_set_game_mode(const struct cts_device *cts_dev, u8 enable)
 {
 	int ret;
 	u8 buf[1] = { enable };
@@ -1532,7 +1532,7 @@ int cts_tcs_set_game_mode(const struct cts_device *cts_dev, u8 enable)
 	return ret;
 }
 
-int cts_tcs_get_game_mode(const struct cts_device *cts_dev, u8 *enabled)
+static __maybe_unused int cts_tcs_get_game_mode(const struct cts_device *cts_dev, u8 *enabled)
 {
 	int ret;
 	u8 buf[1];
@@ -1548,7 +1548,7 @@ int cts_tcs_get_game_mode(const struct cts_device *cts_dev, u8 *enabled)
 }
 
 /*C3T code for HQ-229320 by jishen at 2022/10/20  start*/
-int cts_tcs_set_pocket_palm_mode(const struct cts_device *cts_dev, u8 enable)
+static __maybe_unused int cts_tcs_set_pocket_palm_mode(const struct cts_device *cts_dev, u8 enable)
 {
 	int ret;
 	u8 buf[1] = { enable };
@@ -1562,7 +1562,7 @@ int cts_tcs_set_pocket_palm_mode(const struct cts_device *cts_dev, u8 enable)
 	return ret;
 }
 
-int cts_tcs_get_pocket_palm_mode(const struct cts_device *cts_dev, u8 *enabled)
+static __maybe_unused int cts_tcs_get_pocket_palm_mode(const struct cts_device *cts_dev, u8 *enabled)
 {
 	int ret;
 	u8 buf[1];
@@ -1712,7 +1712,7 @@ int cts_tcs_read_sram_normal_mode(const struct cts_device *cts_dev,
 #endif
 }
 
-int cts_tcs_init_int_data(struct cts_device *cts_dev)
+static __maybe_unused int cts_tcs_init_int_data(struct cts_device *cts_dev)
 {
 	if (!cts_dev->rtdata.int_data) {
 		cts_dev->rtdata.int_data = kmalloc(INT_DATA_MAX_SIZ, GFP_KERNEL);
@@ -1726,7 +1726,7 @@ int cts_tcs_init_int_data(struct cts_device *cts_dev)
 	return 0;
 }
 
-int cts_tcs_deinit_int_data(struct cts_device *cts_dev)
+static __maybe_unused int cts_tcs_deinit_int_data(struct cts_device *cts_dev)
 {
     if (cts_dev->rtdata.int_data) {
 	    kfree(cts_dev->rtdata.int_data);
@@ -1736,7 +1736,7 @@ int cts_tcs_deinit_int_data(struct cts_device *cts_dev)
 	return 0;
 }
 
-int cts_tcs_get_has_int_data(const struct cts_device *cts_dev,
+static __maybe_unused int cts_tcs_get_has_int_data(const struct cts_device *cts_dev,
 	bool *has_int_data)
 {
 	int ret = -1;
@@ -1751,7 +1751,7 @@ int cts_tcs_get_has_int_data(const struct cts_device *cts_dev,
 	return ret;
 }
 
-int cts_tcs_get_int_data_types(const struct cts_device *cts_dev,
+static __maybe_unused int cts_tcs_get_int_data_types(const struct cts_device *cts_dev,
 	u16 *int_data_types)
 {
 	int ret = -1;
@@ -1766,7 +1766,7 @@ int cts_tcs_get_int_data_types(const struct cts_device *cts_dev,
 	return ret;
 }
 
-int cts_tcs_set_int_data_types(const struct cts_device *cts_dev,
+static __maybe_unused int cts_tcs_set_int_data_types(const struct cts_device *cts_dev,
 	u16 int_data_types)
 {
 	int ret = -1;
@@ -1779,7 +1779,7 @@ int cts_tcs_set_int_data_types(const struct cts_device *cts_dev,
 	return ret;
 }
 
-int cts_tcs_get_int_data_method(const struct cts_device *cts_dev,
+static __maybe_unused int cts_tcs_get_int_data_method(const struct cts_device *cts_dev,
 	u8 *int_data_method)
 {
 	int ret = -1;
@@ -1794,7 +1794,7 @@ int cts_tcs_get_int_data_method(const struct cts_device *cts_dev,
 	return ret;
 }
 
-int cts_tcs_set_int_data_method(const struct cts_device *cts_dev,
+static __maybe_unused int cts_tcs_set_int_data_method(const struct cts_device *cts_dev,
 	u8 int_data_method)
 {
 	int ret = -1;

@@ -186,7 +186,6 @@ struct file_buffer {
 static int file_write(struct file_buffer *file, bool new_open)
 {
 	struct file *f = NULL;
-	mm_segment_t fs;
 	loff_t pos;
 
 	if (file->ptr == NULL) {
@@ -209,11 +208,8 @@ static int file_write(struct file_buffer *file, bool new_open)
 		return -1;
 	}
 
-	fs = get_fs();
-	set_fs(KERNEL_DS);
 	pos = 0;
-	vfs_write(f, file->ptr, file->wlen, &pos);
-	set_fs(fs);
+	kernel_write(f, file->ptr, file->wlen, &pos);
 	filp_close(f, NULL);
 	file->flen += file->wlen;
 	return 0;
@@ -339,14 +335,9 @@ out:
 static int dev_mkdir(char *name, umode_t mode)
 {
 	int err;
-	mm_segment_t fs;
 
 	ipio_info("mkdir: %s\n", name);
-	fs = get_fs();
-	set_fs(KERNEL_DS);
-	//err = sys_mkdir(name, mode);
 	err = 0;
-	set_fs(fs);
 
 	return err;
 }
@@ -1368,7 +1359,7 @@ void gesture_fail_reason(bool enable)
 
 }
 
-int ilitek_tp_data_mode_ctrl(u8 *cmd) {
+static int ilitek_tp_data_mode_ctrl(u8 *cmd) {
 	int ret = 0;
 
 	switch (cmd[0]) {
@@ -2325,74 +2316,74 @@ struct proc_dir_entry *proc_dir_ilitek;
 typedef struct {
 	char *name;
 	struct proc_dir_entry *node;
-	struct file_operations *fops;
+	const struct proc_ops *fops;
 	bool isCreated;
 } proc_node_t;
 
-struct file_operations proc_mp_lcm_on_test_fops = {
-	.read = ilitek_node_mp_lcm_on_test_read,
+static const struct proc_ops proc_mp_lcm_on_test_fops = {
+	.proc_read = ilitek_node_mp_lcm_on_test_read,
 };
 
-struct file_operations proc_mp_lcm_off_test_fops = {
-	.read = ilitek_node_mp_lcm_off_test_read,
+static const struct proc_ops proc_mp_lcm_off_test_fops = {
+	.proc_read = ilitek_node_mp_lcm_off_test_read,
 };
 
-struct file_operations proc_ver_info_fops = {
-	.read = ilitek_node_ver_info_read,
+static const struct proc_ops proc_ver_info_fops = {
+	.proc_read = ilitek_node_ver_info_read,
 };
 
-static struct file_operations proc_change_list_fops = {
-	.read = ilitek_node_change_list_read,
+static const struct proc_ops proc_change_list_fops = {
+	.proc_read = ilitek_node_change_list_read,
 };
 
-struct file_operations proc_debug_message_fops = {
-	.read = ilitek_proc_debug_message_read,
+static const struct proc_ops proc_debug_message_fops = {
+	.proc_read = ilitek_proc_debug_message_read,
 };
 
-struct file_operations proc_debug_message_switch_fops = {
-	.read = ilitek_proc_debug_switch_read,
+static const struct proc_ops proc_debug_message_switch_fops = {
+	.proc_read = ilitek_proc_debug_switch_read,
 };
 
-struct file_operations proc_ioctl_fops = {
-	.unlocked_ioctl = ilitek_node_ioctl,
+static const struct proc_ops proc_ioctl_fops = {
+	.proc_ioctl = ilitek_node_ioctl,
 #ifdef CONFIG_COMPAT
-	.compat_ioctl = ilitek_node_compat_ioctl,
+	.proc_compat_ioctl = ilitek_node_compat_ioctl,
 #endif
-	.write = ilitek_node_ioctl_write,
+	.proc_write = ilitek_node_ioctl_write,
 };
 
-struct file_operations proc_fw_upgrade_fops = {
-	.read = ilitek_node_fw_upgrade_read,
+static const struct proc_ops proc_fw_upgrade_fops = {
+	.proc_read = ilitek_node_fw_upgrade_read,
 };
 
-struct file_operations proc_fw_process_fops = {
-	.read = ilitek_proc_fw_process_read,
+static const struct proc_ops proc_fw_process_fops = {
+	.proc_read = ilitek_proc_fw_process_read,
 };
 
-struct file_operations proc_get_delta_data_fops = {
-	.read = ilitek_proc_get_delta_data_read,
+static const struct proc_ops proc_get_delta_data_fops = {
+	.proc_read = ilitek_proc_get_delta_data_read,
 };
 
-struct file_operations proc_get_raw_data_fops = {
-	.read = ilitek_proc_fw_get_raw_data_read,
+static const struct proc_ops proc_get_raw_data_fops = {
+	.proc_read = ilitek_proc_fw_get_raw_data_read,
 };
 
-struct file_operations proc_rw_tp_reg_fops = {
-	.read = ilitek_proc_rw_tp_reg_read,
-	.write = ilitek_proc_rw_tp_reg_write,
+static const struct proc_ops proc_rw_tp_reg_fops = {
+	.proc_read = ilitek_proc_rw_tp_reg_read,
+	.proc_write = ilitek_proc_rw_tp_reg_write,
 };
 
-struct file_operations proc_fw_pc_counter_fops = {
-	.read = ilitek_proc_fw_pc_counter_read,
+static const struct proc_ops proc_fw_pc_counter_fops = {
+	.proc_read = ilitek_proc_fw_pc_counter_read,
 };
 
-struct file_operations proc_get_debug_mode_data_fops = {
-	.read = ilitek_proc_get_debug_mode_data_read,
-	.write = ilitek_proc_get_debug_mode_data_write,
+static const struct proc_ops proc_get_debug_mode_data_fops = {
+	.proc_read = ilitek_proc_get_debug_mode_data_read,
+	.proc_write = ilitek_proc_get_debug_mode_data_write,
 };
 
-struct file_operations proc_debug_level_fops = {
-	.read = ilitek_proc_debug_level_read,
+static const struct proc_ops proc_debug_level_fops = {
+	.proc_read = ilitek_proc_debug_level_read,
 };
 
 proc_node_t proc_table[] = {
@@ -2535,10 +2526,9 @@ static ssize_t proc_##name##_write(struct file *file, const char __user *buff, s
 	ipio_info(#name " set to: %d (gesture overall: %d)\n", idev->ges_sym.field, idev->gesture); \
 	return count; \
 } \
-static const struct file_operations proc_##name##_fops = { \
-	.owner = THIS_MODULE, \
-	.read = proc_##name##_read, \
-	.write = proc_##name##_write, \
+static const struct proc_ops proc_##name##_fops = { \
+	.proc_read = proc_##name##_read, \
+	.proc_write = proc_##name##_write, \
 }; \
 static ssize_t name##_show(struct kobject *kobj, struct kobj_attribute *attr, char *buf) \
 { \
@@ -2599,9 +2589,8 @@ static ssize_t proc_coordinate_read(struct file *file, char __user *buff, size_t
 	return simple_read_from_buffer(buff, count, ppos, str, len);
 }
 
-static const struct file_operations proc_coordinate_fops = {
-	.owner = THIS_MODULE,
-	.read = proc_coordinate_read,
+static const struct proc_ops proc_coordinate_fops = {
+	.proc_read = proc_coordinate_read,
 };
 
 void ilitek_tddi_node_init(void)
@@ -2652,21 +2641,29 @@ void ilitek_tddi_node_init(void)
 
 	android_touch_kobj = kobject_create_and_add("android_touch", NULL);
 	if (android_touch_kobj) {
-		sysfs_create_file(android_touch_kobj, &double_tap_enable_attr.attr);
-		sysfs_create_file(android_touch_kobj, &single_swipe_up_enable_attr.attr);
-		sysfs_create_file(android_touch_kobj, &single_swipe_down_enable_attr.attr);
-		sysfs_create_file(android_touch_kobj, &single_swipe_left_enable_attr.attr);
-		sysfs_create_file(android_touch_kobj, &single_swipe_right_enable_attr.attr);
-		sysfs_create_file(android_touch_kobj, &double_swipe_enable_attr.attr);
-		sysfs_create_file(android_touch_kobj, &letter_m_enable_attr.attr);
-		sysfs_create_file(android_touch_kobj, &letter_w_enable_attr.attr);
-		sysfs_create_file(android_touch_kobj, &letter_c_enable_attr.attr);
-		sysfs_create_file(android_touch_kobj, &letter_e_enable_attr.attr);
-		sysfs_create_file(android_touch_kobj, &letter_v_enable_attr.attr);
-		sysfs_create_file(android_touch_kobj, &letter_o_enable_attr.attr);
-		sysfs_create_file(android_touch_kobj, &letter_s_enable_attr.attr);
-		sysfs_create_file(android_touch_kobj, &letter_z_enable_attr.attr);
-		sysfs_create_file(android_touch_kobj, &letter_f_enable_attr.attr);
+		static struct attribute *const android_touch_attrs[] = {
+			&double_tap_enable_attr.attr,
+			&single_swipe_up_enable_attr.attr,
+			&single_swipe_down_enable_attr.attr,
+			&single_swipe_left_enable_attr.attr,
+			&single_swipe_right_enable_attr.attr,
+			&double_swipe_enable_attr.attr,
+			&letter_m_enable_attr.attr,
+			&letter_w_enable_attr.attr,
+			&letter_c_enable_attr.attr,
+			&letter_e_enable_attr.attr,
+			&letter_v_enable_attr.attr,
+			&letter_o_enable_attr.attr,
+			&letter_s_enable_attr.attr,
+			&letter_z_enable_attr.attr,
+			&letter_f_enable_attr.attr,
+			NULL,
+		};
+		static const struct attribute_group android_touch_group = {
+			.attrs = (struct attribute **)android_touch_attrs,
+		};
+		if (sysfs_create_group(android_touch_kobj, &android_touch_group))
+			ipio_err("Failed to create android_touch sysfs group\n");
 	}
 
 	netlink_init();

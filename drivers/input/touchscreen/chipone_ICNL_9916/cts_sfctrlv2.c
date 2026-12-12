@@ -290,7 +290,7 @@ static int sfctrlv2_read_flash_to_sram(const struct cts_device *cts_dev,
 				 SFCTRLv2_CMD_FAST_READ_FLAGS);
 }
 
-int sfctrlv2_calc_sram_crc(const struct cts_device *cts_dev,
+static __maybe_unused int sfctrlv2_calc_sram_crc(const struct cts_device *cts_dev,
 			   u32 sram_addr, size_t size, u32 *crc)
 {
 	int ret;
@@ -315,7 +315,7 @@ int sfctrlv2_calc_sram_crc(const struct cts_device *cts_dev,
 	return 0;
 }
 
-int sfctrlv2_calc_flash_crc(const struct cts_device *cts_dev,
+static __maybe_unused int sfctrlv2_calc_flash_crc(const struct cts_device *cts_dev,
 			    u32 flash_addr, size_t size, u32 *crc)
 {
 	int ret;

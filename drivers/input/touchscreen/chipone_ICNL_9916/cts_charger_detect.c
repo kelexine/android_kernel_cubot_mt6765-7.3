@@ -3,6 +3,7 @@
 #include "cts_config.h"
 #include "cts_platform.h"
 #include "cts_core.h"
+#include "cts_charger_detect.h"
 #include "cts_sysfs.h"
 
 #ifdef CONFIG_CTS_CHARGER_DETECT

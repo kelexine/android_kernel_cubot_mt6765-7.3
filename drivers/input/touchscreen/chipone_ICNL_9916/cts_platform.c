@@ -597,7 +597,7 @@ static void cts_plat_touch_event_timeout_work(struct work_struct *work)
 }
 #endif
 
-int cts_plat_spi_setup(struct cts_platform_data *pdata)
+static __maybe_unused int cts_plat_spi_setup(struct cts_platform_data *pdata)
 {
 #ifndef CONFIG_CTS_I2C_HOST
 	int ret;
@@ -945,14 +945,14 @@ int cts_plat_get_int_pin(struct cts_platform_data *pdata)
 	return gpio_get_value(pdata->int_gpio);
 }
 
-int cts_plat_power_up_device(struct cts_platform_data *pdata)
+static __maybe_unused int cts_plat_power_up_device(struct cts_platform_data *pdata)
 {
 	cts_info("Power up device");
 
 	return 0;
 }
 
-int cts_plat_power_down_device(struct cts_platform_data *pdata)
+static __maybe_unused int cts_plat_power_down_device(struct cts_platform_data *pdata)
 {
 	cts_info("Power down device");
 
