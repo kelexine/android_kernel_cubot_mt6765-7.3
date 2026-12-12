@@ -58,7 +58,7 @@ static DEFINE_SPINLOCK(calibration_lock);
 
 static int gsensor_get_data(int *x, int *y, int *z, int *status);
 
-int accelhub_SetPowerMode(bool enable)
+static int accelhub_SetPowerMode(bool enable)
 {
 	int err = 0;
 
@@ -904,7 +904,7 @@ exit:
 	return err;
 }
 
-static int accelhub_remove(struct platform_device *pdev)
+static void accelhub_remove(struct platform_device *pdev)
 {
 	int err = 0;
 
@@ -915,7 +915,6 @@ static int accelhub_remove(struct platform_device *pdev)
 	accel_factory_device_deregister(&gsensor_factory_device);
 
 	kfree(platform_get_drvdata(pdev));
-	return 0;
 }
 
 static int accelhub_suspend(struct platform_device *pdev, pm_message_t msg)

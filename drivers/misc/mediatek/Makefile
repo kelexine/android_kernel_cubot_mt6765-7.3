@@ -64,3 +64,5 @@ obj-$(CONFIG_MTK_CAM_CAL) += cam_cal/
 obj-$(CONFIG_MTK_CCU) += ccu/src/
 obj-$(CONFIG_MTK_JPEG) += jpeg/
 obj-$(CONFIG_MTK_VIDEOCODEC_DRIVER) += videocodec/
+obj-$(CONFIG_MTK_TINYSYS_SCP_SUPPORT) += scp/
+obj-$(CONFIG_MTK_SENSOR_SUPPORT) += sensors-1.0/

@@ -319,7 +319,7 @@ void scp_schedule_work(struct scp_work_struct *scp_ws)
 }
 
 #if SCP_RECOVERY_SUPPORT
-void scp_schedule_reset_work(struct scp_work_struct *scp_ws)
+static void scp_schedule_reset_work(struct scp_work_struct *scp_ws)
 {
 	queue_work(scp_reset_workqueue, &scp_ws->work);
 }
@@ -454,7 +454,7 @@ static void scp_A_set_ready(void)
 	pr_debug("[SCP] %s()\n", __func__);
 	scp_timeout_times = 0;
 #if SCP_BOOT_TIME_OUT_MONITOR
-	del_timer(&(scp_ready_timer[SCP_A_ID].tl));
+	timer_delete(&(scp_ready_timer[SCP_A_ID].tl));
 #endif
 #if SCP_RECOVERY_SUPPORT
 	atomic_set(&scp_reset_status, RESET_STATUS_STOP);
@@ -472,7 +472,7 @@ static void scp_A_set_ready(void)
 #if SCP_BOOT_TIME_OUT_MONITOR
 static void scp_wait_ready_timeout(struct timer_list *t)
 {
-	struct scp_timer *timer = from_timer(timer, t, tl);
+	struct scp_timer *timer = timer_container_of(timer, t, tl);
 
 	/*id = 0: SCP A, id=1: SCP B*/
 	pr_notice("%s(),timer %d timeout\n", __func__, timer->tid);
@@ -1475,7 +1475,7 @@ EXPORT_SYMBOL_GPL(scp_set_reset_status);
 
 /******************************************************************************
  *****************************************************************************/
-void print_clk_registers(void)
+static void print_clk_registers(void)
 {
 	void __iomem *loader_base = (void __iomem *)scp_loader_base_virt;
 	void __iomem *cfg = scpreg.cfg;          // 0x105C_0000
@@ -1509,7 +1509,7 @@ void print_clk_registers(void)
  * and should not be called in interrupt context
  * @param ws:   work struct
  */
-void scp_sys_reset_ws(struct work_struct *ws)
+static void scp_sys_reset_ws(struct work_struct *ws)
 {
 	struct scp_work_struct *sws = container_of(ws
 					, struct scp_work_struct, work);
@@ -1676,7 +1676,7 @@ int scp_check_resource(void)
 }
 
 #if SCP_RECOVERY_SUPPORT
-void scp_region_info_init(void)
+static void scp_region_info_init(void)
 {
 	int region_size = SCP_RTOS_START - SCP_REGION_INFO_OFFSET -
 		(SHARE_BUF_SIZE * 2);
@@ -1694,10 +1694,10 @@ void scp_region_info_init(void)
 	memcpy_from_scp(&scp_region_info_copy, scp_region_info, struct_size);
 }
 #else
-void scp_region_info_init(void) {}
+static void scp_region_info_init(void) {}
 #endif
 
-void scp_recovery_init(void)
+static void scp_recovery_init(void)
 {
 #if SCP_RECOVERY_SUPPORT
 	/*create wq for scp reset*/
@@ -1851,9 +1851,8 @@ static int scp_device_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int scp_device_remove(struct platform_device *dev)
+static void scp_device_remove(struct platform_device *dev)
 {
-	return 0;
 }
 
 static int scpsys_device_probe(struct platform_device *pdev)
@@ -1872,9 +1871,8 @@ static int scpsys_device_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int scpsys_device_remove(struct platform_device *dev)
+static void scpsys_device_remove(struct platform_device *dev)
 {
-	return 0;
 }
 
 static const struct of_device_id scp_of_ids[] = {
@@ -2103,7 +2101,7 @@ static void __exit scp_exit(void)
 
 #if SCP_BOOT_TIME_OUT_MONITOR
 	for (i = 0; i < SCP_CORE_TOTAL ; i++)
-		del_timer(&(scp_ready_timer[i].tl));
+		timer_delete(&(scp_ready_timer[i].tl));
 #endif
 
 	scp_excep_cleanup();

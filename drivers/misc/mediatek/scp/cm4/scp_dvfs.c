@@ -355,7 +355,7 @@ uint32_t scp_get_freq(void)
 	return return_freq;
 }
 
-void scp_vcore_request(unsigned int clk_opp)
+static void scp_vcore_request(unsigned int clk_opp)
 {
 	int idx;
 
@@ -570,7 +570,7 @@ int scp_pll_ctrl_set(unsigned int pll_ctrl_flag, unsigned int pll_sel)
 	return ret;
 }
 
-void scp_pll_ctrl_handler(int id, void *data, unsigned int len)
+static void scp_pll_ctrl_handler(int id, void *data, unsigned int len)
 {
 	unsigned int *pll_ctrl_flag = (unsigned int *)data;
 	unsigned int *pll_sel =  (unsigned int *) (data + 1);
@@ -578,7 +578,7 @@ void scp_pll_ctrl_handler(int id, void *data, unsigned int len)
 	scp_pll_ctrl_set(*pll_ctrl_flag, *pll_sel);
 }
 
-void mt_scp_dvfs_state_dump(void)
+static void mt_scp_dvfs_state_dump(void)
 {
 	unsigned int scp_state;
 
@@ -595,20 +595,24 @@ void mt_scp_dvfs_state_dump(void)
 			"active mode" : "none of state");
 }
 
-int mt_scp_dvfs_syscore_suspend(void)
+static int mt_scp_dvfs_syscore_suspend(void *data)
 {
 	mt_scp_dvfs_state_dump();
 	return 0;
 }
 
-void mt_scp_dvfs_syscore_resume(void)
+static void mt_scp_dvfs_syscore_resume(void *data)
 {
 	mt_scp_dvfs_state_dump();
 }
 
-static struct syscore_ops mt_scp_dvfs_syscore_ops = {
+static const struct syscore_ops mt_scp_dvfs_syscore_ops = {
 	.suspend = mt_scp_dvfs_syscore_suspend,
 	.resume = mt_scp_dvfs_syscore_resume,
+};
+
+static struct syscore mt_scp_dvfs_syscore = {
+	.ops = &mt_scp_dvfs_syscore_ops,
 };
 
 #ifdef CONFIG_PROC_FS
@@ -842,16 +846,15 @@ static int mt_ ## name ## _proc_open(\
 { \
 	return single_open(file, \
 					mt_ ## name ## _proc_show, \
-					PDE_DATA(inode)); \
+					pde_data(inode)); \
 } \
-static const struct file_operations \
+static const struct proc_ops \
 	mt_ ## name ## _proc_fops = {\
-	.owner		= THIS_MODULE, \
-	.open		= mt_ ## name ## _proc_open, \
-	.read		= seq_read, \
-	.llseek		= seq_lseek, \
-	.release	= single_release, \
-	.write		= mt_ ## name ## _proc_write, \
+	.proc_open	= mt_ ## name ## _proc_open, \
+	.proc_read	= seq_read, \
+	.proc_lseek	= seq_lseek, \
+	.proc_release	= single_release, \
+	.proc_write	= mt_ ## name ## _proc_write, \
 }
 
 #define PROC_FOPS_RO(name) \
@@ -861,14 +864,13 @@ static int mt_ ## name ## _proc_open(\
 {\
 	return single_open(file, \
 						mt_ ## name ## _proc_show, \
-						PDE_DATA(inode)); \
+						pde_data(inode)); \
 } \
-static const struct file_operations mt_ ## name ## _proc_fops = {\
-	.owner		= THIS_MODULE,\
-	.open		= mt_ ## name ## _proc_open,\
-	.read		= seq_read,\
-	.llseek		= seq_lseek,\
-	.release	= single_release,\
+static const struct proc_ops mt_ ## name ## _proc_fops = {\
+	.proc_open	= mt_ ## name ## _proc_open,\
+	.proc_read	= seq_read,\
+	.proc_lseek	= seq_lseek,\
+	.proc_release	= single_release,\
 }
 
 #define PROC_ENTRY(name)	{__stringify(name), &mt_ ## name ## _proc_fops}
@@ -884,7 +886,7 @@ static int mt_scp_dvfs_create_procfs(void)
 
 	struct pentry {
 		const char *name;
-		const struct file_operations *fops;
+		const struct proc_ops *fops;
 	};
 
 	const struct pentry entries[] = {
@@ -1425,9 +1427,8 @@ fail:
 /***************************************
  * this function should never be called
  ****************************************/
-static int mt_scp_dvfs_pdrv_remove(struct platform_device *pdev)
+static void mt_scp_dvfs_pdrv_remove(struct platform_device *pdev)
 {
-	return 0;
 }
 
 static const struct dev_pm_ops mt_scp_dvfs_pm_ops = {
@@ -1455,7 +1456,7 @@ static struct platform_driver mt_scp_dvfs_pdrv __refdata = {
 /**********************************
  * mediatek scp dvfs initialization
  ***********************************/
-void __init mt_scp_dvfs_ipi_init(void)
+static void __init mt_scp_dvfs_ipi_init(void)
 {
 	scp_ipi_registration(IPI_SCP_PLL_CTRL,
 			scp_pll_ctrl_handler,
@@ -1498,7 +1499,7 @@ int __init scp_dvfs_init(void)
 			MTK_PM_QOS_SCP_VCORE_REQUEST,
 			MTK_PM_QOS_SCP_VCORE_REQUEST_DEFAULT_VALUE);
 
-	register_syscore_ops(&mt_scp_dvfs_syscore_ops);
+	register_syscore(&mt_scp_dvfs_syscore);
 
 	return 0;
 fail:

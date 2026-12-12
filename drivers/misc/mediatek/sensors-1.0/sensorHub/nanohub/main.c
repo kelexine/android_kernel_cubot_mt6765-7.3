@@ -87,10 +87,10 @@ static const struct gpio_config gconf[] = {
 	{ PLAT_GPIO_DEF(nreset, GPIOF_OUT_INIT_HIGH) },
 	{ PLAT_GPIO_DEF(wakeup, GPIOF_OUT_INIT_HIGH) },
 	{ PLAT_GPIO_DEF(boot0, GPIOF_OUT_INIT_LOW) },
-	{ PLAT_GPIO_DEF(irq1, GPIOF_DIR_IN),
+	{ PLAT_GPIO_DEF(irq1, GPIOF_IN),
 	  PLAT_GPIO_DEF_IRQ(irq1, 0)
 	},
-	{ PLAT_GPIO_DEF(irq2, GPIOF_DIR_IN),
+	{ PLAT_GPIO_DEF(irq2, GPIOF_IN),
 	  PLAT_GPIO_DEF_IRQ(irq2, GPIO_OPT_OPTIONAL)
 	},
 };
@@ -775,12 +775,9 @@ static int nanohub_kthread(void *arg)
 	int ret;
 	u32 clear_interrupts[8] = { 0x00000006 };
 	struct device *sensor_dev = data->io[ID_NANOHUB_SENSOR].dev;
-	static const struct sched_param param = {
-		.sched_priority = (MAX_USER_RT_PRIO / 2) - 1,
-	};
 
 	data->err_cnt = 0;
-	sched_setscheduler(current, SCHED_FIFO, &param);
+	sched_set_fifo(current);
 	nanohub_set_state(data, ST_IDLE);
 
 	while (!kthread_should_stop()) {
@@ -883,7 +880,6 @@ struct iio_dev *nanohub_probe(struct device *dev, struct iio_dev *iio_dev)
 	iio_dev->name = "nanohub";
 	iio_dev->dev.parent = dev;
 	iio_dev->info = &nanohub_iio_info;
-	iio_dev->driver_module = THIS_MODULE;
 	iio_dev->channels = NULL;
 	iio_dev->num_channels = 0;
 	data = iio_priv(iio_dev);
@@ -981,7 +977,7 @@ static int __init nanohub_init(void)
 {
 	int ret = 0;
 
-	sensor_class = class_create(THIS_MODULE, "nanohub");
+	sensor_class = class_create("nanohub");
 	if (IS_ERR(sensor_class)) {
 		ret = PTR_ERR(sensor_class);
 		pr_err("nanohub: class_create failed; err=%d\n", ret);

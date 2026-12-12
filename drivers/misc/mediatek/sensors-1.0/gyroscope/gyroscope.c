@@ -17,10 +17,10 @@ static struct gyro_init_info *gyroscope_init_list[MAX_CHOOSE_GYRO_NUM] = {0};
 static int64_t getCurNS(void)
 {
 	int64_t ns;
-	struct timespec time;
+	struct timespec64 time;
 
 	time.tv_sec = time.tv_nsec = 0;
-	get_monotonic_boottime(&time);
+	ktime_get_boottime_ts64(&time);
 	ns = time.tv_sec * 1000000000LL + time.tv_nsec;
 
 	return ns;
@@ -29,8 +29,7 @@ static int64_t getCurNS(void)
 static void initTimer(struct hrtimer *timer,
 		      enum hrtimer_restart (*callback)(struct hrtimer *))
 {
-	hrtimer_init(timer, CLOCK_MONOTONIC, HRTIMER_MODE_ABS);
-	timer->function = callback;
+	hrtimer_setup(timer, callback, CLOCK_MONOTONIC, HRTIMER_MODE_ABS);
 }
 
 static void startTimer(struct hrtimer *timer, int delay_ms, bool first)
@@ -140,7 +139,7 @@ gyro_loop:
 		startTimer(&cxt->hrTimer, atomic_read(&cxt->delay), false);
 }
 
-enum hrtimer_restart gyro_poll(struct hrtimer *timer)
+static enum hrtimer_restart gyro_poll(struct hrtimer *timer)
 {
 	struct gyro_context *obj = (struct gyro_context *)container_of(timer,
 		struct gyro_context, hrTimer);
@@ -513,10 +512,9 @@ static ssize_t gyrodevnum_show(struct device *dev,
 {
 	return snprintf(buf, PAGE_SIZE, "%d\n", 0);
 }
-static int gyroscope_remove(struct platform_device *pdev)
+static void gyroscope_remove(struct platform_device *pdev)
 {
 	pr_debug("%s\n", __func__);
-	return 0;
 }
 
 static int gyroscope_probe(struct platform_device *pdev)

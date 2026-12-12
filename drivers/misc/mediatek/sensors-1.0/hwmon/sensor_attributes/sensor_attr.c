@@ -119,7 +119,7 @@ int __init sensor_attr_init(void)
 {
 	int err;
 
-	sensor_attr_class = class_create(THIS_MODULE, "sensor");
+	sensor_attr_class = class_create("sensor");
 	err = PTR_ERR(sensor_attr_class);
 	if (IS_ERR(sensor_attr_class)) {
 		err = -EIO;

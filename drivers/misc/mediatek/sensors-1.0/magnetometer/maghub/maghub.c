@@ -320,7 +320,7 @@ static void scp_init_work_done(struct work_struct *work)
 				ID_MAGNETIC, CUST_ACTION_GET_SENSOR_INFO);
 			return;
 		}
-		strlcpy(mag_libinfo.libname,
+		strscpy(mag_libinfo.libname,
 			obj->mag_info.mag_dev_info.libname,
 			sizeof(mag_libinfo.libname));
 		mag_libinfo.layout = obj->mag_info.mag_dev_info.layout;
@@ -689,7 +689,7 @@ exit:
 }
 
 /*----------------------------------------------------------------------------*/
-static int maghub_remove(struct platform_device *pdev)
+static void maghub_remove(struct platform_device *pdev)
 {
 	int err = 0;
 	struct platform_driver *paddr =
@@ -701,7 +701,6 @@ static int maghub_remove(struct platform_device *pdev)
 
 	kfree(platform_get_drvdata(pdev));
 	mag_factory_device_deregister(&maghub_factory_device);
-	return 0;
 }
 
 static int maghub_suspend(struct platform_device *pdev, pm_message_t msg)

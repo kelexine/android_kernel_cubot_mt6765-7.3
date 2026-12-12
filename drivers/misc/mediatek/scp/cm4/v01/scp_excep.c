@@ -126,7 +126,7 @@ static uint8_t *core_write_cpu_note(int cpu, struct elf32_phdr *nhdr,
 	return storenote(&notes, bufp);
 }
 
-void exception_header_init(void *oldbufp, enum scp_core_id id)
+static void exception_header_init(void *oldbufp, enum scp_core_id id)
 {
 	struct elf32_phdr *nhdr, *phdr;
 	struct elf32_hdr *elf;
@@ -199,9 +199,9 @@ void exception_header_init(void *oldbufp, enum scp_core_id id)
 	prpsinfo.pr_sname = 'R';
 	prpsinfo.pr_zomb = 0;
 	prpsinfo.pr_gid = prpsinfo.pr_uid = 0x0;
-	strlcpy(prpsinfo.pr_fname, "freertos8",
+	strscpy(prpsinfo.pr_fname, "freertos8",
 		sizeof(prpsinfo.pr_fname));
-	strlcpy(prpsinfo.pr_psargs, "freertos8", ELF_PRARGSZ);
+	strscpy(prpsinfo.pr_psargs, "freertos8", ELF_PRARGSZ);
 
 	nhdr->p_filesz += notesize(&notes);
 	bufp = storenote(&notes, bufp);
@@ -211,7 +211,7 @@ void exception_header_init(void *oldbufp, enum scp_core_id id)
 		bufp = core_write_cpu_note(cpu, nhdr, bufp, id);
 }
 /*dump scp reg*/
-void scp_reg_copy(void *bufp)
+static void scp_reg_copy(void *bufp)
 {
 	struct scp_reg_dump_list *scp_reg;
 	uint32_t tmp;
@@ -251,7 +251,7 @@ void scp_reg_copy(void *bufp)
 }
 
 /*dump scp l1c header*/
-void scp_sub_header_init(void *bufp)
+static void scp_sub_header_init(void *bufp)
 {
 	struct scp_dump_header_list *scp_sub_head;
 
@@ -687,7 +687,7 @@ void scp_aed_reset(enum scp_excep_id type, enum scp_core_id id)
 }
 
 static ssize_t scp_A_dump_show(struct file *filep,
-		struct kobject *kobj, struct bin_attribute *attr,
+		struct kobject *kobj, const struct bin_attribute *attr,
 		char *buf, loff_t offset, size_t size)
 {
 	unsigned int length = 0;

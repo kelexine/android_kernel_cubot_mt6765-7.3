@@ -15,8 +15,7 @@ static struct mag_init_info *msensor_init_list[MAX_CHOOSE_G_NUM] = {0};
 static void initTimer(struct hrtimer *timer,
 		      enum hrtimer_restart (*callback)(struct hrtimer *))
 {
-	hrtimer_init(timer, CLOCK_MONOTONIC, HRTIMER_MODE_ABS);
-	timer->function = callback;
+	hrtimer_setup(timer, callback, CLOCK_MONOTONIC, HRTIMER_MODE_ABS);
 }
 
 static void startTimer(struct hrtimer *timer, int delay_ms, bool first)
@@ -54,7 +53,7 @@ static void mag_work_func(struct work_struct *work)
 	struct hwm_sensor_data sensor_data;
 	int64_t m_pre_ns, cur_ns;
 	int64_t delay_ms;
-	struct timespec time;
+	struct timespec64 time;
 	int err;
 	int x, y, z, status;
 
@@ -62,7 +61,7 @@ static void mag_work_func(struct work_struct *work)
 	delay_ms = atomic_read(&cxt->delay);
 	memset(&sensor_data, 0, sizeof(sensor_data));
 	time.tv_sec = time.tv_nsec = 0;
-	get_monotonic_boottime(&time);
+	ktime_get_boottime_ts64(&time);
 	cur_ns = time.tv_sec * 1000000000LL + time.tv_nsec;
 
 	err = cxt->mag_dev_data.get_data(&x, &y, &z, &status);
@@ -103,7 +102,7 @@ mag_loop:
 		startTimer(&cxt->hrTimer, atomic_read(&cxt->delay), false);
 }
 
-enum hrtimer_restart mag_poll(struct hrtimer *timer)
+static enum hrtimer_restart mag_poll(struct hrtimer *timer)
 {
 	struct mag_context *obj = (struct mag_context *)container_of(timer,
 		struct mag_context, hrTimer);
@@ -417,10 +416,9 @@ static ssize_t maglibinfo_show(struct device *dev,
 	return sizeof(struct mag_libinfo_t);
 }
 
-static int msensor_remove(struct platform_device *pdev)
+static void msensor_remove(struct platform_device *pdev)
 {
 	pr_debug("%s\n", __func__);
-	return 0;
 }
 
 static int msensor_probe(struct platform_device *pdev)

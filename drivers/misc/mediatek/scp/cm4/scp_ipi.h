@@ -55,4 +55,6 @@ extern int scp_awake_counts[];
 
 extern void scp_ipi_status_dump(void);
 extern void scp_ipi_status_dump_id(enum ipi_id id);
+extern void mt_print_scp_ipi_id(void);
+
 #endif

@@ -5,6 +5,7 @@
 
 #define pr_fmt(fmt) "<ALS/PS> " fmt
 
+#include <linux/vmalloc.h>
 #include "inc/alsps.h"
 #include "inc/aal_control.h"
 struct alsps_context *alsps_context_obj /* = NULL*/;
@@ -172,7 +173,7 @@ static void als_work_func(struct work_struct *work)
 	struct alsps_context *cxt = NULL;
 	int value, status;
 	int64_t nt;
-	struct timespec time;
+	struct timespec64 time;
 	int err;
 
 	cxt = alsps_context_obj;
@@ -182,7 +183,7 @@ static void als_work_func(struct work_struct *work)
 	}
 
 	time.tv_sec = time.tv_nsec = 0;
-	time = get_monotonic_coarse();
+	ktime_get_coarse_ts64(&time);
 	nt = time.tv_sec * 1000000000LL + time.tv_nsec;
 	/* add wake lock to make sure data can be read before system suspend */
 	err = cxt->als_data.get_data(&value, &status);
@@ -219,7 +220,7 @@ static void ps_work_func(struct work_struct *work)
 	struct alsps_context *cxt = NULL;
 	int value, status;
 	int64_t nt;
-	struct timespec time;
+	struct timespec64 time;
 	int err = 0;
 
 	cxt = alsps_context_obj;
@@ -229,7 +230,7 @@ static void ps_work_func(struct work_struct *work)
 	}
 
 	time.tv_sec = time.tv_nsec = 0;
-	time = get_monotonic_coarse();
+	ktime_get_coarse_ts64(&time);
 	nt = time.tv_sec * 1000000000LL + time.tv_nsec;
 
 	/* add wake lock to make sure data can be read before system suspend */
@@ -273,7 +274,7 @@ ps_loop:
 
 static void als_poll(struct timer_list *t)
 {
-	struct alsps_context *obj = from_timer(obj, t, timer_als);
+	struct alsps_context *obj = timer_container_of(obj, t, timer_als);
 
 	if ((obj != NULL) && (obj->is_als_polling_run))
 		schedule_work(&obj->report_als);
@@ -281,7 +282,7 @@ static void als_poll(struct timer_list *t)
 
 static void ps_poll(struct timer_list *t)
 {
-	struct alsps_context *obj = from_timer(obj, t, timer_ps);
+	struct alsps_context *obj = timer_container_of(obj, t, timer_ps);
 
 	if (obj != NULL)
 		schedule_work(&obj->report_ps);
@@ -654,7 +655,7 @@ static int ps_enable_and_batch(void)
  *		if (cxt->ps_ctl.is_report_input_direct == false
  *			&& cxt->is_ps_polling_run == true) {
  *			smp_mb();// for memory barrier
- *			del_timer_sync(&cxt->timer_ps);
+ *			timer_delete_sync(&cxt->timer_ps);
  *			smp_mb();// for memory barrier
  *			cancel_work_sync(&cxt->report_ps);
  *			cxt->drv_data.ps_data.values[0] = ALSPS_INVALID_VALUE;
@@ -867,10 +868,9 @@ static ssize_t pscali_store(struct device *dev, struct device_attribute *attr,
 	return count;
 }
 
-static int als_ps_remove(struct platform_device *pdev)
+static void als_ps_remove(struct platform_device *pdev)
 {
 	pr_debug("%s\n", __func__);
-	return 0;
 }
 
 static int als_ps_probe(struct platform_device *pdev)
@@ -979,7 +979,7 @@ int ps_report_interrupt_data(int value)
 		if (value != ALSPS_INVALID_VALUE) {
 			cxt->is_get_valid_ps_data_after_enable = true;
 			smp_mb(); /*for memory barriier*/
-			del_timer_sync(&cxt->timer_ps);
+			timer_delete_sync(&cxt->timer_ps);
 			smp_mb(); /*for memory barriier*/
 			cancel_work_sync(&cxt->report_ps);
 		}

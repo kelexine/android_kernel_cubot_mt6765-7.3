@@ -44,7 +44,7 @@ static u32 crc32_word(u32 crc, u32 data, int cnt)
 	return crc;
 }
 
-u32 crc32(const u8 *buffer, int length, u32 crc)
+static u32 crc32(const u8 *buffer, int length, u32 crc)
 {
 	u32 *data = (u32 *)buffer;
 	u32 word;
@@ -315,7 +315,6 @@ int nanohub_comms_rx_retrans_boottime(struct nanohub_data *data, u32 cmd,
 	int delay = 0;
 	int ret;
 	u32 seq;
-	struct timespec ts;
 	s64 boottime;
 
 	if (!pad)
@@ -325,8 +324,7 @@ int nanohub_comms_rx_retrans_boottime(struct nanohub_data *data, u32 cmd,
 
 	do {
 		data->comms.open(data);
-		get_monotonic_boottime(&ts);
-		boottime = timespec_to_ns(&ts);
+		boottime = ktime_get_boottime_ns();
 		packet_size =
 		    packet_create(&pad->packet, seq, cmd, sizeof(boottime),
 				  (u8 *)&boottime, false);

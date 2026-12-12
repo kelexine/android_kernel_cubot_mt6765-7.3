@@ -321,7 +321,7 @@ enum scp_ipi_status scp_ipi_send(enum ipi_id id, void *buf,
 }
 EXPORT_SYMBOL_GPL(scp_ipi_send);
 
-void scp_ipi_info_dump(enum ipi_id id)
+static void scp_ipi_info_dump(enum ipi_id id)
 {
 	pr_debug("%u\t%u\t%u\t%u\t%u\t%s\n\r",
 				id,

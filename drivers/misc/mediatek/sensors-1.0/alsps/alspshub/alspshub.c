@@ -85,7 +85,7 @@ enum {
 } CMC_TRC;
 
 #ifndef OPLUS_FEATURE_SENSOR
-long alspshub_read_ps(u8 *ps)
+static long alspshub_read_ps(u8 *ps)
 {
 	long res;
 	struct alspshub_ipi_data *obj = obj_ipi_data;
@@ -105,7 +105,7 @@ long alspshub_read_ps(u8 *ps)
 	return 0;
 }
 
-long alspshub_read_als(u16 *als)
+static long alspshub_read_als(u16 *als)
 {
 	long res = 0;
 	struct data_unit_t data_t;
@@ -163,7 +163,7 @@ long alspshub_read_ps_state(int *ps)
     return 0;
 }
 
-long alspshub_read_als(u16 *als)
+static long alspshub_read_als(u16 *als)
 {
 	long res = 0;
 	struct data_unit_t data_t;
@@ -1312,7 +1312,7 @@ exit:
 	return err;
 }
 
-static int alspshub_remove(struct platform_device *pdev)
+static void alspshub_remove(struct platform_device *pdev)
 {
 	int err = 0;
 	struct platform_driver *paddr =
@@ -1326,8 +1326,6 @@ static int alspshub_remove(struct platform_device *pdev)
 		pr_err("alspshub_delete_attr fail: %d\n", err);
 	alsps_factory_device_deregister(&alspshub_factory_device);
 	kfree(platform_get_drvdata(pdev));
-	return 0;
-
 }
 
 static int alspshub_suspend(struct platform_device *pdev, pm_message_t msg)

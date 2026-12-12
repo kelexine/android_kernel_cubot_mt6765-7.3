@@ -23,7 +23,7 @@ static void step_c_work_func(struct work_struct *work)
 	/* hwm_sensor_data sensor_data; */
 	int status;
 	int64_t nt;
-	struct timespec time;
+	struct timespec64 time;
 	int err = 0;
 
 	cxt = step_c_context_obj;
@@ -37,7 +37,7 @@ static void step_c_work_func(struct work_struct *work)
 	status = 0;
 	counter = 0;
 	time.tv_sec = time.tv_nsec = 0;
-	time = get_monotonic_coarse();
+	ktime_get_coarse_ts64(&time);
 	nt = time.tv_sec * 1000000000LL + time.tv_nsec;
 
 	/* add wake lock to make sure data can be read before system suspend */
@@ -108,7 +108,7 @@ step_c_loop:
 
 static void step_c_poll(struct timer_list *t)
 {
-	struct step_c_context *obj = from_timer(obj, t, timer);
+	struct step_c_context *obj = timer_container_of(obj, t, timer);
 
 	if (obj != NULL)
 		schedule_work(&obj->report);
@@ -352,7 +352,7 @@ static int step_c_enable_data(int enable)
 		if (true == cxt->is_polling_run) {
 			if (false == cxt->step_c_ctl.is_report_input_direct) {
 				cxt->is_polling_run = false;
-				del_timer_sync(&cxt->timer);
+				timer_delete_sync(&cxt->timer);
 				cancel_work_sync(&cxt->report);
 				cxt->drv_data.counter = STEP_C_INVALID_VALUE;
 			}
@@ -391,7 +391,7 @@ static int floor_c_enable_data(int enable)
 		if (true == cxt->is_polling_run) {
 			if (false == cxt->step_c_ctl.is_report_input_direct) {
 				cxt->is_polling_run = false;
-				del_timer_sync(&cxt->timer);
+				timer_delete_sync(&cxt->timer);
 				cancel_work_sync(&cxt->report);
 				cxt->drv_data.floor_counter =
 					STEP_C_INVALID_VALUE;
@@ -404,7 +404,7 @@ static int floor_c_enable_data(int enable)
 
 
 
-int step_c_enable_nodata(int enable)
+static int step_c_enable_nodata(int enable)
 {
 	struct step_c_context *cxt = NULL;
 
@@ -712,10 +712,9 @@ static ssize_t step_cdevnum_show(struct device *dev,
 	return snprintf(buf, PAGE_SIZE, "%d\n", 0);
 }
 
-static int step_counter_remove(struct platform_device *pdev)
+static void step_counter_remove(struct platform_device *pdev)
 {
 	pr_debug("%s\n", __func__);
-	return 0;
 }
 
 static int step_counter_probe(struct platform_device *pdev)

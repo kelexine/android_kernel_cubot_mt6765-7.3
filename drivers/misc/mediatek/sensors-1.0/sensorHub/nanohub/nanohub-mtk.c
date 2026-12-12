@@ -61,7 +61,7 @@ scp_ipi_send(enum ipi_id id, void *buf, unsigned int  len,
 }
 
 #define NANOHUB_IPI_SEND_RETRY 100
-void mtk_ipi_scp_isr_sim(int got_size)
+static void mtk_ipi_scp_isr_sim(int got_size)
 {
 	int token = got_size;
 	int ret;
@@ -106,7 +106,7 @@ static struct scp_power_monitor nano_ipi_notifier = {
 	.notifier_call = nano_ipi_event,
 };
 
-int nanohub_ipi_write(void *data, u8 *tx, int length, int timeout)
+static int nanohub_ipi_write(void *data, u8 *tx, int length, int timeout)
 {
 	int ret;
 	int retry = NANOHUB_IPI_SEND_RETRY;
@@ -135,7 +135,7 @@ int nanohub_ipi_write(void *data, u8 *tx, int length, int timeout)
 		return ERROR_NACK;
 }
 
-int nanohub_ipi_read(void *data, u8 *rx, int max_length, int timeout)
+static int nanohub_ipi_read(void *data, u8 *rx, int max_length, int timeout)
 {
 	int ret;
 	const int min_size = sizeof(struct nanohub_packet) +
@@ -171,7 +171,7 @@ static void nanohub_ipi_close(void *data)
 	up(&scp_nano_ipi_sem);
 }
 
-void nanohub_ipi_comms_init(struct nanohub_ipi_data *ipi_data)
+static void nanohub_ipi_comms_init(struct nanohub_ipi_data *ipi_data)
 {
 	struct nanohub_comms *comms = &ipi_data->data.comms;
 
@@ -189,14 +189,14 @@ void nanohub_ipi_comms_init(struct nanohub_ipi_data *ipi_data)
 	sema_init(&scp_nano_ipi_sem, 1);
 }
 
-static int nanohub_ipi_remove(struct platform_device *pdev);
+static void nanohub_ipi_remove(struct platform_device *pdev);
 
 struct platform_device nanohub_ipi_pdev = {
 	.name = "nanohub_ipi",
 	.id = -1,
 };
 
-int nanohub_ipi_suspend(struct platform_device *dev, pm_message_t state)
+static int nanohub_ipi_suspend(struct platform_device *dev, pm_message_t state)
 {
 	int ret = 0;
 
@@ -208,7 +208,7 @@ int nanohub_ipi_suspend(struct platform_device *dev, pm_message_t state)
 	return ret;
 }
 
-int nanohub_ipi_resume(struct platform_device *dev)
+static int nanohub_ipi_resume(struct platform_device *dev)
 {
 	int ret = 0;
 
@@ -220,7 +220,7 @@ int nanohub_ipi_resume(struct platform_device *dev)
 	return ret;
 }
 
-void scp_to_ap_ipi_handler(int id, void *data, unsigned int len)
+static void scp_to_ap_ipi_handler(int id, void *data, unsigned int len)
 {
 #if CHRE_IPI_DEBUG
 	int i;
@@ -237,13 +237,13 @@ void scp_to_ap_ipi_handler(int id, void *data, unsigned int len)
 	complete(&nanohub_ipi_rx.isr_comp);
 }
 
-int nanohub_ipi_probe(struct platform_device *pdev)
+static int nanohub_ipi_probe(struct platform_device *pdev)
 {
 	struct nanohub_ipi_data *ipi_data;
 	struct iio_dev *iio_dev;
 	enum scp_ipi_status status;
 
-	iio_dev = iio_device_alloc(sizeof(struct nanohub_ipi_data));
+	iio_dev = iio_device_alloc(&pdev->dev, sizeof(struct nanohub_ipi_data));
 	if (!iio_dev)
 		return -ENOMEM;
 	nanohub_iio_dev = iio_dev;
@@ -262,9 +262,8 @@ int nanohub_ipi_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int nanohub_ipi_remove(struct platform_device *pdev)
+static void nanohub_ipi_remove(struct platform_device *pdev)
 {
-	return 0;
 }
 
 static struct platform_driver nanohub_ipi_pdrv = {
