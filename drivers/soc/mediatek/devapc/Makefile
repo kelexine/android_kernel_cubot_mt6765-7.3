@@ -5,6 +5,7 @@ GCOV_PROFILE := y
 endif
 
 LOCAL_PATH := $(srctree)/drivers/soc/mediatek/devapc
+MTK_PLATFORM := $(subst ",,$(CONFIG_MTK_PLATFORM))
 
 ifneq ($(wildcard $(LOCAL_PATH)/$(MTK_PLATFORM)/Makefile),)
   obj-$(CONFIG_DEVAPC_LEGACY) += $(MTK_PLATFORM)/

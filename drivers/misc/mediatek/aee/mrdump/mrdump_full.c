@@ -3,7 +3,7 @@
  * Copyright (C) 2016 MediaTek Inc.
  */
 
-#include <stdarg.h>
+#include <linux/stdarg.h>
 #include <linux/crc32.h>
 #include <linux/delay.h>
 #include <linux/elf.h>
@@ -70,6 +70,10 @@ static void mrdump_final_note(u32 *buf)
 	memcpy(buf, &note, sizeof(note));
 }
 
+#ifndef CRASH_CORE_NOTE_NAME
+#define CRASH_CORE_NOTE_NAME "CORE"
+#endif
+
 static void crash_save_cpu(struct pt_regs *regs, int cpu)
 {
 	struct elf_prstatus prstatus;
@@ -83,8 +87,8 @@ static void crash_save_cpu(struct pt_regs *regs, int cpu)
 	if (!buf)
 		return;
 	memset(&prstatus, 0, sizeof(prstatus));
-	prstatus.pr_pid = current->pid;
-	elf_core_copy_kernel_regs((elf_gregset_t *)&prstatus.pr_reg, regs);
+	prstatus.common.pr_pid = current->pid;
+	elf_core_copy_regs(&prstatus.pr_reg, regs);
 	buf = mrdump_append_elf_note(buf, CRASH_CORE_NOTE_NAME, NT_PRSTATUS,
 			      &prstatus, sizeof(prstatus));
 	mrdump_final_note(buf);
@@ -159,7 +163,7 @@ static void mrdump_stop_noncore_cpu(void *unused)
 	atomic_dec(&waiting_for_crash_ipi);
 	if (cpu >= 0) {
 		crash_setup_regs(&regs, NULL);
-		elf_core_copy_kernel_regs(
+		elf_core_copy_regs(
 			(elf_gregset_t *)&crash_record->cpu_regs[cpu], &regs);
 		crash_save_cpu((struct pt_regs *)&regs, cpu);
 
@@ -222,7 +226,7 @@ void mrdump_save_per_cpu_reg(int cpu, struct pt_regs *regs)
 
 		if (mrdump_cblock) {
 			crash_record = &mrdump_cblock->crash_record;
-			elf_core_copy_kernel_regs(
+			elf_core_copy_regs(
 				(elf_gregset_t *)&crash_record->cpu_regs[cpu],
 				regs
 			);
@@ -255,7 +259,7 @@ void __mrdump_create_oops_dump(enum AEE_REBOOT_MODE reboot_mode,
 			/* null regs, no register dump */
 			if (regs) {
 				crash_save_cpu(regs, cpu);
-				elf_core_copy_kernel_regs(
+				elf_core_copy_regs(
 					(elf_gregset_t *)
 					&crash_record->cpu_regs[cpu],
 					regs);
@@ -278,7 +282,7 @@ void __mrdump_create_oops_dump(enum AEE_REBOOT_MODE reboot_mode,
 }
 
 #if IS_ENABLED(CONFIG_SYSFS)
-static ssize_t mrdump_version_show(struct module_attribute *attr,
+static ssize_t mrdump_version_show(const struct module_attribute *attr,
 		struct module_kobject *kobj, char *buf)
 {
 	return snprintf(buf, PAGE_SIZE, "%s", MRDUMP_GO_DUMP);

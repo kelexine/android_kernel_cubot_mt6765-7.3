@@ -225,7 +225,7 @@ static irqreturn_t st21nfc_dev_irq_handler(int irq, void *dev_id)
 static ssize_t st21nfc_dev_read(struct file *filp, char __user *buf,
 				size_t count, loff_t *offset)
 {
-	struct timeval s1, s2, e;
+	struct timespec64 s1, s2, e;
 	long t;
 	struct st21nfc_dev *st21nfc_dev = container_of(
 		filp->private_data, struct st21nfc_dev, st21nfc_device);
@@ -253,9 +253,9 @@ static ssize_t st21nfc_dev_read(struct file *filp, char __user *buf,
 		return count;
 	}
 
-	do_gettimeofday(&s1);
+	ktime_get_real_ts64(&s1);
 	mutex_lock(&st21nfc_dev->platform_data.read_mutex);
-	do_gettimeofday(&s2);
+	ktime_get_real_ts64(&s2);
 
 /* Read data */
 #ifdef KRNMTKLEGACY_I2C
@@ -274,14 +274,14 @@ static ssize_t st21nfc_dev_read(struct file *filp, char __user *buf,
 	ret = i2c_master_recv(st21nfc_dev->platform_data.client, tmp, count);
 #endif
 	mutex_unlock(&st21nfc_dev->platform_data.read_mutex);
-	do_gettimeofday(&e);
+	ktime_get_real_ts64(&e);
 
-	t = (e.tv_sec - s1.tv_sec) * USEC_PER_SEC;
-	t += (e.tv_usec - s1.tv_usec);
+	t = (long)(e.tv_sec - s1.tv_sec) * USEC_PER_SEC;
+	t += (e.tv_nsec - s1.tv_nsec) / NSEC_PER_USEC;
 	if (t >= 10000) {
 		pr_err("%s: took over 10ms (%ld usec)\n", __func__, t);
-		t = (e.tv_sec - s2.tv_sec) * USEC_PER_SEC;
-		t += (e.tv_usec - s2.tv_usec);
+		t = (long)(e.tv_sec - s2.tv_sec) * USEC_PER_SEC;
+		t += (e.tv_nsec - s2.tv_nsec) / NSEC_PER_USEC;
 		pr_err("%s: %ld usec spent in i2c_master_recv\n", __func__, t);
 	}
 
@@ -440,11 +440,9 @@ static long st21nfc_dev_ioctl(struct file *filp, unsigned int cmd,
 	 * from the kernel perspective; so they look reversed.
 	 */
 	if (_IOC_DIR(cmd) & _IOC_READ)
-		ret = !access_ok(VERIFY_WRITE,
-				(void __user *)arg, _IOC_SIZE(cmd));
+		ret = !access_ok((void __user *)arg, _IOC_SIZE(cmd));
 	if (ret == 0 && _IOC_DIR(cmd) & _IOC_WRITE)
-		ret = !access_ok(VERIFY_READ,
-				(void __user *)arg, _IOC_SIZE(cmd));
+		ret = !access_ok((void __user *)arg, _IOC_SIZE(cmd));
 	if (ret)
 		return -EFAULT;
 
@@ -643,17 +641,16 @@ static int st21nfc_platform_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int st21nfc_platform_remove(struct platform_device *pdev)
+static void st21nfc_platform_remove(struct platform_device *pdev)
 {
 	if (enable_debug_log)
 		pr_debug("%s\n", __func__);
-	return 0;
 }
 #endif /* KRNMTKLEGACY_GPIO */
 
 static const struct file_operations st21nfc_dev_fops = {
 	.owner = THIS_MODULE,
-	.llseek = no_llseek,
+	.llseek = noop_llseek,
 	.read = st21nfc_dev_read,
 	.write = st21nfc_dev_write,
 	.open = st21nfc_dev_open,
@@ -761,8 +758,7 @@ static int nfc_parse_dt(struct device *dev, struct st21nfc_platform_data *pdata)
 }
 #endif
 
-static int st21nfc_probe(struct i2c_client *client,
-			const struct i2c_device_id *id)
+static int st21nfc_probe(struct i2c_client *client)
 {
 	int ret;
 	struct st21nfc_platform_data *platform_data;
@@ -1002,7 +998,7 @@ err_exit:
 	return ret;
 }
 
-static int st21nfc_remove(struct i2c_client *client)
+static void st21nfc_remove(struct i2c_client *client)
 {
 	struct st21nfc_dev *st21nfc_dev;
 
@@ -1039,8 +1035,6 @@ static int st21nfc_remove(struct i2c_client *client)
 	if (st21nfc_dev->platform_data.ena_gpio != 0)
 		gpio_free(st21nfc_dev->platform_data.ena_gpio);
 	kfree(st21nfc_dev);
-
-	return 0;
 }
 
 static const struct i2c_device_id st21nfc_id[] = {{"st21nfc", 0}, {} };

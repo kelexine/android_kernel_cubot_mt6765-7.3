@@ -15,13 +15,16 @@
 
 #include <mt-plat/mrdump.h>
 #include "mrdump_private.h"
+#ifdef CONFIG_KALLSYMS
+#include "../../../../kernel/kallsyms_internal.h"
+#endif
 
 struct mrdump_control_block *mrdump_cblock;
 
-#if defined(CONFIG_KALLSYMS) && !defined(CONFIG_KALLSYMS_BASE_RELATIVE)
+#if defined(CONFIG_KALLSYMS)
 static void mrdump_cblock_kallsyms_init(struct mrdump_ksyms_param *kparam)
 {
-	unsigned long start_addr = (unsigned long) &kallsyms_addresses;
+	unsigned long start_addr = (unsigned long)&kallsyms_offsets;
 
 	kparam->tag[0] = 'K';
 	kparam->tag[1] = 'S';
@@ -41,7 +44,7 @@ static void mrdump_cblock_kallsyms_init(struct mrdump_ksyms_param *kparam)
 	kparam->start_addr = __pa_symbol(start_addr);
 	kparam->size = (unsigned long)&kallsyms_token_index - start_addr + 512;
 	kparam->crc = crc32(0, (unsigned char *)start_addr, kparam->size);
-	kparam->addresses_off = (unsigned long)&kallsyms_addresses - start_addr;
+	kparam->addresses_off = (unsigned long)&kallsyms_offsets - start_addr;
 	kparam->num_syms_off = (unsigned long)&kallsyms_num_syms - start_addr;
 	kparam->names_off = (unsigned long)&kallsyms_names - start_addr;
 	kparam->markers_off = (unsigned long)&kallsyms_markers - start_addr;
@@ -110,7 +113,7 @@ __init void mrdump_cblock_init(phys_addr_t cb_addr, phys_addr_t cb_size)
 	machdesc_p->modules_end = (uint64_t)MODULES_END;
 
 	machdesc_p->phys_offset = (uint64_t)(phys_addr_t)PHYS_OFFSET;
-	if (virt_addr_valid(aee_get_swapper_pg_dir())) {
+	if (virt_addr_valid((const void *)aee_get_swapper_pg_dir())) {
 		machdesc_p->master_page_table =
 			(uintptr_t)__pa(aee_get_swapper_pg_dir());
 	} else {

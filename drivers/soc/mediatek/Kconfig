@@ -95,4 +95,6 @@ config MTK_PMQOS
 	help
 	  Support MediaTek legacy PM QoS request and notifier framework.
 
+source "drivers/soc/mediatek/devapc/Kconfig"
+
 endmenu

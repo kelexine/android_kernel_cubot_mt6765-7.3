@@ -14,6 +14,8 @@
 #include <linux/spinlock.h>
 #include <linux/irq.h>
 #include <linux/sched.h>
+#include <linux/sched/clock.h>
+#include <linux/sched/debug.h>
 #include <linux/cdev.h>
 #include <linux/init.h>
 #include <linux/fs.h>
@@ -610,12 +612,11 @@ static void execute_aee(unsigned int i, unsigned int dbg0, unsigned int dbg1)
 		domain_id = (dbg0 & INFRA_VIO_DBG_DMNID)
 			>> INFRA_VIO_DBG_DMNID_START_BIT;
 		if (domain_id == 1) {
-			strncpy(subsys_str, "MD_SS", sizeof(subsys_str));
+			strscpy(subsys_str, "MD_SS", sizeof(subsys_str));
 		} else {
-			strncpy(subsys_str, index_to_subsys(i),
+			strscpy(subsys_str, index_to_subsys(i),
 				sizeof(subsys_str));
 		}
-		subsys_str[sizeof(subsys_str)-1] = '\0';
 
 		aee_kernel_exception("DEVAPC",
 			"%s %s, Vio Addr: 0x%x\n%s%s\n",
@@ -846,7 +847,7 @@ static irqreturn_t devapc_violation_irq(int irq_number, void *dev_id)
 		DEVAPC_VIO_MSG("%s ****** %s ******\n",
 			"[DEVAPC]",
 			"[All Current Task Stack]");
-		show_stack(current, NULL);
+		show_stack(current, NULL, KERN_DEFAULT);
 
 		DEVAPC_VIO_MSG("%s ====== %s ======\n",
 			"[DEVAPC]",
@@ -916,10 +917,9 @@ static int devapc_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int devapc_remove(struct platform_device *dev)
+static void devapc_remove(struct platform_device *dev)
 {
 	clk_disable_unprepare(dapc_infra_clk);
-	return 0;
 }
 
 static int devapc_suspend(struct platform_device *dev, pm_message_t state)
@@ -1019,14 +1019,13 @@ static int devapc_dbg_open(struct inode *inode, struct file *file)
 	return 0;
 }
 
-static const struct file_operations devapc_dbg_fops = {
-	.owner = THIS_MODULE,
-	.open  = devapc_dbg_open,
-	.write = devapc_dbg_write,
+static const struct proc_ops devapc_dbg_fops = {
+	.proc_open  = devapc_dbg_open,
+	.proc_write = devapc_dbg_write,
 #ifdef DBG_ENABLE
-	.read = devapc_dbg_read,
+	.proc_read = devapc_dbg_read,
 #else
-	.read = NULL,
+	.proc_read = NULL,
 #endif
 };
 

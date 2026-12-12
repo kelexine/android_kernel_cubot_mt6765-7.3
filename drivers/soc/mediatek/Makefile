@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 obj-$(CONFIG_MTK_CMDQ) += mtk-cmdq-helper.o
 obj-$(CONFIG_MTK_DEVAPC) += mtk-devapc.o
+obj-$(CONFIG_DEVAPC_LEGACY) += devapc/
 obj-$(CONFIG_MTK_DVFSRC) += mtk-dvfsrc.o
 obj-$(CONFIG_MTK_DVFSRC_LEGACY) += mtk-dvfsrc-legacy.o
 CFLAGS_mtk-dvfsrc-legacy.o += -I$(srctree)/drivers/misc/mediatek/include

@@ -165,5 +165,22 @@ config MTK_SENSOR_ARCHITECTURE
 source "drivers/misc/mediatek/sensors-1.0/Kconfig"
 source "drivers/misc/mediatek/scp/Kconfig"
 source "drivers/misc/mediatek/thermal/Kconfig"
+source "drivers/misc/mediatek/aee/Kconfig"
+source "drivers/misc/mediatek/monitor_hang/Kconfig"
+source "drivers/misc/mediatek/log_store/Kconfig"
+source "drivers/misc/mediatek/mtprintk/Kconfig"
+source "drivers/misc/mediatek/dbgtop/Kconfig"
+source "drivers/misc/mediatek/dfd/Kconfig"
+source "drivers/misc/mediatek/systracker/Kconfig"
+source "drivers/misc/mediatek/masp/Kconfig"
+source "drivers/misc/mediatek/nfc/Kconfig"
+
+config MTK_ICE_DEBUG
+	bool "ICE_DEBUG"
+	default y if ARCH_MEDIATEK
+	help
+	  For Mediatek InCircuit Emulator Debug features.
+	  Select "y" if you want to use.
+	  Select "n" if you are not sure.
 
 endmenu

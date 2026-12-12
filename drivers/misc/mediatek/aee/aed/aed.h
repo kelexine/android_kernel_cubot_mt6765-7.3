@@ -15,6 +15,8 @@
 
 #include <mt-plat/aee.h>
 
+void aee_disable_api(void);
+
 #define AE_INVALID              0xAEEFF000
 #define AE_NOT_AVAILABLE        0xAEE00000
 #define AE_DEFAULT              0xAEE00001

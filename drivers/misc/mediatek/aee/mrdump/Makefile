@@ -17,7 +17,7 @@ endif
 
 subdir-ccflags-y += -Idrivers/misc/mediatek/mtprof/
 
-ccflags-y += -DTEXT_OFFSET=$(TEXT_OFFSET)
+ccflags-y += -DTEXT_OFFSET=$(if $(TEXT_OFFSET),$(TEXT_OFFSET),0)
 obj-$(CONFIG_MTK_AEE_IPANIC)	+= mrdump.o
 
 mrdump-y := \

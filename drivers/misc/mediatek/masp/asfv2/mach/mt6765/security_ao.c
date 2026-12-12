@@ -9,6 +9,7 @@
 
 #include "security_ao.h"
 #include "sec_boot_lib.h"
+#include "sec_hal.h"
 #include "mt-plat/sync_write.h"
 
 void __iomem *security_ao_base;

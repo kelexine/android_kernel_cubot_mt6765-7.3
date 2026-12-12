@@ -25,6 +25,7 @@
 #include <linux/rtc.h>
 #endif
 #include <linux/sched.h>
+#include <linux/sched/coredump.h>
 #include <linux/sched/task_stack.h>
 #include <linux/sched/mm.h>
 #include <linux/semaphore.h>
@@ -81,7 +82,7 @@ static DECLARE_RWSEM(ke_rw_ops_sem);
  * DEBUG UTILITIES
  *****************************************************************************/
 
-void msg_show(const char *prefix, struct AE_Msg *msg)
+static void msg_show(const char *prefix, struct AE_Msg *msg)
 {
 	const char *cmd_type;
 	const char *cmd_id;
@@ -313,10 +314,10 @@ static struct aee_oops *aee_oops_create(enum AE_DEFECT_ATTR attr,
 	oops->attr = attr;
 	oops->clazz = clazz;
 	if (module)
-		strlcpy(oops->module, module, sizeof(oops->module));
+		strscpy(oops->module, module, sizeof(oops->module));
 	else
-		strlcpy(oops->module, "N/A", sizeof(oops->module));
-	strlcpy(oops->backtrace, "N/A", sizeof(oops->backtrace));
+		strscpy(oops->module, "N/A", sizeof(oops->module));
+	strscpy(oops->backtrace, "N/A", sizeof(oops->backtrace));
 
 	return oops;
 }
@@ -357,7 +358,7 @@ static void ke_gen_class_msg(void)
 	rep_msg->cmdType = AE_RSP;
 	rep_msg->cmdId = AE_REQ_CLASS;
 	rep_msg->len = KE_CLASS_SIZE;
-	strncpy(data, KE_CLASS_STR, KE_CLASS_SIZE);
+	strscpy(data, KE_CLASS_STR, KE_CLASS_SIZE);
 }
 
 static void ke_gen_type_msg(void)
@@ -375,7 +376,7 @@ static void ke_gen_type_msg(void)
 	rep_msg->cmdType = AE_RSP;
 	rep_msg->cmdId = AE_REQ_TYPE;
 	rep_msg->len = KE_TYPE_SIZE;
-	strncpy(data, KE_TYPE_STR, KE_TYPE_SIZE);
+	strscpy(data, KE_TYPE_STR, KE_TYPE_SIZE);
 }
 
 static void ke_gen_module_msg(void)
@@ -392,8 +393,7 @@ static void ke_gen_module_msg(void)
 	rep_msg->cmdType = AE_RSP;
 	rep_msg->cmdId = AE_REQ_MODULE;
 	rep_msg->len = strlen(aed_dev.kerec.lastlog->module) + 1;
-	strlcpy(data, aed_dev.kerec.lastlog->module,
-			sizeof(aed_dev.kerec.lastlog->module));
+	strscpy(data, aed_dev.kerec.lastlog->module, rep_msg->len);
 }
 
 static void ke_gen_detail_msg(const struct AE_Msg *req_msg)
@@ -411,8 +411,8 @@ static void ke_gen_detail_msg(const struct AE_Msg *req_msg)
 	rep_msg->cmdId = AE_REQ_DETAIL;
 	rep_msg->len = aed_dev.kerec.lastlog->detail_len + 1;
 	if (aed_dev.kerec.lastlog->detail)
-		strlcpy(data, aed_dev.kerec.lastlog->detail,
-				aed_dev.kerec.lastlog->detail_len);
+		strscpy(data, aed_dev.kerec.lastlog->detail,
+			aed_dev.kerec.lastlog->detail_len + 1);
 	data[aed_dev.kerec.lastlog->detail_len] = 0;
 
 }
@@ -430,7 +430,7 @@ static void ke_gen_backtrace_msg(void)
 	rep_msg->cmdType = AE_RSP;
 	rep_msg->cmdId = AE_REQ_BACKTRACE;
 
-	strlcpy(data, aed_dev.kerec.lastlog->backtrace, AEE_BACKTRACE_LENGTH);
+	strscpy(data, aed_dev.kerec.lastlog->backtrace, AEE_BACKTRACE_LENGTH);
 	/* Count into the NUL byte at end of string */
 	rep_msg->len = strlen(data) + 1;
 }
@@ -625,7 +625,7 @@ static int ke_log_avail(void)
 	return 0;
 }
 
-static void aee_kapi_tasklet_handler(unsigned long data)
+static void aee_kapi_tasklet_handler(struct tasklet_struct *t)
 {
 	int ret;
 
@@ -633,7 +633,7 @@ static void aee_kapi_tasklet_handler(unsigned long data)
 	if (!ret)
 		pr_info("%s: ke work was already on a queue\n", __func__);
 }
-DECLARE_TASKLET(aee_kapi_tasklet, aee_kapi_tasklet_handler, 0);
+DECLARE_TASKLET(aee_kapi_tasklet, aee_kapi_tasklet_handler);
 
 static void ke_queue_request(struct aee_oops *oops)
 {
@@ -698,7 +698,7 @@ static void ee_gen_class_msg(void)
 	rep_msg->cmdType = AE_RSP;
 	rep_msg->cmdId = AE_REQ_CLASS;
 	rep_msg->len = EX_CLASS_EE_SIZE;
-	strncpy(data, EX_CLASS_EE_STR, EX_CLASS_EE_SIZE);
+	strscpy(data, EX_CLASS_EE_STR, EX_CLASS_EE_SIZE);
 }
 
 static void ee_gen_type_msg(void)
@@ -717,8 +717,7 @@ static void ee_gen_type_msg(void)
 	rep_msg->cmdType = AE_RSP;
 	rep_msg->cmdId = AE_REQ_TYPE;
 	rep_msg->len = strlen((char const *)&eerec->assert_type) + 1;
-	strncpy(data, (char const *)&eerec->assert_type,
-		strlen((char const *)&eerec->assert_type));
+	strscpy(data, (char const *)&eerec->assert_type, rep_msg->len);
 }
 
 static void ee_gen_process_msg(void)
@@ -1230,11 +1229,11 @@ static int current_ke_##ENTRY##_open(struct inode *inode, struct file *file) \
 }
 
 #define AED_PROC_CURRENT_KE_FOPS(ENTRY) \
-static const struct file_operations proc_current_ke_##ENTRY##_fops = { \
-	.open		= current_ke_##ENTRY##_open, \
-	.read		= seq_read, \
-	.llseek		= seq_lseek, \
-	.release	= seq_release_private, \
+static const struct proc_ops proc_current_ke_##ENTRY##_fops = { \
+	.proc_open		= current_ke_##ENTRY##_open, \
+	.proc_read		= seq_read, \
+	.proc_lseek		= seq_lseek, \
+	.proc_release		= seq_release_private, \
 }
 
 
@@ -1336,7 +1335,7 @@ static ssize_t aed_ke_write(struct file *filp, const char __user *buf,
 	return count;
 }
 
-void Maps2Buffer(unsigned char *Userthread_maps, int *Userthread_mapsLength,
+static void Maps2Buffer(unsigned char *Userthread_maps, int *Userthread_mapsLength,
 	const char *fmt, ...)
 {
 	int max = 256;
@@ -1358,67 +1357,11 @@ void Maps2Buffer(unsigned char *Userthread_maps, int *Userthread_mapsLength,
 static void print_vma_name(unsigned char *Userthread_maps,
 	int *Userthread_mapsLength, struct vm_area_struct *vma, char *str)
 {
-	const char __user *name = vma_get_anon_name(vma);
-	struct mm_struct *mm = vma->vm_mm;
+	struct anon_vma_name *anon_name = anon_vma_name(vma);
 
-	unsigned long page_start_vaddr;
-	unsigned long page_offset;
-	unsigned long num_pages;
-	unsigned long max_len = NAME_MAX;
-	int i;
-
-	page_start_vaddr = (unsigned long)name & PAGE_MASK;
-	page_offset = (unsigned long)name - page_start_vaddr;
-	num_pages = DIV_ROUND_UP(page_offset + max_len, PAGE_SIZE);
-
-	for (i = 0; i < num_pages; i++) {
-		int len;
-		int write_len;
-		const char *kaddr;
-		long pages_pinned;
-		struct page *page = NULL;
-
-		pages_pinned = get_user_pages_remote(current, mm,
-				page_start_vaddr, 1, 0, &page, NULL, NULL);
-		if (pages_pinned < 1)
-			return;
-
-		if (!page) {
-			pr_info("%s: page is null\n", __func__);
-			return;
-		}
-
-		kaddr = (const char *)kmap(page);
-		len = min(max_len, PAGE_SIZE - page_offset);
-		write_len = strnlen(kaddr + page_offset, len);
-		if (strnstr((kaddr + page_offset), "signal stack", write_len)) {
-			char *name = vmalloc(write_len + 1);
-
-			if (!name) {
-				Maps2Buffer(Userthread_maps,
-					Userthread_mapsLength,
-					"%s[anon:%s]\n", str, "NULL");
-			} else {
-				memcpy(name, kaddr + page_offset, write_len);
-				name[write_len] = '\0';
-				Maps2Buffer(Userthread_maps,
-					Userthread_mapsLength,
-					"%s[anon:%s]\n", str, name);
-				vfree(name);
-			}
-		}
-
-		kunmap(page);
-		put_page(page);
-
-		/* if strnlen hit a null terminator then we're done */
-		if (write_len != len)
-			break;
-
-		max_len -= len;
-		page_offset = 0;
-		page_start_vaddr += PAGE_SIZE;
-	}
+	if (anon_name && strstr(anon_name->name, "signal stack"))
+		Maps2Buffer(Userthread_maps, Userthread_mapsLength,
+			    "%s[anon:%s]\n", str, anon_name->name);
 }
 
 static int is_stack(struct vm_area_struct *vma)
@@ -1489,7 +1432,7 @@ static void show_map_vma(unsigned char *Userthread_maps,
 			goto done;
 		}
 
-		if (vma_get_anon_name(vma)) {
+		if (anon_vma_name(vma)) {
 			len = snprintf(str, sizeof(str),
 				"%08lx-%08lx %c%c%c%c %08llx %02x:%02x %lu ",
 				start, end, flags & VM_READ ? 'r' : '-',
@@ -1533,7 +1476,7 @@ done:
  * aed process daemon and other command line may access me
  * concurrently
  */
-DEFINE_SEMAPHORE(aed_dal_sem);
+DEFINE_SEMAPHORE(aed_dal_sem, 1);
 static long aed_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 {
 	int ret = 0;
@@ -1748,19 +1691,11 @@ static long aed_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 		rcu_read_unlock();
 
 		start = stack_raw.sp;
-		down_read(&task->mm->mmap_sem);
-		vma = task->mm->mmap;
-		while (vma) {
-			if (vma->vm_start <= start &&
-				vma->vm_end >= start) {
-				end = vma->vm_end;
-				break;
-			}
-			vma = vma->vm_next;
-			if (vma == task->mm->mmap)
-				break;
-		}
-		up_read(&task->mm->mmap_sem);
+		mmap_read_lock(task->mm);
+		vma = find_vma(task->mm, start);
+		if (vma && vma->vm_start <= start && vma->vm_end >= start)
+			end = vma->vm_end;
+		mmap_read_unlock(task->mm);
 
 		if (end == 0) {
 			pr_info("Dump native stack failed:\n");
@@ -1885,12 +1820,16 @@ static long aed_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 				goto EXIT;
 			}
 			memset(maps, 0, MaxMapsSize);
-			down_read(&rms_mm->mmap_sem);
-			vma = rms_mm->mmap;
-			while (vma && (mapcount < rms_mm->map_count)) {
-				show_map_vma(maps, &mapsLength, vma);
-				vma = vma->vm_next;
-				mapcount++;
+			mmap_read_lock(rms_mm);
+			{
+				VMA_ITERATOR(vmi, rms_mm, 0);
+
+				for_each_vma(vmi, vma) {
+					if (mapcount >= rms_mm->map_count)
+						break;
+					show_map_vma(maps, &mapsLength, vma);
+					mapcount++;
+				}
 			}
 
 			// 3. get stack
@@ -1902,19 +1841,12 @@ static long aed_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 			else //K64+U64
 				start = (ulong)user_ret->user_regs.sp;
 #endif
-			vma = rms_mm->mmap;
-			while (vma) {
-				if (vma->vm_start <= start &&
-					vma->vm_end >= start) {
-					end = vma->vm_end;
-					break;
-				}
-				vma = vma->vm_next;
-				if (vma == rms_mm->mmap)
-					break;
-			}
+			vma = find_vma(rms_mm, start);
+			if (vma && vma->vm_start <= start &&
+			    vma->vm_end >= start)
+				end = vma->vm_end;
 
-			up_read(&rms_mm->mmap_sem);
+			mmap_read_unlock(rms_mm);
 			mmput(rms_mm);
 			if (copy_to_user(thread_info.Userthread_maps,
 				maps, mapsLength)) {
@@ -2027,7 +1959,7 @@ static long aed_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 				goto EXIT;
 			}
 
-			dumpable = get_dumpable(task->mm);
+			dumpable = task_exec_state_get_dumpable(task);
 			if (!dumpable) {
 				pr_info("%s: %d no need set dumpable\n",
 					__func__, pid);
@@ -2065,7 +1997,7 @@ static long aed_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 
 		if (aee_si.tid > 0) {
 			struct task_struct *task;
-			siginfo_t *psi;
+			kernel_siginfo_t *psi;
 
 			rcu_read_lock();
 			task = pid_task(
@@ -2112,29 +2044,24 @@ static long aed_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 static void aed_get_traces(char *msg)
 {
 #ifdef CONFIG_STACKTRACE
-	struct stack_trace trace;
 	unsigned long stacks[32];
+	unsigned int nr_entries;
 	int i;
 	int offset;
 
-	trace.entries = stacks;
-	/*save backtraces */
-	trace.nr_entries = 0;
-	trace.max_entries = 32;
-	trace.skip = 2;
-	save_stack_trace_tsk(current, &trace);
+	nr_entries = stack_trace_save_tsk(current, stacks, ARRAY_SIZE(stacks), 2);
 	offset = strlen(msg);
-	for (i = 0; i < trace.nr_entries; i++) {
+	for (i = 0; i < nr_entries; i++) {
 		offset += snprintf(msg + offset, AEE_BACKTRACE_LENGTH - offset,
-				"[<%px>] %pS\n", (void *)trace.entries[i],
-				(void *)trace.entries[i]);
+				"[<%px>] %pS\n", (void *)stacks[i],
+				(void *)stacks[i]);
 	}
 #else
 	pr_info("kernel config of STACKTRACE is disabled\n");
 #endif
 }
 
-void Log2Buffer(struct aee_oops *oops, const char *fmt, ...)
+static void Log2Buffer(struct aee_oops *oops, const char *fmt, ...)
 {
 	int max = 256;
 	int len;
@@ -2153,7 +2080,7 @@ void Log2Buffer(struct aee_oops *oops, const char *fmt, ...)
 	va_end(ap);
 }
 
-int DumpThreadNativeInfo(struct aee_oops *oops)
+static int DumpThreadNativeInfo(struct aee_oops *oops)
 {
 	struct task_struct *current_task;
 	struct pt_regs *user_ret;
@@ -2183,66 +2110,68 @@ int DumpThreadNativeInfo(struct aee_oops *oops)
 	if (!current_task->mm)
 		return 0;
 
-	down_read(&current_task->mm->mmap_sem);
-	vma = current_task->mm->mmap;
-	while (vma && (mapcount < current_task->mm->map_count)) {
-		file = vma->vm_file;
-		flags = vma->vm_flags;
-		if (file) {
-			Log2Buffer(oops, "%08lx-%08lx %c%c%c%c    %s\n",
-			  vma->vm_start, vma->vm_end,
-			  flags & VM_READ ? 'r' : '-',
-			  flags & VM_WRITE ? 'w' : '-',
-			  flags & VM_EXEC ? 'x' : '-',
-			  flags & VM_MAYSHARE ? 's' : 'p',
-			  (unsigned char *)(file->f_path.dentry->d_iname));
-		} else {
-			const char *name = aee_arch_vma_name(vma);
+	mmap_read_lock(current_task->mm);
+	{
+		VMA_ITERATOR(vmi, current_task->mm, 0);
 
-			mm = vma->vm_mm;
-			if (!name) {
-				if (mm) {
-					if (vma->vm_start <= mm->start_brk &&
-					    vma->vm_end >= mm->brk) {
-						name = "[heap]";
-					} else if (vma->vm_start <=
-							mm->start_stack &&
-						   vma->vm_end >=
-							mm->start_stack) {
-						name = "[stack]";
+		for_each_vma(vmi, vma) {
+			if (mapcount >= current_task->mm->map_count)
+				break;
+			file = vma->vm_file;
+			flags = vma->vm_flags;
+			if (file) {
+				Log2Buffer(oops, "%08lx-%08lx %c%c%c%c    %s\n",
+				  vma->vm_start, vma->vm_end,
+				  flags & VM_READ ? 'r' : '-',
+				  flags & VM_WRITE ? 'w' : '-',
+				  flags & VM_EXEC ? 'x' : '-',
+				  flags & VM_MAYSHARE ? 's' : 'p',
+				  (unsigned char *)(file->f_path.dentry->d_iname));
+			} else {
+				const char *name = aee_arch_vma_name(vma);
+
+				mm = vma->vm_mm;
+				if (!name) {
+					if (mm) {
+						if (vma->vm_start <= mm->start_brk &&
+						    vma->vm_end >= mm->brk) {
+							name = "[heap]";
+						} else if (vma->vm_start <=
+								mm->start_stack &&
+							   vma->vm_end >=
+								mm->start_stack) {
+							name = "[stack]";
+						}
+					} else {
+						name = "[vdso]";
 					}
-				} else {
-					name = "[vdso]";
 				}
+				Log2Buffer(oops, "%08lx-%08lx %c%c%c%c    %s\n",
+						vma->vm_start, vma->vm_end,
+						flags & VM_READ ? 'r' : '-',
+						flags & VM_WRITE ? 'w' : '-',
+						flags & VM_EXEC ? 'x' : '-',
+						flags & VM_MAYSHARE ? 's' : 'p',
+						name);
 			}
-			Log2Buffer(oops, "%08lx-%08lx %c%c%c%c    %s\n",
-					vma->vm_start, vma->vm_end,
-					flags & VM_READ ? 'r' : '-',
-					flags & VM_WRITE ? 'w' : '-',
-					flags & VM_EXEC ? 'x' : '-',
-					flags & VM_MAYSHARE ? 's' : 'p',
-					name);
+			mapcount++;
 		}
-		vma = vma->vm_next;
-		mapcount++;
-
 	}
-	up_read(&current_task->mm->mmap_sem);
 
 #ifndef __aarch64__ /* 32bit */
 	userstack_start = (unsigned long)user_ret->ARM_sp;
+#else
+	if (is_compat_task())	/* K64_U32 */
+		userstack_start = (unsigned long)user_ret->user_regs.regs[13];
+	else			/* K64+U64 */
+		userstack_start = (unsigned long)user_ret->user_regs.sp;
+#endif
+	vma = find_vma(current_task->mm, userstack_start);
+	if (vma && vma->vm_start <= userstack_start &&
+	    vma->vm_end >= userstack_start)
+		userstack_end = vma->vm_end;
+	mmap_read_unlock(current_task->mm);
 
-	vma = current_task->mm->mmap;
-	while (vma) {
-		if (vma->vm_start <= userstack_start &&
-			vma->vm_end >= userstack_start) {
-			userstack_end = vma->vm_end;
-			break;
-		}
-		vma = vma->vm_next;
-		if (vma == current_task->mm->mmap)
-			break;
-	}
 	if (!userstack_end) {
 		pr_info("Dump native stack failed:\n");
 		return 0;
@@ -2251,64 +2180,8 @@ int DumpThreadNativeInfo(struct aee_oops *oops)
 		     (MaxStackSize-1)) ? (userstack_end - userstack_start) :
 							(MaxStackSize-1);
 	oops->userthread_stack.StackLength = length;
-
-
 	ret = copy_from_user((void *)(oops->userthread_stack.Userthread_Stack),
 			(const void __user *)(userstack_start), length);
-#else /* 64bit, First deal with K64+U64, the last time to deal with K64+U32 */
-
-	if (is_compat_task()) {	/* K64_U32 */
-		userstack_start = (unsigned long)user_ret->user_regs.regs[13];
-		vma = current_task->mm->mmap;
-		while (vma) {
-			if (vma->vm_start <= userstack_start &&
-				vma->vm_end >= userstack_start) {
-				userstack_end = vma->vm_end;
-				break;
-			}
-		vma = vma->vm_next;
-		if (vma == current_task->mm->mmap)
-			break;
-	}
-	if (!userstack_end) {
-		pr_info("Dump native stack failed:\n");
-		return 0;
-	}
-		length = ((userstack_end - userstack_start) <
-		     (MaxStackSize-1)) ? (userstack_end - userstack_start) :
-							(MaxStackSize-1);
-		oops->userthread_stack.StackLength = length;
-		ret = copy_from_user(
-			(void *)(oops->userthread_stack.Userthread_Stack),
-			(const void __user *)(userstack_start), length);
-	} else {	/*K64+U64*/
-		userstack_start = (unsigned long)user_ret->user_regs.sp;
-		vma = current_task->mm->mmap;
-		while (vma) {
-			if (vma->vm_start <= userstack_start &&
-				vma->vm_end >= userstack_start) {
-				userstack_end = vma->vm_end;
-				break;
-			}
-			vma = vma->vm_next;
-			if (vma == current_task->mm->mmap)
-				break;
-		}
-		if (!userstack_end) {
-			pr_info("Dump native stack failed:\n");
-			return 0;
-		}
-
-		length = ((userstack_end - userstack_start) <
-		     (MaxStackSize-1)) ? (userstack_end - userstack_start) :
-			(MaxStackSize-1);
-		oops->userthread_stack.StackLength = length;
-		ret = copy_from_user(
-			(void *)(oops->userthread_stack.Userthread_Stack),
-			(const void __user *)(userstack_start), length);
-	}
-
-#endif
 	return 0;
 }
 
@@ -2319,7 +2192,7 @@ static void kernel_reportAPI(const enum AE_DEFECT_ATTR attr, const int db_opt,
 	int n = 0;
 #ifdef CONFIG_RTC_LIB
 	struct rtc_time tm;
-	struct timeval tv = { 0 };
+	struct timespec64 tv = { 0 };
 #endif
 
 	if ((aee_mode >= AEE_MODE_CUSTOMER_USER || (aee_mode ==
@@ -2328,15 +2201,15 @@ static void kernel_reportAPI(const enum AE_DEFECT_ATTR attr, const int db_opt,
 		return;
 	oops = aee_oops_create(attr, AE_KERNEL_PROBLEM_REPORT, module);
 	if (oops) {
-		n += snprintf(oops->backtrace, AEE_BACKTRACE_LENGTH, msg);
+		n += snprintf(oops->backtrace, AEE_BACKTRACE_LENGTH, "%s", msg);
 #ifdef CONFIG_RTC_LIB
-		do_gettimeofday(&tv);
-		rtc_time_to_tm(tv.tv_sec - sys_tz.tz_minuteswest * 60, &tm);
+		ktime_get_real_ts64(&tv);
+		rtc_time64_to_tm(tv.tv_sec - sys_tz.tz_minuteswest * 60, &tm);
 		n += snprintf(oops->backtrace + n, AEE_BACKTRACE_LENGTH - n,
 			"\nTrigger time:[%d-%02d-%02d %02d:%02d:%02d.%03d]\n",
 			tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday,
 			tm.tm_hour, tm.tm_min, tm.tm_sec,
-			(unsigned int)tv.tv_usec);
+			(unsigned int)(tv.tv_nsec / NSEC_PER_USEC));
 #endif
 		n += snprintf(oops->backtrace + n, AEE_BACKTRACE_LENGTH - n,
 				"\nBacktrace:\n");
@@ -2388,7 +2261,7 @@ static void external_exception(const char *assert_type, const int *log,
 	struct aed_eerec *eerec;
 #ifdef CONFIG_RTC_LIB
 	struct rtc_time tm;
-	struct timeval tv = { 0 };
+	struct timespec64 tv = { 0 };
 	char trigger_time[60];
 	int n;
 #endif
@@ -2425,25 +2298,23 @@ static void external_exception(const char *assert_type, const int *log,
 	}
 
 	memset(eerec->assert_type, 0, sizeof(eerec->assert_type));
-	strncpy(eerec->assert_type, assert_type,
-			sizeof(eerec->assert_type) - 1);
+	strscpy(eerec->assert_type, assert_type, sizeof(eerec->assert_type));
 	memset(eerec->exp_filename, 0, sizeof(eerec->exp_filename));
 #ifdef CONFIG_RTC_LIB
-	do_gettimeofday(&tv);
-	rtc_time_to_tm(tv.tv_sec - sys_tz.tz_minuteswest * 60, &tm);
+	ktime_get_real_ts64(&tv);
+	rtc_time64_to_tm(tv.tv_sec - sys_tz.tz_minuteswest * 60, &tm);
 	n = snprintf(trigger_time, sizeof(trigger_time),
 			"Trigger time:[%d-%02d-%02d %02d:%02d:%02d.%03d]\n",
 			tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday,
 			tm.tm_hour, tm.tm_min, tm.tm_sec,
-			(unsigned int)tv.tv_usec);
+			(unsigned int)(tv.tv_nsec / NSEC_PER_USEC));
 	if (n < 0)
 		pr_info("%s: snprintf failed\n", __func__);
-	strncpy(eerec->exp_filename, trigger_time,
-			sizeof(eerec->exp_filename) - 1);
+	strscpy(eerec->exp_filename, trigger_time, sizeof(eerec->exp_filename));
 	strncat(eerec->exp_filename, detail,
-			sizeof(eerec->exp_filename) - 1 - strlen(trigger_time));
+			sizeof(eerec->exp_filename) - 1 - strlen(eerec->exp_filename));
 #else
-	strncpy(eerec->exp_filename, detail, sizeof(eerec->exp_filename) - 1);
+	strscpy(eerec->exp_filename, detail, sizeof(eerec->exp_filename));
 #endif
 	pr_debug("EE %s\n", eerec->assert_type);
 
@@ -2703,24 +2574,24 @@ static u64 period_ms = 20 * 1000; /* 20 sec */
 static enum hrtimer_restart aed_timer_fn(struct hrtimer *hrtimer)
 {
 	struct rtc_time tm;
-	struct timeval tv = { 0 };
+	struct timespec64 tv = { 0 };
 	/* android time */
 	struct rtc_time tm_android;
-	struct timeval tv_android = { 0 };
+	struct timespec64 tv_android = { 0 };
 
-	do_gettimeofday(&tv);
+	ktime_get_real_ts64(&tv);
 	tv_android = tv;
-	rtc_time_to_tm(tv.tv_sec, &tm);
+	rtc_time64_to_tm(tv.tv_sec, &tm);
 	tv_android.tv_sec -= sys_tz.tz_minuteswest * 60;
-	rtc_time_to_tm(tv_android.tv_sec, &tm_android);
+	rtc_time64_to_tm(tv_android.tv_sec, &tm_android);
 	pr_info("[thread:%d] %d-%02d-%02d %02d:%02d:%02d.%u UTC;"
 		"android time %d-%02d-%02d %02d:%02d:%02d.%03d\n",
 		current->pid, tm.tm_year + 1900, tm.tm_mon + 1,
 		tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec,
-		(unsigned int)tv.tv_usec, tm_android.tm_year + 1900,
+		(unsigned int)(tv.tv_nsec / NSEC_PER_USEC), tm_android.tm_year + 1900,
 		tm_android.tm_mon + 1, tm_android.tm_mday, tm_android.tm_hour,
 		tm_android.tm_min, tm_android.tm_sec,
-		(unsigned int)tv_android.tv_usec);
+		(unsigned int)(tv_android.tv_nsec / NSEC_PER_USEC));
 	hrtimer_forward_now(&aed_hrtimer, ms_to_ktime(period_ms));
 
 	return HRTIMER_RESTART;
@@ -2728,8 +2599,8 @@ static enum hrtimer_restart aed_timer_fn(struct hrtimer *hrtimer)
 
 static void aed_hrtimer_init(void)
 {
-	hrtimer_init(&aed_hrtimer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	aed_hrtimer.function = aed_timer_fn;
+	hrtimer_setup(&aed_hrtimer, aed_timer_fn, CLOCK_MONOTONIC,
+		      HRTIMER_MODE_REL);
 	hrtimer_start(&aed_hrtimer, ms_to_ktime(period_ms),
 		      HRTIMER_MODE_REL_PINNED);
 }

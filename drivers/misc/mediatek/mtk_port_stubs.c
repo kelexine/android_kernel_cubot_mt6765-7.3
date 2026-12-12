@@ -7,15 +7,8 @@
 
 #include <linux/kernel.h>
 #include <linux/export.h>
-#include <mt-plat/aee.h>
 #include <mt-plat/cpu_ctrl.h>
 #include "performance/include/topo_ctrl.h"
-
-/* Owned by Subsystem 19 (aee/ram_console) */
-void __weak aee_sram_printk(const char *fmt, ...)
-{
-}
-EXPORT_SYMBOL(aee_sram_printk);
 
 /* Owned by Subsystem 19 (performance/boost_ctrl/cpu_ctrl) */
 int __weak update_userlimit_cpu_freq(int kicker, int num_cluster,

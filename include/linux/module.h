@@ -756,6 +756,9 @@ int register_module_notifier(struct notifier_block *nb);
 int unregister_module_notifier(struct notifier_block *nb);
 
 extern void print_modules(void);
+#ifdef CONFIG_MTK_AEE_FEATURE
+extern int save_modules(char *mbuf, int mbufsize);
+#endif
 
 static inline bool module_requested_async_probing(struct module *module)
 {

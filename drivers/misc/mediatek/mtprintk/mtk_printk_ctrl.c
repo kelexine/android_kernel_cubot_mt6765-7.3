@@ -166,15 +166,15 @@ static ssize_t mt_printk_ctrl_write(struct file *filp,
 /*** Seq operation of mtprof ****/
 static int mt_printk_ctrl_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, mt_printk_ctrl_show, inode->i_private);
+	return single_open(file, mt_printk_ctrl_show, pde_data(inode));
 }
 
-static const struct file_operations mt_printk_ctrl_fops = {
-	.open = mt_printk_ctrl_open,
-	.write = mt_printk_ctrl_write,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops mt_printk_ctrl_fops = {
+	.proc_open = mt_printk_ctrl_open,
+	.proc_write = mt_printk_ctrl_write,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 
 static int __init init_mt_printk_ctrl(void)

@@ -33,14 +33,6 @@ struct mrdump_params {
 
 extern struct mrdump_control_block *mrdump_cblock;
 
-extern const unsigned long kallsyms_addresses[] __weak;
-extern const u8 kallsyms_names[] __weak;
-extern const u8 kallsyms_token_table[] __weak;
-extern const u16 kallsyms_token_index[] __weak;
-extern const unsigned long kallsyms_markers[] __weak;
-extern const unsigned long kallsyms_num_syms
-__attribute__((weak, section(".rodata")));
-
 #ifdef MODULE
 int mrdump_module_init_mboot_params(void);
 #endif
@@ -99,13 +91,6 @@ static inline void crash_setup_regs(struct pt_regs *newregs,
 }
 #endif
 
-__weak void dis_D_inner_flush_all(void)
-{
-	pr_notice("%s:weak function.\n", __func__);
-}
-
-#if IS_ENABLED(CONFIG_MEDIATEK_CACHE_API)
 extern void dis_D_inner_flush_all(void);
-#endif
 
 #endif /* __MRDUMP_PRIVATE_H__ */

@@ -34,8 +34,8 @@ struct name_list {
 #define HANG_DEL_WHITE_LIST _IOR('p', 0x14, char [TASK_COMM_LEN])
 
 
-extern void show_task_mem(void) __attribute__((weak));
-extern void mtk_dump_gpu_memory_usage(void) __attribute__((weak));
+extern void show_task_mem(void);
+extern void mtk_dump_gpu_memory_usage(void);
 
 #ifdef CONFIG_MTK_HANG_DETECT_LOG
 #define hang_log pr_info

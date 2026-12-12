@@ -4037,6 +4037,43 @@ void print_modules(void)
 	pr_cont("\n");
 }
 
+#ifdef CONFIG_MTK_AEE_FEATURE
+int save_modules(char *mbuf, int mbufsize)
+{
+	struct module *mod;
+	char buf[MODULE_FLAGS_BUF_SIZE];
+	int sz = 0;
+
+	if (!mbuf || mbufsize <= 0)
+		return 0;
+
+	memset(mbuf, '\0', mbufsize);
+	sz += scnprintf(mbuf + sz, mbufsize - sz, "Modules linked in:");
+	guard(rcu)();
+	list_for_each_entry_rcu(mod, &modules, list) {
+		if (mod->state == MODULE_STATE_UNFORMED)
+			continue;
+		if (sz >= mbufsize - 1)
+			break;
+		sz += scnprintf(mbuf + sz, mbufsize - sz,
+				" %s %lx %lx %u %u %s",
+				mod->name,
+				(unsigned long)mod->mem[MOD_TEXT].base,
+				(unsigned long)mod->mem[MOD_INIT_TEXT].base,
+				mod->mem[MOD_TEXT].size,
+				mod->mem[MOD_INIT_TEXT].size,
+				module_flags(mod, buf, true));
+	}
+	if (last_unloaded_module.name[0] && sz < mbufsize - 1)
+		sz += scnprintf(mbuf + sz, mbufsize - sz, " [last unloaded: %s]",
+				last_unloaded_module.name);
+	if (sz < mbufsize - 1)
+		sz += scnprintf(mbuf + sz, mbufsize - sz, "\n");
+	return sz;
+}
+EXPORT_SYMBOL(save_modules);
+#endif
+
 #ifdef CONFIG_MODULE_DEBUGFS
 struct dentry *mod_debugfs_root;
 

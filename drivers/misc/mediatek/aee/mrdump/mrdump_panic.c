@@ -25,6 +25,7 @@
 
 /* for arm_smccc_smc */
 #include <linux/arm-smccc.h>
+#include <linux/panic_notifier.h>
 #include <uapi/linux/psci.h>
 
 static inline unsigned long get_linear_memory_size(void)
@@ -34,7 +35,9 @@ static inline unsigned long get_linear_memory_size(void)
 
 /* no export symbol to aee_exception_reboot, only used in exception flow */
 /* PSCI v1.1 extended power state encoding for SYSTEM_RESET2 function */
+#ifndef PSCI_1_1_FN_SYSTEM_RESET2
 #define PSCI_1_1_FN_SYSTEM_RESET2       0x84000012
+#endif
 #define PSCI_1_1_RESET2_TYPE_VENDOR_SHIFT   31
 #define PSCI_1_1_RESET2_TYPE_VENDOR     \
 	(1 << PSCI_1_1_RESET2_TYPE_VENDOR_SHIFT)
@@ -120,7 +123,7 @@ extern int panic_flush_device_cache(int timeout);
 #endif
 
 static char nested_panic_buf[1024];
-int aee_nested_printf(const char *fmt, ...)
+static int aee_nested_printf(const char *fmt, ...)
 {
 	va_list args;
 	static int total_len;
@@ -188,22 +191,22 @@ int mrdump_common_die(int fiq_step, int reboot_reason, const char *msg,
 		aee_rr_rec_fiq_step(AEE_FIQ_STEP_COMMON_DIE_START);
 		__mrdump_create_oops_dump(reboot_reason, regs, msg);
 		mdelay(1000);
-		/* FALLTHRU */
+		fallthrough;
 	case AEE_FIQ_STEP_COMMON_DIE_LOCK:
 		aee_rr_rec_fiq_step(AEE_FIQ_STEP_COMMON_DIE_LOCK);
 		/* release locks after stopping other cpus */
 		aee_reinit_die_lock();
 		aee_zap_locks();
-		/* FALLTHRU */
+		fallthrough;
 	case AEE_FIQ_STEP_COMMON_DIE_KASLR:
 		aee_rr_rec_fiq_step(AEE_FIQ_STEP_COMMON_DIE_KASLR);
 		show_kaslr();
 		aee_print_modules();
-		/* FALLTHRU */
+		fallthrough;
 	case AEE_FIQ_STEP_COMMON_DIE_SCP:
 		aee_rr_rec_fiq_step(AEE_FIQ_STEP_COMMON_DIE_SCP);
 		aee_rr_rec_scp();
-		/* FALLTHRU */
+		fallthrough;
 	case AEE_FIQ_STEP_COMMON_DIE_TRACE:
 		aee_rr_rec_fiq_step(AEE_FIQ_STEP_COMMON_DIE_TRACE);
 		switch (reboot_reason) {
@@ -224,18 +227,18 @@ int mrdump_common_die(int fiq_step, int reboot_reason, const char *msg,
 			/* Don't print anything */
 			break;
 		}
-		/* FALLTHRU */
+		fallthrough;
 	case AEE_FIQ_STEP_COMMON_DIE_REGS:
 		aee_rr_rec_fiq_step(AEE_FIQ_STEP_COMMON_DIE_REGS);
 		mrdump_mini_ke_cpu_regs(regs);
-		/* FALLTHRU */
+		fallthrough;
 	case AEE_FIQ_STEP_COMMON_DIE_CS:
 		aee_rr_rec_fiq_step(AEE_FIQ_STEP_COMMON_DIE_CS);
 		console_unlock();
-		/* FALLTHRU */
+		fallthrough;
 	case AEE_FIQ_STEP_COMMON_DIE_DONE:
 		aee_rr_rec_fiq_step(AEE_FIQ_STEP_COMMON_DIE_DONE);
-		/* FALLTHRU */
+		fallthrough;
 	default:
 		aee_nested_printf("num_die-%d, fiq_step-%d, last_step-%d, next_step-%d\n",
 				  num_die, fiq_step,
@@ -248,7 +251,7 @@ int mrdump_common_die(int fiq_step, int reboot_reason, const char *msg,
 }
 EXPORT_SYMBOL(mrdump_common_die);
 
-int ipanic(struct notifier_block *this, unsigned long event, void *ptr)
+static int ipanic(struct notifier_block *this, unsigned long event, void *ptr)
 {
 	struct pt_regs saved_regs;
 	int fiq_step;
@@ -295,12 +298,12 @@ static __init int mrdump_parse_chosen(struct mrdump_params *mparams)
 					       reg, ARRAY_SIZE(reg)) == 0) {
 			mparams->cb_addr = reg[0];
 			mparams->cb_size = reg[1];
-			pr_notice("%s: mrdump_cbaddr=%x, mrdump_cbsize=%x\n",
-				  __func__, mparams->cb_addr, mparams->cb_size);
+			pr_notice("%s: mrdump_cbaddr=%pa, mrdump_cbsize=%pa\n",
+				  __func__, &mparams->cb_addr, &mparams->cb_size);
 		}
 
 		if (of_property_read_string(node, "mrdump,lk", &lkver) == 0) {
-			strlcpy(mparams->lk_version, lkver,
+			strscpy(mparams->lk_version, lkver,
 				sizeof(mparams->lk_version));
 			pr_notice("%s: lk version %s\n", __func__, lkver);
 		}

@@ -6,6 +6,7 @@
 #include "sec_hal.h"
 #include "sec_error.h"
 #include "sec_boot_lib.h"
+#include "sec_export.h"
 
 /******************************************************************************
  *  DEFINITIONS
@@ -58,6 +59,7 @@ int sec_modem_auth_enabled(void)
 /**************************************************************************
  *  SECURE BOOT
  **************************************************************************/
+int sec_boot_key_init(void);
 int sec_boot_key_init(void)
 {
 	int ret = SEC_OK;

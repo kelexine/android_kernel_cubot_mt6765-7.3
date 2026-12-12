@@ -11,6 +11,7 @@
 #include <linux/percpu.h>
 #include "../../../../kernel/sched/sched.h"
 
+#include <asm/cacheflush.h>
 #include <asm/memory.h>
 #include <asm/pgtable.h>
 #include <asm/sections.h>
@@ -19,6 +20,10 @@
 #include <asm/system_misc.h>
 
 #include <mt-plat/aee.h>
+#ifdef CONFIG_KALLSYMS
+#include "../../../../kernel/kallsyms_internal.h"
+#endif
+#include "mrdump_helper.h"
 
 struct module_sect_attr {
 	struct module_attribute mattr;
@@ -596,18 +601,6 @@ void aee_show_regs(struct pt_regs *regs)
 	__show_regs(regs);
 }
 
-#ifdef CONFIG_ARM64
-int aee_unwind_frame(struct task_struct *tsk, struct stackframe *frame)
-{
-	return unwind_frame(tsk, frame);
-}
-#else
-int aee_unwind_frame(struct stackframe *frame)
-{
-	return unwind_frame(frame);
-}
-#endif
-
 unsigned long aee_get_stext(void)
 {
 	return (unsigned long)_stext;
@@ -636,7 +629,7 @@ unsigned long aee_get_edata(void)
 #if defined(CONFIG_ARM64)
 unsigned long aee_get_kimage_vaddr(void)
 {
-	return (unsigned long)kimage_vaddr;
+	return (unsigned long)_text;
 }
 #endif
 
@@ -690,7 +683,11 @@ char *aee_log_buf_addr_get(void)
 #ifdef __aarch64__
 bool aee_on_irq_stack(unsigned long sp, struct stack_info *info)
 {
-	return on_irq_stack(sp, info);
+	struct stack_info irq_info = stackinfo_get_irq();
+
+	if (info)
+		*info = irq_info;
+	return stackinfo_on_stack(&irq_info, sp, sizeof(unsigned long));
 }
 #endif
 
@@ -714,27 +711,26 @@ unsigned long aee_get_swapper_pg_dir(void)
 	return (unsigned long)(&swapper_pg_dir);
 }
 
-extern const unsigned long kallsyms_addresses[] __weak;
 unsigned long aee_get_kallsyms_addresses(void)
 {
-	return (unsigned long)&kallsyms_addresses;
+#ifdef CONFIG_KALLSYMS
+	return (unsigned long)&kallsyms_offsets;
+#else
+	return 0;
+#endif
 }
 
-/* workaround for 32bit kernel, waiting for cache implement */
-__weak void __flush_dcache_area(void *addr, size_t len)
-{
-	pr_info("%s weak function", __func__);
-}
-
-extern void __flush_dcache_area(void *addr, size_t len);
 void aee__flush_dcache_area(void *addr, size_t len)
 {
-	__flush_dcache_area(addr, len);
+#ifdef CONFIG_ARM64
+	dcache_clean_inval_poc((unsigned long)addr, (unsigned long)addr + len);
+#endif
 }
 
 void aee_zap_locks(void)
 {
-	aee_wdt_zap_locks();
+	debug_locks_off();
+	bust_spinlocks(1);
 }
 
 

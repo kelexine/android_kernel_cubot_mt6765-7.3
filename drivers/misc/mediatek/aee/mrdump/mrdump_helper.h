@@ -20,12 +20,6 @@ extern unsigned long aee_get_edata(void);
 #if defined(CONFIG_ARM64)
 extern unsigned long aee_get_kimage_vaddr(void);
 #endif
-
-#ifdef CONFIG_ARM64
-extern int aee_unwind_frame(struct task_struct *tsk, struct stackframe *frame);
-#else
-extern int aee_unwind_frame(struct stackframe *frame);
-#endif
 extern u32 aee_log_buf_len_get(void);
 extern char *aee_log_buf_addr_get(void);
 extern phys_addr_t aee_memblock_start_of_DRAM(void);

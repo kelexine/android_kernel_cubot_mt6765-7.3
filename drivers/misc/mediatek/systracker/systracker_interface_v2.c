@@ -93,9 +93,8 @@ static int systracker_probe(struct platform_device *pdev)
 	return 0;
 }
 
-int systracker_remove(struct platform_device *pdev)
+static void systracker_remove(struct platform_device *pdev)
 {
-	return 0;
 }
 
 int systracker_suspend(struct platform_device *pdev, pm_message_t state)
@@ -182,7 +181,7 @@ int systracker_watchpoint_disable(void)
 	return systracker_watchpoint_disable_default();
 }
 
-void systracker_reset_default(void)
+static void systracker_reset_default(void)
 {
 	writel(readl(BUS_DBG_CON) |
 		BUS_DBG_CON_SW_RST, BUS_DBG_CON);
@@ -199,29 +198,29 @@ void systracker_reset(void)
 	systracker_reset_default();
 }
 
-unsigned int systracker_timeout_value_default(void)
+static unsigned int systracker_timeout_value_default(void)
 {
 	/* prescale = (133 * (10 ^ 6)) / 16 = 8312500/s */
 	return (BUS_DBG_BUS_MHZ * 1000 / 16) * track_config.timeout_ms;
 }
 
-unsigned int systracker_timeout2_value_default(void)
+static unsigned int systracker_timeout2_value_default(void)
 {
 	/* prescale = (133 * (10 ^ 6)) / 16 = 8312500/s */
 	return (BUS_DBG_BUS_MHZ * 1000 / 16) * track_config.timeout2_ms;
 }
 
-unsigned int systracker_timeout_value(void)
+static unsigned int systracker_timeout_value(void)
 {
 	return systracker_timeout_value_default();
 }
 
-unsigned int systracker_timeout2_value(void)
+static unsigned int systracker_timeout2_value(void)
 {
 	return systracker_timeout2_value_default();
 }
 
-void systracker_enable_default(void)
+static void systracker_enable_default(void)
 {
 	unsigned int con;
 	unsigned int timer_control_value;
@@ -264,6 +263,7 @@ void systracker_enable(void)
 	systracker_enable_default();
 }
 
+void enable_systracker(void);
 void enable_systracker(void)
 {
 	systracker_enable();
@@ -283,7 +283,7 @@ void systracker_disable(void)
 	systracker_disable_default();
 }
 
-int systracker_test_init(void)
+static __maybe_unused int systracker_test_init(void)
 {
 	if (mt_systracker_drv.systracker_test_init)
 		return mt_systracker_drv.systracker_test_init();

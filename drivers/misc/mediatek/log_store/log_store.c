@@ -89,9 +89,8 @@ void store_log_to_emmc_enable(bool value)
 
 void set_boot_phase(u32 step)
 {
-	int fd;
-	mm_segment_t fs;
-	int file_size = 0;
+	struct file *filp;
+	loff_t file_size = 0, pos = 0;
 	struct log_emmc_header pEmmc;
 
 #ifdef CONFIG_MTK_PMIC_COMMON
@@ -109,21 +108,17 @@ void set_boot_phase(u32 step)
 		return;
 	}
 
-
-	fs = get_fs();
-	set_fs(get_ds());
-
-	fd = ksys_open(EXPDB_PATH, O_RDWR, 0);
-	if (fd < 0) {
-		pr_notice("log_store can't open expdb file: %d.\n", fd);
-		set_fs(fs);
+	filp = filp_open(EXPDB_PATH, O_RDWR, 0);
+	if (IS_ERR(filp)) {
+		pr_notice("log_store can't open expdb file: %ld.\n",
+			  PTR_ERR(filp));
 		return;
 	}
 
 	memset(&pEmmc, 0, sizeof(struct log_emmc_header));
-	file_size  = ksys_lseek(fd, 0, SEEK_END);
-	ksys_lseek(fd, file_size - sram_header->reserve[1], 0);
-	ksys_read(fd, (char *)&pEmmc, sizeof(struct log_emmc_header));
+	file_size = vfs_llseek(filp, 0, SEEK_END);
+	pos = file_size - sram_header->reserve[1];
+	kernel_read(filp, (char *)&pEmmc, sizeof(struct log_emmc_header), &pos);
 	if (pEmmc.sig != LOG_EMMC_SIG) {
 		pr_notice("log_store emmc header error, format it.\n");
 		memset(&pEmmc, 0, sizeof(struct log_emmc_header));
@@ -138,10 +133,9 @@ void set_boot_phase(u32 step)
 		LAST_BOOT_PHASE_SHIFT);
 	// set boot phase
 	pEmmc.reserve_flag[BOOT_STEP] |= (step << NOW_BOOT_PHASE_SHIFT);
-	ksys_lseek(fd, file_size - sram_header->reserve[1], 0);
-	ksys_write(fd, (char *)&pEmmc, sizeof(struct log_emmc_header));
-	ksys_close(fd);
-	set_fs(fs);
+	pos = file_size - sram_header->reserve[1];
+	kernel_write(filp, (char *)&pEmmc, sizeof(struct log_emmc_header), &pos);
+	filp_close(filp, NULL);
 	pr_notice("log_store: set boot phase, last boot phase is %d.\n",
 		last_boot_phase);
 }
@@ -160,29 +154,26 @@ void log_store_bootup(void)
 
 void log_store_to_emmc(void)
 {
-	int fd;
-	mm_segment_t fs;
+	struct file *filp;
 	char buff[LOG_BLOCK_SIZE];
 	struct log_emmc_header pEmmc;
-	struct kmsg_dumper dumper = { .active = true };
+	struct kmsg_dump_iter iter;
 	size_t len = 0;
-	int file_size, size = 0;
+	loff_t file_size, pos;
+	ssize_t size = 0;
 	struct emmc_log kernel_log_config;
 
-	fs = get_fs();
-	set_fs(get_ds());
-
-	fd = ksys_open(EXPDB_PATH, O_RDWR, 0);
-	if (fd < 0) {
-		pr_notice("log_store can't open expdb file: %d.\n", fd);
-		set_fs(fs);
+	filp = filp_open(EXPDB_PATH, O_RDWR, 0);
+	if (IS_ERR(filp)) {
+		pr_notice("log_store can't open expdb file: %ld.\n",
+			  PTR_ERR(filp));
 		return;
 	}
 
 	memset(&pEmmc, 0, sizeof(struct log_emmc_header));
-	file_size  = ksys_lseek(fd, 0, SEEK_END);
-	ksys_lseek(fd, file_size - sram_header->reserve[1], 0);
-	ksys_read(fd, (char *)&pEmmc, sizeof(struct log_emmc_header));
+	file_size = vfs_llseek(filp, 0, SEEK_END);
+	pos = file_size - sram_header->reserve[1];
+	kernel_read(filp, (char *)&pEmmc, sizeof(struct log_emmc_header), &pos);
 	if (pEmmc.sig != LOG_EMMC_SIG) {
 		pr_notice("log_store emmc header error, format it.\n");
 		memset(&pEmmc, 0, sizeof(struct log_emmc_header));
@@ -190,16 +181,16 @@ void log_store_to_emmc(void)
 	}
 	kernel_log_config.start = pEmmc.offset;
 
-	kmsg_dump_rewind_nolock(&dumper);
+	kmsg_dump_rewind(&iter);
 	memset(buff, 0, LOG_BLOCK_SIZE);
-	while (kmsg_dump_get_line_nolock(&dumper, true, buff,
-					 LOG_BLOCK_SIZE, &len)) {
+	while (kmsg_dump_get_line(&iter, true, buff,
+				  LOG_BLOCK_SIZE, &len)) {
 		if (pEmmc.offset + len + LOG_BLOCK_SIZE > EXPDB_LOG_SIZE)
 			pEmmc.offset = 0;
-		ksys_lseek(fd, file_size - EXPDB_LOG_SIZE + pEmmc.offset, 0);
-		size = ksys_write(fd, buff, len);
+		pos = file_size - EXPDB_LOG_SIZE + pEmmc.offset;
+		size = kernel_write(filp, buff, len, &pos);
 		if (size < 0)
-			pr_notice_once("write expdb failed:%d.\n", size);
+			pr_notice_once("write expdb failed:%zd.\n", size);
 		else
 			pEmmc.offset += size;
 		memset(buff, 0, LOG_BLOCK_SIZE);
@@ -207,51 +198,45 @@ void log_store_to_emmc(void)
 
 	kernel_log_config.end = pEmmc.offset;
 	kernel_log_config.type = LOG_LAST_KERNEL;
-	size = file_size - sram_header->reserve[1] +
+	pos = file_size - sram_header->reserve[1] +
 		sizeof(struct log_emmc_header) +
 		pEmmc.reserve_flag[LOG_INDEX] * sizeof(struct emmc_log);
-	ksys_lseek(fd, size, 0);
-	ksys_write(fd, (char *)&kernel_log_config, sizeof(struct emmc_log));
+	kernel_write(filp, (char *)&kernel_log_config,
+		     sizeof(struct emmc_log), &pos);
 	pEmmc.reserve_flag[LOG_INDEX] += 1;
 	pEmmc.reserve_flag[LOG_INDEX] = pEmmc.reserve_flag[LOG_INDEX] %
 		HEADER_INDEX_MAX;
-	ksys_lseek(fd, file_size - sram_header->reserve[1], 0);
-	ksys_write(fd, (char *)&pEmmc, sizeof(struct log_emmc_header));
-	ksys_close(fd);
-	set_fs(fs);
+	pos = file_size - sram_header->reserve[1];
+	kernel_write(filp, (char *)&pEmmc, sizeof(struct log_emmc_header), &pos);
+	filp_close(filp, NULL);
 	pr_notice("log_store write expdb done!\n");
 }
 
 int set_emmc_config(int type, int value)
 {
-	int fd;
-	mm_segment_t fs;
+	struct file *filp;
 	struct log_emmc_header pEmmc;
-	int file_size;
+	loff_t file_size, pos;
 
 	if (type >= EMMC_STORE_FLAG_TYPE_NR || type < 0) {
 		pr_notice("invalid config type: %d.\n", type);
 		return -1;
 	}
 
-	fs = get_fs();
-	set_fs(get_ds());
-
-	fd = ksys_open(EXPDB_PATH, O_RDWR, 0);
-	if (fd < 0) {
-		pr_notice("log_store can't open expdb file: %d.\n", fd);
-		set_fs(fs);
+	filp = filp_open(EXPDB_PATH, O_RDWR, 0);
+	if (IS_ERR(filp)) {
+		pr_notice("log_store can't open expdb file: %ld.\n",
+			  PTR_ERR(filp));
 		return -1;
 	}
 
 	memset(&pEmmc, 0, sizeof(struct log_emmc_header));
-	file_size  = ksys_lseek(fd, 0, SEEK_END);
-	ksys_lseek(fd, file_size - sram_header->reserve[1], 0);
-	ksys_read(fd, (char *)&pEmmc, sizeof(struct log_emmc_header));
+	file_size = vfs_llseek(filp, 0, SEEK_END);
+	pos = file_size - sram_header->reserve[1];
+	kernel_read(filp, (char *)&pEmmc, sizeof(struct log_emmc_header), &pos);
 	if (pEmmc.sig != LOG_EMMC_SIG) {
 		pr_notice("log_store emmc header error.\n");
-		ksys_close(fd);
-		set_fs(fs);
+		filp_close(filp, NULL);
 		return -1;
 	}
 
@@ -264,41 +249,35 @@ int set_emmc_config(int type, int value)
 	} else {
 		pEmmc.reserve_flag[type] = value;
 	}
-	ksys_lseek(fd, file_size - LOG_BLOCK_SIZE, 0);
-	ksys_write(fd, (char *)&pEmmc, sizeof(struct log_emmc_header));
-	ksys_close(fd);
-	set_fs(fs);
+	pos = file_size - LOG_BLOCK_SIZE;
+	kernel_write(filp, (char *)&pEmmc, sizeof(struct log_emmc_header), &pos);
+	filp_close(filp, NULL);
 	pr_notice("type:%d, value:%d.\n", type, value);
 	return 0;
 }
 
 int read_emmc_config(struct log_emmc_header *log_header)
 {
-	int fd;
-	mm_segment_t fs;
-	int file_size;
+	struct file *filp;
+	loff_t file_size, pos;
 
-	fs = get_fs();
-	set_fs(get_ds());
-
-	fd = ksys_open(EXPDB_PATH, O_RDWR, 0);
-	if (fd < 0) {
-		pr_notice("log_store can't open expdb file: %d.\n", fd);
-		set_fs(fs);
+	filp = filp_open(EXPDB_PATH, O_RDWR, 0);
+	if (IS_ERR(filp)) {
+		pr_notice("log_store can't open expdb file: %ld.\n",
+			  PTR_ERR(filp));
 		return -1;
 	}
 
-	file_size  = ksys_lseek(fd, 0, SEEK_END);
-	ksys_lseek(fd, file_size - sram_header->reserve[1], 0);
-	ksys_read(fd, (char *)log_header, sizeof(struct log_emmc_header));
+	file_size = vfs_llseek(filp, 0, SEEK_END);
+	pos = file_size - sram_header->reserve[1];
+	kernel_read(filp, (char *)log_header,
+		    sizeof(struct log_emmc_header), &pos);
 	if (log_header->sig != LOG_EMMC_SIG) {
 		pr_notice("log_store emmc header error.\n");
-		ksys_close(fd);
-		set_fs(fs);
+		filp_close(filp, NULL);
 		return -1;
 	}
-	ksys_close(fd);
-	set_fs(fs);
+	filp_close(filp, NULL);
 	return 0;
 }
 
@@ -360,7 +339,7 @@ static int pl_lk_log_show(struct seq_file *m, void *v)
 
 static int pl_lk_file_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, pl_lk_log_show, inode->i_private);
+	return single_open(file, pl_lk_log_show, pde_data(inode));
 }
 
 static ssize_t pl_lk_file_write(struct file *filp,
@@ -394,13 +373,12 @@ static ssize_t pl_lk_file_write(struct file *filp,
 	return cnt;
 }
 
-static const struct file_operations pl_lk_file_ops = {
-	.owner = THIS_MODULE,
-	.open = pl_lk_file_open,
-	.write = pl_lk_file_write,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops pl_lk_file_ops = {
+	.proc_open = pl_lk_file_open,
+	.proc_write = pl_lk_file_write,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 
 

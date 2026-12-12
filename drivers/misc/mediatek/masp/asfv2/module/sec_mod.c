@@ -137,11 +137,11 @@ static int sec_proc_rid_open(struct inode *inode, struct file *file)
 	return single_open(file, sec_proc_rid_show, NULL);
 }
 
-static const struct file_operations sec_proc_rid_fops = {
-	.open = sec_proc_rid_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = seq_release,
+static const struct proc_ops sec_proc_rid_fops = {
+	.proc_open = sec_proc_rid_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = seq_release,
 };
 
 /**************************************************************************
@@ -203,8 +203,8 @@ static int sec_init(struct platform_device *dev)
 		return ret;
 	}
 
-	sec_class = class_create(THIS_MODULE, SEC_DEV_NAME);
-	if (sec_class == NULL) {
+	sec_class = class_create(SEC_DEV_NAME);
+	if (IS_ERR_OR_NULL(sec_class)) {
 		pr_notice("[%s] Create class failed(0x%x)\n",
 			  SEC_DEV_NAME,
 			  ret);
@@ -275,7 +275,7 @@ static void sec_exit(void)
 /**************************************************************************
  *  MASP PLATFORM DRIVER WRAPPER, FOR BUILD-IN SEQUENCE
  **************************************************************************/
-int masp_probe(struct platform_device *dev)
+static int masp_probe(struct platform_device *dev)
 {
 	int ret = 0;
 
@@ -284,10 +284,9 @@ int masp_probe(struct platform_device *dev)
 }
 
 
-int masp_remove(struct platform_device *dev)
+static void masp_remove(struct platform_device *dev)
 {
 	sec_exit();
-	return 0;
 }
 
 static struct platform_driver masp_driver = {

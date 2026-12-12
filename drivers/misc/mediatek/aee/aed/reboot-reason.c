@@ -3,9 +3,6 @@
  * Copyright (C) 2015 MediaTek Inc.
  */
 
-#include <asm/memory.h>
-#include <asm/setup.h>
-
 #include <linux/init.h>
 #include <linux/kobject.h>
 #include <linux/mm.h>
@@ -16,6 +13,8 @@
 #include <linux/string.h>
 #include <linux/sysfs.h>
 #include <linux/uaccess.h>
+#include <asm/memory.h>
+#include <asm/setup.h>
 
 #if IS_ENABLED(CONFIG_MTK_WATCHDOG)
 #include <mtk_wd_api.h>
@@ -34,25 +33,19 @@ static char aee_cmdline[COMMAND_LINE_SIZE];
 static const char *mrdump_get_cmd(void)
 {
 	struct file *fd;
-	mm_segment_t fs;
 	loff_t pos = 0;
 
 	if (aee_cmdline[0] != 0)
 		return aee_cmdline;
 
-	fs = get_fs();
-	set_fs(KERNEL_DS);
 	fd = filp_open("/proc/cmdline", O_RDONLY, 0);
 	if (IS_ERR(fd)) {
 		pr_info("kedump: Unable to open /proc/cmdline (%ld)",
 			PTR_ERR(fd));
-		set_fs(fs);
 		return aee_cmdline;
 	}
-	vfs_read(fd, (void *)aee_cmdline, COMMAND_LINE_SIZE, &pos);
+	kernel_read(fd, aee_cmdline, COMMAND_LINE_SIZE - 1, &pos);
 	filp_close(fd, NULL);
-	fd = NULL;
-	set_fs(fs);
 	return aee_cmdline;
 }
 
@@ -62,11 +55,11 @@ static int aee_rr_reboot_reason_proc_open(struct inode *inode,
 	return single_open(file, aee_rr_reboot_reason_show, NULL);
 }
 
-static const struct file_operations aee_rr_reboot_reason_proc_fops = {
-	.open = aee_rr_reboot_reason_proc_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops aee_rr_reboot_reason_proc_fops = {
+	.proc_open = aee_rr_reboot_reason_proc_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 
 
@@ -99,13 +92,15 @@ static ssize_t powerup_reason_show(struct kobject *kobj,
 		br_ptr_e = strstr(br_ptr, " ");
 		/* get boot reason */
 		if (br_ptr_e) {
-			strncpy(boot_reason, br_ptr + 23,
-					br_ptr_e - br_ptr - 23);
-			boot_reason[br_ptr_e - br_ptr - 23] = '\0';
+			size_t len = min_t(size_t, br_ptr_e - br_ptr - 23,
+					   sizeof(boot_reason) - 1);
+
+			memcpy(boot_reason, br_ptr + 23, len);
+			boot_reason[len] = '\0';
 		}
 #if IS_ENABLED(CONFIG_MTK_AEE_IPANIC)
 		if (aee_rr_last_fiq_step())
-			strncpy(boot_reason, "kpanic", 7);
+			strscpy(boot_reason, "kpanic", sizeof(boot_reason));
 #endif
 		if (!strncmp(boot_reason, "2sec_reboot",
 					strlen("2sec_reboot"))) {

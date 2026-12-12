@@ -143,7 +143,7 @@ void dump_regs
 
 static void save_entry(void);
 static int systracker_probe(struct platform_device *pdev);
-static int systracker_remove(struct platform_device *pdev);
+static void systracker_remove(struct platform_device *pdev);
 static int systracker_suspend
 	(struct platform_device *pdev, pm_message_t state);
 static int systracker_resume(struct platform_device *pdev);

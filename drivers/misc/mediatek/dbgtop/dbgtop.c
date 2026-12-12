@@ -23,9 +23,8 @@ static unsigned int LATCH_CTL2_OFFSET;
 
 static int mtk_dbgtop_probe(struct platform_device *pdev);
 
-static int mtk_dbgtop_remove(struct platform_device *dev)
+static void mtk_dbgtop_remove(struct platform_device *dev)
 {
-	return 0;
 }
 
 #ifdef CONFIG_OF

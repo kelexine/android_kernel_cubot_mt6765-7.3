@@ -12,6 +12,7 @@
 #include <linux/kernel.h>
 #include <linux/leds.h>
 #include <linux/module.h>
+#include <linux/of.h>
 #include <linux/of_platform.h>
 #include <linux/platform_device.h>
 #include <linux/regulator/consumer.h>
@@ -429,8 +430,8 @@ static int vib_probe(struct platform_device *pdev)
 			&m_vibr->oc_handle))
 			pr_info("regulator notifier request failed\n");
 	}
-	hrtimer_init(&(m_vibr->vibr_timer), CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	m_vibr->vibr_timer.function = mtk_vibrator_timer_func;
+	hrtimer_setup(&(m_vibr->vibr_timer), mtk_vibrator_timer_func,
+		      CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	ret = devm_led_classdev_register(&pdev->dev, &led_vibr);
 	if (ret < 0) {
 		pr_info("led class register fail\n");
@@ -452,15 +453,13 @@ err:
 
 }
 
-static int vib_remove(struct platform_device *pdev)
+static void vib_remove(struct platform_device *pdev)
 {
 	struct reg_vibr *vibr = platform_get_drvdata(pdev);
 
 	cancel_work_sync(&vibr->vibr_work);
 	hrtimer_cancel(&vibr->vibr_timer);
 	devm_led_classdev_unregister(&pdev->dev, &led_vibr);
-
-	return 0;
 }
 
 static void vib_shutdown(struct platform_device *pdev)

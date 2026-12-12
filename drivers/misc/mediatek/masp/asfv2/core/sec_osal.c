@@ -34,19 +34,18 @@
 /*****************************************************************************
  * GLOBAL VARIABLE
  *****************************************************************************/
-DEFINE_SEMAPHORE(hacc_sem);
-DEFINE_SEMAPHORE(mtd_sem);
-DEFINE_SEMAPHORE(rid_sem);
-DEFINE_SEMAPHORE(sec_mm_sem);
-DEFINE_SEMAPHORE(osal_fp_sem);
-DEFINE_SEMAPHORE(osal_verify_sem);
-DEFINE_SEMAPHORE(osal_secro_sem);
-DEFINE_SEMAPHORE(osal_secro_v5_sem);
+DEFINE_SEMAPHORE(hacc_sem, 1);
+DEFINE_SEMAPHORE(mtd_sem, 1);
+DEFINE_SEMAPHORE(rid_sem, 1);
+DEFINE_SEMAPHORE(sec_mm_sem, 1);
+DEFINE_SEMAPHORE(osal_fp_sem, 1);
+DEFINE_SEMAPHORE(osal_verify_sem, 1);
+DEFINE_SEMAPHORE(osal_secro_sem, 1);
+DEFINE_SEMAPHORE(osal_secro_v5_sem, 1);
 
 /*****************************************************************************
  * LOCAL VARIABLE
  *****************************************************************************/
-static mm_segment_t curr_fs;
 #define OSAL_MAX_FP_COUNT           4096
 #define OSAL_FP_OVERFLOW            OSAL_MAX_FP_COUNT
 /* The array 0 will be not be used, and fp_id=0 will be though as NULL file */
@@ -167,18 +166,12 @@ EXPORT_SYMBOL(osal_assert);
 
 int osal_set_kernel_fs(void)
 {
-	int val = 0;
-
-	val = down_interruptible(&sec_mm_sem);
-	curr_fs = get_fs();
-	set_fs(KERNEL_DS);
-	return val;
+	return down_interruptible(&sec_mm_sem);
 }
 EXPORT_SYMBOL(osal_set_kernel_fs);
 
 void osal_restore_fs(void)
 {
-	set_fs(curr_fs);
 	up(&sec_mm_sem);
 }
 EXPORT_SYMBOL(osal_restore_fs);
@@ -211,9 +204,7 @@ loff_t osal_filp_seek_set(int fp_id, loff_t off)
 	if (fp_id >= 1 && fp_id < OSAL_MAX_FP_COUNT) {
 		val = down_interruptible(&osal_fp_sem);
 
-		offset = g_osal_fp[fp_id]->f_op->llseek(g_osal_fp[fp_id],
-							off,
-							SEEK_SET);
+		offset = vfs_llseek(g_osal_fp[fp_id], off, SEEK_SET);
 
 		up(&osal_fp_sem);
 
@@ -232,9 +223,7 @@ loff_t osal_filp_seek_end(int fp_id, loff_t off)
 	if (fp_id >= 1 && fp_id < OSAL_MAX_FP_COUNT) {
 		val = down_interruptible(&osal_fp_sem);
 
-		offset = g_osal_fp[fp_id]->f_op->llseek(g_osal_fp[fp_id],
-							off,
-							SEEK_END);
+		offset = vfs_llseek(g_osal_fp[fp_id], off, SEEK_END);
 
 		up(&osal_fp_sem);
 
@@ -272,9 +261,8 @@ long osal_filp_read(int fp_id, char *buf, unsigned long len)
 	if (fp_id >= 1 && fp_id < OSAL_MAX_FP_COUNT) {
 		val = down_interruptible(&osal_fp_sem);
 
-		read_len =
-			g_osal_fp[fp_id]->f_op->read(g_osal_fp[fp_id], buf, len,
-						     &g_osal_fp[fp_id]->f_pos);
+		read_len = kernel_read(g_osal_fp[fp_id], buf, len,
+				       &g_osal_fp[fp_id]->f_pos);
 
 		up(&osal_fp_sem);
 

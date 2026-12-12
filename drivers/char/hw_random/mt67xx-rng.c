@@ -12,6 +12,7 @@
 
 #define PFX			KBUILD_MODNAME ": "
 #define MT67XX_RNG_MAGIC	0x74726e67
+#define MT67XX_SIP_KERNEL_GET_RND	MTK_SIP_SMC_CMD(0x26A)
 #define SMC_RET_NUM		4
 
 struct mt67xx_rng_priv {
@@ -23,7 +24,7 @@ static void __rng_sec_read(uint32_t *val)
 {
 	struct arm_smccc_res res;
 
-	arm_smccc_smc(MTK_SIP_KERNEL_GET_RND,
+	arm_smccc_smc(MT67XX_SIP_KERNEL_GET_RND,
 		      MT67XX_RNG_MAGIC, 0, 0, 0, 0, 0, 0, &res);
 
 	val[0] = res.a0;

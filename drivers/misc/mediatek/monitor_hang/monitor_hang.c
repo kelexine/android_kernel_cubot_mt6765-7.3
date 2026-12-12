@@ -32,6 +32,7 @@
 #include <linux/seq_file.h>
 #include <linux/jiffies.h>
 #include <linux/ptrace.h>
+#include <linux/stacktrace.h>
 #include <asm/stacktrace.h>
 #include <asm/traps.h>
 #include <linux/pid.h>
@@ -149,7 +150,7 @@ static void reset_hang_info(void)
 	Hang_Detect_first = false;
 }
 
-int add_white_list(char *name)
+static int add_white_list(char *name)
 {
 	struct name_list *new_thread = NULL;
 	struct name_list *pList = NULL;
@@ -162,8 +163,7 @@ int add_white_list(char *name)
 			raw_spin_unlock(&white_list_lock);
 			return -1;
 		}
-		strncpy(new_thread->name, name, TASK_COMM_LEN);
-		new_thread->name[TASK_COMM_LEN - 1] = 0;
+		strscpy(new_thread->name, name, TASK_COMM_LEN);
 		new_thread->next = NULL;
 		white_list = new_thread;
 		raw_spin_unlock(&white_list_lock);
@@ -186,14 +186,14 @@ int add_white_list(char *name)
 		raw_spin_unlock(&white_list_lock);
 		return -1;
 	}
-	strncpy(new_thread->name, name, TASK_COMM_LEN);
+	strscpy(new_thread->name, name, TASK_COMM_LEN);
 	new_thread->next = white_list;
 	white_list = new_thread;
 	raw_spin_unlock(&white_list_lock);
 	return 0;
 }
 
-int del_white_list(char *name)
+static int del_white_list(char *name)
 {
 	struct name_list *pList = NULL;
 	struct name_list *pList_old = NULL;
@@ -301,12 +301,12 @@ static ssize_t monitor_hang_proc_write(struct file *filp, const char *ubuf,
 	return cnt;
 }
 
-static const struct file_operations monitor_hang_fops = {
-	.open = monitor_hang_proc_open,
-	.write = monitor_hang_proc_write,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
+static const struct proc_ops monitor_hang_fops = {
+	.proc_open = monitor_hang_proc_open,
+	.proc_write = monitor_hang_proc_write,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 #endif
 
@@ -487,20 +487,34 @@ static void Buff2HangInfo(const char *buff, unsigned long size)
 
 }
 
+void __weak mlog_get_buffer(char **ptr, int *size)
+{
+	if (ptr)
+		*ptr = NULL;
+	if (size)
+		*size = 0;
+}
+
+void __weak show_task_mem(void)
+{
+}
+
+void __weak mtk_dump_gpu_memory_usage(void)
+{
+}
+
 static void DumpMsdc2HangInfo(void)
 {
 	char *buff_add = NULL;
 	unsigned long buff_size = 0;
 
-	if (get_msdc_aee_buffer) {
-		get_msdc_aee_buffer((unsigned long *)&buff_add, &buff_size);
-		if (buff_size != 0 && buff_add) {
-			if (buff_size > 30 * 1024) {
-				buff_add = buff_add + buff_size - 30 * 1024;
-				buff_size = 30*1024;
-			}
-			Buff2HangInfo(buff_add, buff_size);
+	get_msdc_aee_buffer((unsigned long *)&buff_add, &buff_size);
+	if (buff_size != 0 && buff_add) {
+		if (buff_size > 30 * 1024) {
+			buff_add = buff_add + buff_size - 30 * 1024;
+			buff_size = 30*1024;
 		}
+		Buff2HangInfo(buff_add, buff_size);
 	}
 }
 
@@ -509,21 +523,19 @@ static void DumpMemInfo(void)
 	char *buff_add = NULL;
 	int buff_size = 0;
 
-	if (mlog_get_buffer) {
-		mlog_get_buffer(&buff_add, &buff_size);
-		if (buff_size <= 0 || !buff_add) {
-			pr_info("hang_detect: mlog_get_buffer size %d.\n",
-				buff_size);
-			return;
-		}
-
-		if (buff_size > 3*1024) {
-			buff_add = buff_add + buff_size - 3*1024;
-			buff_size = 3*1024;
-		}
-
-		Buff2HangInfo(buff_add, buff_size);
+	mlog_get_buffer(&buff_add, &buff_size);
+	if (buff_size <= 0 || !buff_add) {
+		pr_info("hang_detect: mlog_get_buffer size %d.\n",
+			buff_size);
+		return;
 	}
+
+	if (buff_size > 3*1024) {
+		buff_add = buff_add + buff_size - 3*1024;
+		buff_size = 3*1024;
+	}
+
+	Buff2HangInfo(buff_add, buff_size);
 }
 #endif
 
@@ -535,7 +547,7 @@ void get_hang_detect_buffer(unsigned long *addr, unsigned long *size,
 	*size = MaxHangInfoSize;
 }
 
-void trigger_hang_detect_db(void)
+static void trigger_hang_detect_db(void)
 {
 	pr_notice("[Hang_Detect] we  triger DB.\n");
 
@@ -570,191 +582,19 @@ void trigger_hang_detect_db(void)
 
 
 #ifdef CONFIG_STACKTRACE
-/* copy from arch/armxx/kernel/stacktrace.c file */
-/* Linux will skip shed and lock function address */
-/* We need this information for hand issue although it have some risk*/
-#ifdef __aarch64__		/* 64bit */
-struct stack_trace_data {
-	struct stack_trace *trace;
-	unsigned int no_sched_functions;
-	unsigned int skip;
-};
-
-static int save_trace(struct stackframe *frame, void *d)
-{
-	struct stack_trace_data *data = d;
-	struct stack_trace *trace = data->trace;
-	unsigned long addr = frame->pc;
-
-#ifdef MODULE
-	if (data->no_sched_functions && Pin_sched_functions(addr))
-#else
-	if (data->no_sched_functions && in_sched_functions(addr))
-#endif
-		return 0;
-	if (data->skip) {
-		data->skip--;
-		return 0;
-	}
-
-	trace->entries[trace->nr_entries++] = addr;
-
-	return trace->nr_entries >= trace->max_entries;
-}
-
-static void save_stack_trace_tsk_me(struct task_struct *tsk,
-	struct stack_trace *trace)
-{
-	struct stack_trace_data data;
-	struct stackframe frame;
-
-	data.trace = trace;
-	data.skip = trace->skip;
-
-	if (tsk != current) {
-		data.no_sched_functions = 0; /* modify to 0 */
-		frame.fp = thread_saved_fp(tsk);
-		/* frame.sp = thread_saved_sp(tsk); */
-		frame.pc = thread_saved_pc(tsk);
-	} else {
-		data.no_sched_functions = 0;
-		frame.fp = (unsigned long)__builtin_frame_address(0);
-		/* frame.sp = current_stack_pointer; */
-		frame.pc = (unsigned long)save_stack_trace_tsk_me;
-	}
-#ifdef CONFIG_FUNCTION_GRAPH_TRACER
-	frame.graph = tsk->curr_ret_stack;
-#endif
-
-#if defined(MODULE) && defined(__aarch64__)
-	Pwalk_stackframe(tsk, &frame, save_trace, &data);
-#else
-	walk_stackframe(tsk, &frame, save_trace, &data);
-#endif
-	if (trace->nr_entries < trace->max_entries)
-		trace->entries[trace->nr_entries++] = ULONG_MAX;
-}
-
-
-#else
-struct stack_trace_data {
-	struct stack_trace *trace;
-	unsigned long last_pc;
-	unsigned int no_sched_functions;
-	unsigned int skip;
-};
-
-static int save_trace(struct stackframe *frame, void *d)
-{
-	struct stack_trace_data *data = d;
-	struct stack_trace *trace = data->trace;
-	struct pt_regs *regs;
-	unsigned long addr = frame->pc;
-
-#ifdef MODULE
-	if (data->no_sched_functions && Pin_sched_functions(addr))
-#else
-	if (data->no_sched_functions && in_sched_functions(addr))
-#endif
-		return 0;
-	if (data->skip) {
-		data->skip--;
-		return 0;
-	}
-
-	trace->entries[trace->nr_entries++] = addr;
-
-	if (trace->nr_entries >= trace->max_entries)
-		return 1;
-
-	/*
-	 * in_exception_text() is designed to test if the PC is one of
-	 * the functions which has an exception stack above it, but
-	 * unfortunately what is in frame->pc is the return LR value,
-	 * not the saved PC value.  So, we need to track the previous
-	 * frame PC value when doing this.
-	 */
-	data->last_pc = frame->pc;
-
-#ifdef __aarch64__
-	addr = data->last_pc;
-	if (!in_exception_text(addr))
-		return 0;
-#else
-	if (!in_entry_text(frame->pc))
-		return 0;
-#endif
-
-	regs = (struct pt_regs *)frame->sp;
-
-	trace->entries[trace->nr_entries++] = regs->ARM_pc;
-
-	return trace->nr_entries >= trace->max_entries;
-}
-
-/* This must be noinline to so that our skip calculation works correctly */
-static noinline void __save_stack_trace(struct task_struct *tsk,
-	struct stack_trace *trace, unsigned int nosched)
-{
-	struct stack_trace_data data;
-	struct stackframe frame;
-
-	data.trace = trace;
-	data.last_pc = ULONG_MAX;
-	data.skip = trace->skip;
-	data.no_sched_functions = nosched;
-
-	if (tsk != current) {
-		frame.fp = thread_saved_fp(tsk);
-		frame.sp = thread_saved_sp(tsk);
-		frame.lr = 0;		/* recovered from the stack */
-		frame.pc = thread_saved_pc(tsk);
-	} else {
-		/* We don't want this function nor the caller */
-		data.skip += 2;
-		frame.fp = (unsigned long)__builtin_frame_address(0);
-		frame.sp = current_stack_pointer;
-		frame.lr = (unsigned long)__builtin_return_address(0);
-		frame.pc = (unsigned long)__save_stack_trace;
-	}
-
-#if defined(MODULE) && defined(__aarch64__)
-	Pwalk_stackframe(tsk, &frame, save_trace, &data);
-#else
-	walk_stackframe(&frame, save_trace, &data);
-#endif
-	if (trace->nr_entries < trace->max_entries)
-		trace->entries[trace->nr_entries++] = ULONG_MAX;
-}
-
-static void save_stack_trace_tsk_me(struct task_struct *tsk,
-	struct stack_trace *trace)
-{
-	__save_stack_trace(tsk, trace, 0); /* modify to 0*/
-}
-
-#endif
-
 static void get_kernel_bt(struct task_struct *tsk)
 {
-	struct stack_trace trace;
 	unsigned long stacks[32];
-	int i;
+	unsigned int nr_entries, i;
 
-	trace.entries = stacks;
-	/*save backtraces */
-	trace.nr_entries = 0;
-	trace.max_entries = 32;
-	trace.skip = 0;
-	save_stack_trace_tsk_me(tsk, &trace);
-	for (i = 0; i < trace.nr_entries; i++) {
-		Log2HangInfo("<%lx> %pS\n", (long)trace.entries[i],
-				(void *)trace.entries[i]);
-		hang_log("<%lx> %pS\n", (long)trace.entries[i],
-				(void *)trace.entries[i]);
+	nr_entries = stack_trace_save_tsk(tsk, stacks, ARRAY_SIZE(stacks), 0);
+	for (i = 0; i < nr_entries; i++) {
+		Log2HangInfo("<%lx> %pS\n", (long)stacks[i],
+				(void *)stacks[i]);
+		hang_log("<%lx> %pS\n", (long)stacks[i],
+				(void *)stacks[i]);
 	}
 }
-
 #endif
 
 static long long nsec_high(unsigned long long nsec)
@@ -777,12 +617,13 @@ static unsigned long nsec_low(unsigned long long nsec)
 	return do_div(nsec, 1000000);
 }
 
-void show_thread_info(struct task_struct *p, bool dump_bt)
+static void show_thread_info(struct task_struct *p, bool dump_bt)
 {
 	unsigned int state;
+	unsigned int pstate = READ_ONCE(p->__state);
 	char stat_nam[] = TASK_STATE_TO_CHAR_STR;
 
-	state = p->state ? __ffs(p->state) + 1 : 0;
+	state = pstate ? __ffs(pstate) + 1 : 0;
 
 	Log2HangInfo("%-15.15s %c ", p->comm,
 		state < sizeof(stat_nam) - 1 ? stat_nam[state] : '?');
@@ -818,8 +659,8 @@ void show_thread_info(struct task_struct *p, bool dump_bt)
 #endif
 
 #ifdef CONFIG_STACKTRACE
-	if (dump_bt || ((p->state == TASK_RUNNING ||
-			p->state & TASK_UNINTERRUPTIBLE) &&
+	if (dump_bt || ((pstate == TASK_RUNNING ||
+			pstate & TASK_UNINTERRUPTIBLE) &&
 			!strstr(p->comm, "wdtk")))
 	/* Catch kernel-space backtrace */
 		get_kernel_bt(p);
@@ -854,59 +695,62 @@ static int DumpThreadNativeMaps_log(pid_t pid, struct task_struct *current_task)
 		return -1;
 	}
 
-	down_read(&current_task->mm->mmap_sem);
-	vma = current_task->mm->mmap;
+	mmap_read_lock(current_task->mm);
 	pr_info("Dump native maps files:\n");
-	while (vma && (mapcount < current_task->mm->map_count)) {
-		file = vma->vm_file;
-		flags = vma->vm_flags;
-		if (file) {	/* !!!!!!!!only dump 1st mmaps!!!!!!!!!!!! */
-			if (flags & VM_EXEC) {
-			/* we only catch code section for reduce maps space */
-				base_path = file->f_path;
-				path_p = d_path(&base_path, tpath, 512);
-				pr_info("%08lx-%08lx %c%c%c%c    %s\n",
-				vma->vm_start,
-				vma->vm_end, flags & VM_READ ? 'r' : '-',
-				flags & VM_WRITE ? 'w' : '-',
-				flags & VM_EXEC ? 'x' : '-',
-				flags & VM_MAYSHARE ? 's' : 'p', path_p);
-			}
-		} else {
+	{
+		VMA_ITERATOR(vmi, current_task->mm, 0);
+
+		for_each_vma(vmi, vma) {
+			if (mapcount >= current_task->mm->map_count)
+				break;
+			file = vma->vm_file;
+			flags = vma->vm_flags;
+			if (file) {
+				if (flags & VM_EXEC) {
+					base_path = file->f_path;
+					path_p = d_path(&base_path, tpath, 512);
+					pr_info("%08lx-%08lx %c%c%c%c    %s\n",
+					vma->vm_start,
+					vma->vm_end, flags & VM_READ ? 'r' : '-',
+					flags & VM_WRITE ? 'w' : '-',
+					flags & VM_EXEC ? 'x' : '-',
+					flags & VM_MAYSHARE ? 's' : 'p', path_p);
+				}
+			} else {
 #ifdef MODULE
-			const char *name = Parch_vma_name(vma);
+				const char *name = Parch_vma_name(vma);
 #else
-			const char *name = arch_vma_name(vma);
+				const char *name = arch_vma_name(vma);
 #endif
 
-			mm = vma->vm_mm;
-			if (!name) {
-				if (mm) {
-					if (vma->vm_start <= mm->start_brk &&
-					    vma->vm_end >= mm->brk) {
-						name = "[heap]";
-				} else if (vma->vm_start <= mm->start_stack &&
-					vma->vm_end >= mm->start_stack) {
-					name = "[stack]";
+				mm = vma->vm_mm;
+				if (!name) {
+					if (mm) {
+						if (vma->vm_start <= mm->start_brk &&
+						    vma->vm_end >= mm->brk) {
+							name = "[heap]";
+						} else if (vma->vm_start <= mm->start_stack &&
+							vma->vm_end >= mm->start_stack) {
+							name = "[stack]";
+						}
+					} else {
+						name = "[vdso]";
+					}
 				}
-				} else {
-					name = "[vdso]";
-				}
-			}
 
-			if (flags & VM_EXEC) {
-				pr_info("%08lx-%08lx %c%c%c%c %s\n",
-				vma->vm_start,
-				vma->vm_end, flags & VM_READ ? 'r' : '-',
-				flags & VM_WRITE ? 'w' : '-',
-				flags & VM_EXEC ? 'x' : '-',
-				flags & VM_MAYSHARE ? 's' : 'p', name);
+				if (flags & VM_EXEC) {
+					pr_info("%08lx-%08lx %c%c%c%c %s\n",
+					vma->vm_start,
+					vma->vm_end, flags & VM_READ ? 'r' : '-',
+					flags & VM_WRITE ? 'w' : '-',
+					flags & VM_EXEC ? 'x' : '-',
+					flags & VM_MAYSHARE ? 's' : 'p', name);
+				}
 			}
+			mapcount++;
 		}
-		vma = vma->vm_next;
-		mapcount++;
 	}
-	up_read(&current_task->mm->mmap_sem);
+	mmap_read_unlock(current_task->mm);
 
 	return 0;
 }
@@ -1057,19 +901,12 @@ static int DumpThreadNativeInfo_By_tid_log(pid_t tid,
 		    (long)(user_ret->user_regs.regs[1]),
 		    (long)(user_ret->user_regs.regs[0]));
 		userstack_start = (unsigned long)user_ret->user_regs.regs[13];
-		down_read(&current_task->mm->mmap_sem);
-		vma = current_task->mm->mmap;
-		while (vma) {
-			if (vma->vm_start <= userstack_start &&
-				vma->vm_end >= userstack_start) {
-				userstack_end = vma->vm_end;
-				break;
-			}
-			vma = vma->vm_next;
-			if (vma == current_task->mm->mmap)
-				break;
-		}
-		up_read(&current_task->mm->mmap_sem);
+		mmap_read_lock(current_task->mm);
+		vma = find_vma(current_task->mm, userstack_start);
+		if (vma && vma->vm_start <= userstack_start &&
+		    vma->vm_end >= userstack_start)
+			userstack_end = vma->vm_end;
+		mmap_read_unlock(current_task->mm);
 
 		if (userstack_end == 0) {
 			pr_info("Dump native stack failed:\n");
@@ -1137,19 +974,12 @@ static int DumpThreadNativeInfo_By_tid_log(pid_t tid,
 
 		userstack_start = (unsigned long)user_ret->user_regs.sp;
 
-		down_read(&current_task->mm->mmap_sem);
-		vma = current_task->mm->mmap;
-		while (vma != NULL) {
-			if (vma->vm_start <= userstack_start &&
-				vma->vm_end >= userstack_start) {
-				userstack_end = vma->vm_end;
-				break;
-			}
-			vma = vma->vm_next;
-			if (vma == current_task->mm->mmap)
-				break;
-		}
-		up_read(&current_task->mm->mmap_sem);
+		mmap_read_lock(current_task->mm);
+		vma = find_vma(current_task->mm, userstack_start);
+		if (vma && vma->vm_start <= userstack_start &&
+		    vma->vm_end >= userstack_start)
+			userstack_end = vma->vm_end;
+		mmap_read_unlock(current_task->mm);
 		if (!userstack_end) {
 			pr_info("Dump native stack failed:\n");
 			return ret;
@@ -1209,17 +1039,18 @@ void show_native_bt_by_pid(int task_pid)
 		/* catch maps to Userthread_maps */
 		/* change send ptrace_stop to send signal stop */
 #ifdef MODULE
-		Pdo_send_sig_info(SIGSTOP, SEND_SIG_FORCED, p, true);
+		Pdo_send_sig_info(SIGSTOP, SEND_SIG_PRIV, p, PIDTYPE_TGID);
 #else
-		do_send_sig_info(SIGSTOP, SEND_SIG_FORCED, p, true);
+		do_send_sig_info(SIGSTOP, SEND_SIG_PRIV, p, PIDTYPE_TGID);
 #endif
 		do {
 			if (t && try_get_task_stack(t)) {
 				pid_t tid = 0;
+				unsigned int tstate = READ_ONCE(t->__state);
 
 				get_task_struct(t);
 				tid = task_pid_vnr(t);
-				state = t->state ? __ffs(t->state) + 1 : 0;
+				state = tstate ? __ffs(tstate) + 1 : 0;
 				pr_info("%s sysTid=%d, pid=%d\n",
 					t->comm, tid, task_pid);
 				DumpThreadNativeInfo_By_tid_log(tid, t);
@@ -1237,9 +1068,9 @@ void show_native_bt_by_pid(int task_pid)
 		/* change send ptrace_stop to send signal stop */
 		if (stat_nam[state] != 'T')
 #ifdef MODULE
-			Pdo_send_sig_info(SIGSTOP, SEND_SIG_FORCED, p, true);
+			Pdo_send_sig_info(SIGSTOP, SEND_SIG_PRIV, p, PIDTYPE_TGID);
 #else
-			do_send_sig_info(SIGCONT, SEND_SIG_FORCED, p, true);
+			do_send_sig_info(SIGCONT, SEND_SIG_PRIV, p, PIDTYPE_TGID);
 #endif
 #ifdef MODULE
 		Pput_task_stack(t);
@@ -1284,78 +1115,79 @@ static int DumpThreadNativeMaps(pid_t pid, struct task_struct *current_task)
 		return -1;
 	}
 
-	down_read(&current_task->mm->mmap_sem);
-	vma = current_task->mm->mmap;
+	mmap_read_lock(current_task->mm);
 	Log2HangInfo("Dump native maps files:\n");
 	hang_log("Dump native maps files:\n");
-	while (vma && (mapcount < current_task->mm->map_count)) {
-		file = vma->vm_file;
-		flags = vma->vm_flags;
-		pgoff = ((loff_t)vma->vm_pgoff) << PAGE_SHIFT;
-		if (file) {	/* !!!!!!!!only dump 1st mmaps!!!!!!!!!!!! */
-			if (flags & VM_EXEC) {
-				/* we only catch code section for reduce
-				 * maps space
-				 */
-				base_path = file->f_path;
-				path_p = d_path(&base_path, tpath, 512);
-				Log2HangInfo("%08lx-%08lx %c%c%c%c %08llx %s\n",
-					vma->vm_start, vma->vm_end,
-					flags & VM_READ ? 'r' : '-',
-					flags & VM_WRITE ? 'w' : '-',
-					flags & VM_EXEC ? 'x' : '-',
-					flags & VM_MAYSHARE ? 's' : 'p',
-					pgoff, path_p);
-				hang_log("%08lx-%08lx %c%c%c%c %08llx %s\n",
-					vma->vm_start, vma->vm_end,
-					flags & VM_READ ? 'r' : '-',
-					flags & VM_WRITE ? 'w' : '-',
-					flags & VM_EXEC ? 'x' : '-',
-					flags & VM_MAYSHARE ? 's' : 'p',
-					pgoff, path_p);
-			}
-		} else {
+	{
+		VMA_ITERATOR(vmi, current_task->mm, 0);
+
+		for_each_vma(vmi, vma) {
+			if (mapcount >= current_task->mm->map_count)
+				break;
+			file = vma->vm_file;
+			flags = vma->vm_flags;
+			pgoff = ((loff_t)vma->vm_pgoff) << PAGE_SHIFT;
+			if (file) {
+				if (flags & VM_EXEC) {
+					base_path = file->f_path;
+					path_p = d_path(&base_path, tpath, 512);
+					Log2HangInfo("%08lx-%08lx %c%c%c%c %08llx %s\n",
+						vma->vm_start, vma->vm_end,
+						flags & VM_READ ? 'r' : '-',
+						flags & VM_WRITE ? 'w' : '-',
+						flags & VM_EXEC ? 'x' : '-',
+						flags & VM_MAYSHARE ? 's' : 'p',
+						pgoff, path_p);
+					hang_log("%08lx-%08lx %c%c%c%c %08llx %s\n",
+						vma->vm_start, vma->vm_end,
+						flags & VM_READ ? 'r' : '-',
+						flags & VM_WRITE ? 'w' : '-',
+						flags & VM_EXEC ? 'x' : '-',
+						flags & VM_MAYSHARE ? 's' : 'p',
+						pgoff, path_p);
+				}
+			} else {
 #ifdef MODULE
-			const char *name = Parch_vma_name(vma);
+				const char *name = Parch_vma_name(vma);
 #else
-			const char *name = arch_vma_name(vma);
+				const char *name = arch_vma_name(vma);
 #endif
-			mm = vma->vm_mm;
-			if (!name) {
-				if (mm) {
-					if (vma->vm_start <= mm->start_brk &&
-					    vma->vm_end >= mm->brk) {
-						name = "[heap]";
-					} else if (vma->vm_start <=
-							mm->start_stack &&
-						   vma->vm_end >=
-							mm->start_stack) {
-						name = "[stack]";
+				mm = vma->vm_mm;
+				if (!name) {
+					if (mm) {
+						if (vma->vm_start <= mm->start_brk &&
+						    vma->vm_end >= mm->brk) {
+							name = "[heap]";
+						} else if (vma->vm_start <=
+								mm->start_stack &&
+							   vma->vm_end >=
+								mm->start_stack) {
+							name = "[stack]";
+						}
+					} else {
+						name = "[vdso]";
 					}
-				} else {
-					name = "[vdso]";
+				}
+
+				if (flags & VM_EXEC) {
+					Log2HangInfo("%08lx-%08lx %c%c%c%c %08llx %s\n",
+						vma->vm_start, vma->vm_end,
+						flags & VM_READ ? 'r' : '-',
+						flags & VM_WRITE ? 'w' : '-',
+						flags & VM_EXEC ? 'x' : '-',
+						flags & VM_MAYSHARE ? 's' : 'p', pgoff, name);
+					hang_log("%08lx-%08lx %c%c%c%c %08llx %s\n",
+						vma->vm_start, vma->vm_end,
+						flags & VM_READ ? 'r' : '-',
+						flags & VM_WRITE ? 'w' : '-',
+						flags & VM_EXEC ? 'x' : '-',
+						flags & VM_MAYSHARE ? 's' : 'p', pgoff,  name);
 				}
 			}
-
-			if (flags & VM_EXEC) {
-				Log2HangInfo("%08lx-%08lx %c%c%c%c %08llx %s\n",
-					vma->vm_start, vma->vm_end,
-					flags & VM_READ ? 'r' : '-',
-					flags & VM_WRITE ? 'w' : '-',
-					flags & VM_EXEC ? 'x' : '-',
-					flags & VM_MAYSHARE ? 's' : 'p', pgoff, name);
-				hang_log("%08lx-%08lx %c%c%c%c %08llx %s\n",
-					vma->vm_start, vma->vm_end,
-					flags & VM_READ ? 'r' : '-',
-					flags & VM_WRITE ? 'w' : '-',
-					flags & VM_EXEC ? 'x' : '-',
-					flags & VM_MAYSHARE ? 's' : 'p', pgoff,  name);
-			}
+			mapcount++;
 		}
-		vma = vma->vm_next;
-		mapcount++;
 	}
-	up_read(&current_task->mm->mmap_sem);
+	mmap_read_unlock(current_task->mm);
 
 	return 0;
 }
@@ -1479,19 +1311,12 @@ static int DumpThreadNativeInfo_By_tid(pid_t tid,
 			(long)(user_ret->user_regs.regs[1]),
 			(long)(user_ret->user_regs.regs[0]));
 		userstack_start = (unsigned long)user_ret->user_regs.regs[13];
-		down_read(&current_task->mm->mmap_sem);
-		vma = current_task->mm->mmap;
-		while (vma != NULL) {
-			if (vma->vm_start <= userstack_start &&
-				vma->vm_end >= userstack_start) {
-				userstack_end = vma->vm_end;
-				break;
-			}
-			vma = vma->vm_next;
-			if (vma == current_task->mm->mmap)
-				break;
-		}
-		up_read(&current_task->mm->mmap_sem);
+		mmap_read_lock(current_task->mm);
+		vma = find_vma(current_task->mm, userstack_start);
+		if (vma && vma->vm_start <= userstack_start &&
+		    vma->vm_end >= userstack_start)
+			userstack_end = vma->vm_end;
+		mmap_read_unlock(current_task->mm);
 
 		if (userstack_end == 0) {
 			pr_info("Dump native stack failed:\n");
@@ -1536,19 +1361,12 @@ static int DumpThreadNativeInfo_By_tid(pid_t tid,
 	} else {		/*K64+U64 */
 		userstack_start = (unsigned long)user_ret->user_regs.sp;
 
-		down_read(&current_task->mm->mmap_sem);
-		vma = current_task->mm->mmap;
-		while (vma != NULL) {
-			if (vma->vm_start <= userstack_start &&
-					vma->vm_end >= userstack_start) {
-				userstack_end = vma->vm_end;
-				break;
-			}
-			vma = vma->vm_next;
-			if (vma == current_task->mm->mmap)
-				break;
-		}
-		up_read(&current_task->mm->mmap_sem);
+		mmap_read_lock(current_task->mm);
+		vma = find_vma(current_task->mm, userstack_start);
+		if (vma && vma->vm_start <= userstack_start &&
+		    vma->vm_end >= userstack_start)
+			userstack_end = vma->vm_end;
+		mmap_read_unlock(current_task->mm);
 		if (userstack_end == 0) {
 			pr_info("Dump native stack failed:\n");
 			return ret;
@@ -1651,7 +1469,9 @@ static void show_bt_by_pid(int task_pid)
 			put_task_stack(p);
 #endif
 		} else {
-			state = p->state ? __ffs(p->state) + 1 : 0;
+			unsigned int pstate = READ_ONCE(p->__state);
+
+			state = pstate ? __ffs(pstate) + 1 : 0;
 			Log2HangInfo("%s pid %d state %c, flags %d. stack is null.\n",
 				t->comm, task_pid, state < sizeof(stat_nam) - 1 ?
 				stat_nam[state] : '?', t->flags);
@@ -1662,10 +1482,11 @@ static void show_bt_by_pid(int task_pid)
 		do {
 			if (t && try_get_task_stack(t)) {
 				pid_t tid = 0;
+				unsigned int tstate = READ_ONCE(t->__state);
 
 				get_task_struct(t);
 				tid = task_pid_vnr(t);
-				state = t->state ? __ffs(t->state) + 1 : 0;
+				state = tstate ? __ffs(tstate) + 1 : 0;
 				/* catch kernel bt */
 				show_thread_info(t, true);
 
@@ -1779,19 +1600,19 @@ static void hang_dump_backtrace(void)
 				aee_aed_task);
 		if (system_server_task)
 #ifdef MODULE
-			Pdo_send_sig_info(SIGSTOP, SEND_SIG_FORCED,
-				system_server_task, true);
+			Pdo_send_sig_info(SIGSTOP, SEND_SIG_PRIV,
+				system_server_task, PIDTYPE_TGID);
 #else
-			do_send_sig_info(SIGQUIT, SEND_SIG_FORCED,
-				system_server_task, true);
+			do_send_sig_info(SIGQUIT, SEND_SIG_PRIV,
+				system_server_task, PIDTYPE_TGID);
 #endif
 		if (monkey_task)
 #ifdef MODULE
-			Pdo_send_sig_info(SIGSTOP, SEND_SIG_FORCED,
-				monkey_task, true);
+			Pdo_send_sig_info(SIGSTOP, SEND_SIG_PRIV,
+				monkey_task, PIDTYPE_TGID);
 #else
-			do_send_sig_info(SIGQUIT, SEND_SIG_FORCED,
-				monkey_task, true);
+			do_send_sig_info(SIGQUIT, SEND_SIG_PRIV,
+				monkey_task, PIDTYPE_TGID);
 #endif
 	}
 }
@@ -1867,10 +1688,9 @@ static void ShowStatus(int flag)
 		/* debug_locks = 1; */
 		debug_show_all_locks();
 #ifndef MODULE
-		show_free_areas(0, NULL);
+		show_mem();
 		dump_processes();
-		if (show_task_mem)
-			show_task_mem();
+		show_task_mem();
 #endif
 #ifdef CONFIG_MTK_ION
 		ion_mm_heap_memory_detail();
@@ -1887,11 +1707,7 @@ static void ShowStatus(int flag)
 
 static int dump_last_thread(void *arg)
 {
-	/* unsigned long flags; */
-	struct sched_param param = {
-		.sched_priority = 99
-	};
-	sched_setscheduler(current, SCHED_FIFO, &param);
+	sched_set_fifo(current);
 	pr_info("[Hang_Detect] dump last thread.\n");
 	ShowStatus(1);
 	dump_bt_done = 1;
@@ -1901,12 +1717,7 @@ static int dump_last_thread(void *arg)
 
 static int hang_detect_dump_thread(void *arg)
 {
-	/* unsigned long flags; */
-	struct sched_param param = {
-		.sched_priority = 99
-	};
-
-	sched_setscheduler(current, SCHED_FIFO, &param);
+	sched_set_fifo(current);
 	msleep(120 * 1000);
 	dump_bt_done = 1;
 	while (1) {
@@ -1919,7 +1730,7 @@ static int hang_detect_dump_thread(void *arg)
 	return 0;
 }
 
-void wake_up_dump(void)
+static void wake_up_dump(void)
 {
 	dump_bt_done = 0;
 	wake_up_interruptible(&dump_bt_start_wait);
@@ -1929,7 +1740,7 @@ void wake_up_dump(void)
 }
 
 
-bool CheckWhiteList(void)
+static bool CheckWhiteList(void)
 {
 	struct name_list *pList = NULL;
 
@@ -1953,13 +1764,9 @@ bool CheckWhiteList(void)
 
 static int hang_detect_thread(void *arg)
 {
-	/* unsigned long flags; */
-	struct sched_param param = {
-		.sched_priority = 99
-	};
 	struct task_struct *hd_thread;
 
-	sched_setscheduler(current, SCHED_FIFO, &param);
+	sched_set_fifo(current);
 	reset_hang_info();
 	msleep(120 * 1000);
 	pr_debug("[Hang_Detect] hang_detect thread starts.\n");
@@ -2062,7 +1869,7 @@ void MonitorHangKick(int lParam)
 	reset_hang_info();
 }
 
-int hang_detect_init(void)
+static int hang_detect_init(void)
 {
 
 	struct task_struct *hd_thread;
