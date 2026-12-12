@@ -92,6 +92,7 @@ static DEFINE_MUTEX(apthermolmt_cpu_mutex);
  *=============================================================
  */
 #if defined(ATM_USES_PPM)
+void mt_ppm_cpu_thermal_protect(unsigned int limited_power);
 void __attribute__ ((weak))
 mt_ppm_cpu_thermal_protect(unsigned int limited_power)
 {

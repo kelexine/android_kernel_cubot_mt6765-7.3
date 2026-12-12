@@ -50,6 +50,7 @@ extern void oplus_gpio_switch_lock(void);
 extern void oplus_gpio_switch_unlock(void);
 extern void oplus_gpio_value_switch(unsigned int pin, unsigned int val);
 
+int get_flash_ntc_volt(void);
 int get_flash_ntc_volt(void)
 {
     if (!pinfo)
@@ -57,20 +58,21 @@ int get_flash_ntc_volt(void)
     return pinfo->flash_ntc_volt;
 }
 
-int get_batt_id_ntc_volt(void)
+static __maybe_unused int get_batt_id_ntc_volt(void)
 {
     if (!pinfo)
         return -1;
     return pinfo->batt_id_volt;
 }
 
-int get_charger_ntc_volt(void)
+static __maybe_unused int get_charger_ntc_volt(void)
 {
     if (!pinfo)
         return -1;
     return pinfo->charger_ntc_volt;
 }
 
+int get_pa_ntc_volt(void);
 int get_pa_ntc_volt(void)
 {
     if (!pinfo)
@@ -78,6 +80,7 @@ int get_pa_ntc_volt(void)
     return pinfo->pa_ntc_volt;
 }
 
+bool is_kthread_get_adc(void);
 bool is_kthread_get_adc(void)
 {
     if (!pinfo)
@@ -85,7 +88,7 @@ bool is_kthread_get_adc(void)
     return pinfo->is_kthread_get_adc;
 }
 
-int oplus_tempntc_get_volt(struct temp_data *info)
+static __maybe_unused int oplus_tempntc_get_volt(struct temp_data *info)
 {
     int ret;
     int iio_chan3_volt;
@@ -105,14 +108,14 @@ int oplus_tempntc_get_volt(struct temp_data *info)
     msleep(300);
     ret = iio_read_channel_processed(info->iio_channel_flash, &iio_chan1_volt);
     if (ret < 0) {
-        pr_err("%s flash_ntc_volt read error!\n");
+        pr_err("%s flash_ntc_volt read error!\n", __func__);
     } else {
         info->flash_ntc_volt = iio_chan1_volt;
     }
 
     ret = iio_read_channel_processed(info->iio_channel3, &iio_chan3_volt);
     if (ret < 0) {
-        pr_err("%s batt_id_volt read error!\n");
+        pr_err("%s batt_id_volt read error!\n", __func__);
     } else {
         info->batt_id_volt = iio_chan3_volt;
     }
@@ -125,14 +128,14 @@ int oplus_tempntc_get_volt(struct temp_data *info)
     msleep(300);
     ret = iio_read_channel_processed(info->iio_channel_pa, &iio_chan1_volt);
     if (ret < 0) {
-        pr_err("%s pa_ntc_volt read error!\n");
+        pr_err("%s pa_ntc_volt read error!\n", __func__);
     } else {
         info->pa_ntc_volt = iio_chan1_volt;
     }
 
     ret = iio_read_channel_processed(info->iio_channel3, &iio_chan3_volt);
     if (ret < 0) {
-        pr_err("%s charger_ntc_volt read error!\n");
+        pr_err("%s charger_ntc_volt read error!\n", __func__);
     } else {
         info->charger_ntc_volt = iio_chan3_volt;
     }
@@ -220,9 +223,8 @@ static int oplus_tempntc_pdrv_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int oplus_tempntc_pdrv_remove(struct platform_device *pdev)
+static void oplus_tempntc_pdrv_remove(struct platform_device *pdev)
 {
-	return 0;
 }
 
 static void oplus_tempntc_pdrv_shutdown(struct platform_device *dev)
@@ -234,7 +236,7 @@ static const struct of_device_id oplus_tempntc_of_match[] = {
 	{.compatible = "oplus-tempntc",},
 	{},
 };
-MODULE_DEVICE_TABLE(of, oplus_tempntc_of_match)
+MODULE_DEVICE_TABLE(of, oplus_tempntc_of_match);
 
 static int __maybe_unused tempntc_suspend(struct device *dev)
 {

@@ -131,8 +131,12 @@ mtk_chr_get_tchr(int *min_temp, int *max_temp)
 static kuid_t uid = KUIDT_INIT(0);
 static kgid_t gid = KGIDT_INIT(1000);
 
+#ifndef MIN
 #define MIN(_a_, _b_) ((_a_) > (_b_) ? (_b_) : (_a_))
+#endif
+#ifndef MAX
 #define MAX(_a_, _b_) ((_a_) > (_b_) ? (_a_) : (_b_))
+#endif
 
 /* Battery & Charger Status*/
 static int bat_info_soc; /* battery soc */
@@ -863,17 +867,15 @@ static int _cl_bcct_read(struct seq_file *m, void *v)
 
 static int _cl_bcct_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, _cl_bcct_read, PDE_DATA(inode));
+	return single_open(file, _cl_bcct_read, pde_data(inode));
 }
 
-static const struct file_operations _cl_bcct_fops = {
-	.owner = THIS_MODULE,
-	.open = _cl_bcct_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = _cl_bcct_write,
-	.release = single_release,
-};
+static const struct proc_ops _cl_bcct_fops = {
+	.proc_open = _cl_bcct_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = _cl_bcct_write,
+	.proc_release = single_release,};
 
 static ssize_t _cl_abcct_write(
 struct file *filp, const char __user *buf, size_t len, loff_t *data)
@@ -973,17 +975,15 @@ static int _cl_abcct_read(struct seq_file *m, void *v)
 
 static int _cl_abcct_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, _cl_abcct_read, PDE_DATA(inode));
+	return single_open(file, _cl_abcct_read, pde_data(inode));
 }
 
-static const struct file_operations _cl_abcct_fops = {
-	.owner = THIS_MODULE,
-	.open = _cl_abcct_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = _cl_abcct_write,
-	.release = single_release,
-};
+static const struct proc_ops _cl_abcct_fops = {
+	.proc_open = _cl_abcct_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = _cl_abcct_write,
+	.proc_release = single_release,};
 
 static ssize_t _cl_abcct_lcmoff_write(
 struct file *filp, const char __user *buf, size_t len, loff_t *data)
@@ -1059,17 +1059,15 @@ static int _cl_abcct_lcmoff_read(struct seq_file *m, void *v)
 
 static int _cl_abcct_lcmoff_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, _cl_abcct_lcmoff_read, PDE_DATA(inode));
+	return single_open(file, _cl_abcct_lcmoff_read, pde_data(inode));
 }
 
-static const struct file_operations _cl_abcct_lcmoff_fops = {
-	.owner = THIS_MODULE,
-	.open = _cl_abcct_lcmoff_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = _cl_abcct_lcmoff_write,
-	.release = single_release,
-};
+static const struct proc_ops _cl_abcct_lcmoff_fops = {
+	.proc_open = _cl_abcct_lcmoff_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = _cl_abcct_lcmoff_write,
+	.proc_release = single_release,};
 
 static void bcct_lcmoff_switch(int onoff)
 {
@@ -1147,16 +1145,14 @@ static int _cl_chrlmt_read(struct seq_file *m, void *v)
 
 static int _cl_chrlmt_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, _cl_chrlmt_read, PDE_DATA(inode));
+	return single_open(file, _cl_chrlmt_read, pde_data(inode));
 }
 
-static const struct file_operations _cl_chrlmt_fops = {
-	.owner = THIS_MODULE,
-	.open = _cl_chrlmt_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
-};
+static const struct proc_ops _cl_chrlmt_fops = {
+	.proc_open = _cl_chrlmt_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,};
 
 static int _cl_battery_status_read(struct seq_file *m, void *v)
 {
@@ -1173,16 +1169,14 @@ static int _cl_battery_status_read(struct seq_file *m, void *v)
 
 static int _cl_battery_status_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, _cl_battery_status_read, PDE_DATA(inode));
+	return single_open(file, _cl_battery_status_read, pde_data(inode));
 }
 
-static const struct file_operations _cl_battery_status_fops = {
-	.owner = THIS_MODULE,
-	.open = _cl_battery_status_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
-};
+static const struct proc_ops _cl_battery_status_fops = {
+	.proc_open = _cl_battery_status_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,};
 
 static int __init mtk_cooler_bcct_init(void)
 {

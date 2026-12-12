@@ -74,17 +74,15 @@ static int _mtk_tp_pid_read(struct seq_file *m, void *v)
 
 static int _mtk_tp_pid_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, _mtk_tp_pid_read, PDE_DATA(inode));
+	return single_open(file, _mtk_tp_pid_read, pde_data(inode));
 }
 
-static const struct file_operations _tp_pid_fops = {
-	.owner = THIS_MODULE,
-	.open = _mtk_tp_pid_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = _mtk_tp_pid_write,
-	.release = single_release,
-};
+static const struct proc_ops _tp_pid_fops = {
+	.proc_open = _mtk_tp_pid_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = _mtk_tp_pid_write,
+	.proc_release = single_release,};
 
 
 static int _mtk_cl_sd_send_signal(int val)
@@ -108,7 +106,7 @@ static int _mtk_cl_sd_send_signal(int val)
 	}
 
 	if (ret == 0 && pg_task) {
-		siginfo_t info;
+		struct kernel_siginfo info;
 
 		info.si_signo = SIGIO;
 		info.si_errno = TM_CLIENT_chgpolicy;
@@ -188,17 +186,15 @@ static int _mtk_tp_test_read(struct seq_file *m, void *v)
 
 static int _mtk_tp_test_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, _mtk_tp_test_read, PDE_DATA(inode));
+	return single_open(file, _mtk_tp_test_read, pde_data(inode));
 }
 
-static const struct file_operations _tp_test_fops = {
-	.owner = THIS_MODULE,
-	.open = _mtk_tp_test_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = _mtk_tp_test_write,
-	.release = single_release,
-};
+static const struct proc_ops _tp_test_fops = {
+	.proc_open = _mtk_tp_test_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = _mtk_tp_test_write,
+	.proc_release = single_release,};
 
 
 

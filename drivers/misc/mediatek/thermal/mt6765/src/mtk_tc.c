@@ -211,12 +211,14 @@ static void set_tc_trigger_hw_protect
  *Weak functions
  *=============================================================
  */
+void mt_ptp_lock(unsigned long *flags);
 	void __attribute__ ((weak))
 mt_ptp_lock(unsigned long *flags)
 {
 	pr_notice("[Power/CPU_Thermal]%s doesn't exist\n", __func__);
 }
 
+void mt_ptp_unlock(unsigned long *flags);
 	void __attribute__ ((weak))
 mt_ptp_unlock(unsigned long *flags)
 {
@@ -250,7 +252,7 @@ static int read_nvmem_cell(char *cell_name, u8 *buf, int len)
 	nvmem_cell_put(cell);
 
 	if (len < size) {
-		tscpu_warn("[%s] buffer too small(%d<%d)\n",
+		tscpu_warn("[%s] buffer too small(%d<%zu)\n",
 			__func__, len, size);
 		kfree(tmp);
 		return -EINVAL;
@@ -385,7 +387,7 @@ thermal_bank_name ts_bank)
 EXPORT_SYMBOL(get_thermal_slope_intercept);
 
 /* chip dependent */
-void mtkts_dump_cali_info(void)
+static __maybe_unused void mtkts_dump_cali_info(void)
 {
 	tscpu_printk("[cal] g_adc_ge_t      = %d\n", g_adc_ge_t);
 	tscpu_printk("[cal] g_adc_oe_t      = %d\n", g_adc_oe_t);
@@ -412,7 +414,7 @@ void mtkts_dump_cali_info(void)
 #endif
 }
 
-void eDataCorrector(void)
+static __maybe_unused void eDataCorrector(void)
 {
 
 	if (g_adc_ge_t < 265 || g_adc_ge_t > 758) {
@@ -701,7 +703,7 @@ static __s32 raw_to_temperature_roomt(__u32 ret, enum thermal_sensor ts_name)
 	return t_current;
 }
 
-int get_immediate_none_wrap(void)
+static __maybe_unused int get_immediate_none_wrap(void)
 {
 	return -127000;
 }
@@ -721,7 +723,7 @@ int get_immediate_none_wrap(void)
  */
 
 /* chip dependent */
-int get_immediate_cpuB_wrap(void)
+static __maybe_unused int get_immediate_cpuB_wrap(void)
 {
 	return -127000;
 }
@@ -771,7 +773,7 @@ int get_immediate_cpuL_wrap(void)
 	return curr_temp;
 }
 
-int get_immediate_coreSoC_wrap(void)
+static int get_immediate_coreSoC_wrap(void)
 {
 	int curr_temp;
 
@@ -857,22 +859,22 @@ int get_immediate_ts5_wrap(void)
 	return curr_temp;
 }
 
-int get_immediate_ts6_wrap(void)
+static __maybe_unused int get_immediate_ts6_wrap(void)
 {
 	return -127000;
 }
 
-int get_immediate_ts7_wrap(void)
+static __maybe_unused int get_immediate_ts7_wrap(void)
 {
 	return -127000;
 }
 
-int get_immediate_ts8_wrap(void)
+static __maybe_unused int get_immediate_ts8_wrap(void)
 {
 	return -127000;
 }
 
-int get_immediate_tsabb_wrap(void)
+static __maybe_unused int get_immediate_tsabb_wrap(void)
 {
 	return -127000;
 }
@@ -1274,7 +1276,7 @@ int tscpu_thermal_fast_init(int tc_num)
 	return 0;
 }
 
-int tscpu_thermal_ADCValueOfMcu(enum thermal_sensor type)
+static int tscpu_thermal_ADCValueOfMcu(enum thermal_sensor type)
 {
 	switch (type) {
 	case TS_MCU1:

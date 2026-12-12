@@ -84,7 +84,7 @@
  */
 static kuid_t uid = KUIDT_INIT(0);
 static kgid_t gid = KGIDT_INIT(1000);
-static DEFINE_SEMAPHORE(sem_mutex);
+static DEFINE_SEMAPHORE(sem_mutex, 1);
 static int isTimerCancelled;
 
 #if !defined(CONFIG_MTK_CLKMGR)
@@ -155,7 +155,7 @@ static struct mtk_cpu_power_info *mtk_cpu_power;
 static int g_tc_resume;	/* default=0,read temp */
 static int proc_write_flag;
 
-static struct thermal_zone_device *thz_dev;
+static struct mtk_thermal_zone *thz_dev;
 #if defined(TZCPU_SET_INIT_CFG)
 static char g_bind0[20] = TZCPU_INITCFG_TRIP_0_COOLER;
 static char g_bind1[20] = TZCPU_INITCFG_TRIP_1_COOLER;
@@ -228,7 +228,7 @@ static void tscpu_unregister_thermal(void);
 #if THERMAL_DRV_UPDATE_TEMP_DIRECT_TO_MET
 static int a_tscpu_all_temp[MTK_THERMAL_SENSOR_CPU_COUNT] = { 0 };
 
-static DEFINE_MUTEX(MET_GET_TEMP_LOCK);
+static __maybe_unused DEFINE_MUTEX(MET_GET_TEMP_LOCK);
 static met_thermalsampler_funcMET g_pThermalSampler;
 void mt_thermalsampler_registerCB(met_thermalsampler_funcMET pCB)
 {
@@ -237,12 +237,14 @@ void mt_thermalsampler_registerCB(met_thermalsampler_funcMET pCB)
 EXPORT_SYMBOL(mt_thermalsampler_registerCB);
 
 static DEFINE_SPINLOCK(tscpu_met_spinlock);
+void tscpu_met_lock(unsigned long *flags);
 void tscpu_met_lock(unsigned long *flags)
 {
 	spin_lock_irqsave(&tscpu_met_spinlock, *flags);
 }
 EXPORT_SYMBOL(tscpu_met_lock);
 
+void tscpu_met_unlock(unsigned long *flags);
 void tscpu_met_unlock(unsigned long *flags)
 {
 	spin_unlock_irqrestore(&tscpu_met_spinlock, *flags);
@@ -280,18 +282,21 @@ mtk_get_gpu_loading(unsigned int *pLoading)
 	return 0;
 }
 
+void mt_ptp_lock(unsigned long *flags);
 	void __attribute__ ((weak))
 mt_ptp_lock(unsigned long *flags)
 {
 	pr_notice("E_WF: %s doesn't exist\n", __func__);
 }
 
+void mt_ptp_unlock(unsigned long *flags);
 	void __attribute__ ((weak))
 mt_ptp_unlock(unsigned long *flags)
 {
 	pr_notice("E_WF: %s doesn't exist\n", __func__);
 }
 
+void mt_cpufreq_thermal_5A_limit(bool enable);
 	void __attribute__ ((weak))
 mt_cpufreq_thermal_5A_limit(bool enable)
 {
@@ -305,6 +310,7 @@ mt_gpufreq_get_cur_freq(void)
 	return 0;
 }
 
+unsigned int mt_ppm_thermal_get_max_power(void);
 	unsigned int __attribute__ ((weak))
 mt_ppm_thermal_get_max_power(void)
 {
@@ -329,13 +335,13 @@ mt_gpufreq_get_dvfs_table_num(void)
 /*=============================================================*/
 long long int thermal_get_current_time_us(void)
 {
-	struct timeval t;
+	struct timespec64 t;
 	long long int temp;
 
-	do_gettimeofday(&t);
+	ktime_get_real_ts64(&t);
 
-	temp = (((long long int) t.tv_sec) * 1000000
-		+ t.tv_usec);
+	temp = (((long long int)t.tv_sec) * 1000000
+		+ t.tv_nsec / 1000);
 
 	return temp;
 }
@@ -420,7 +426,7 @@ int mtk_gpufreq_register(struct mt_gpufreq_power_table_info *freqs, int num)
 EXPORT_SYMBOL(mtk_gpufreq_register);
 
 static int tscpu_bind
-(struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
+(struct mtk_thermal_zone *thermal, struct thermal_cooling_device *cdev)
 {
 	int table_val = 0;
 
@@ -486,7 +492,7 @@ static int tscpu_bind
 }
 
 static int tscpu_unbind
-(struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
+(struct mtk_thermal_zone *thermal, struct thermal_cooling_device *cdev)
 {
 	int table_val = 0;
 
@@ -528,7 +534,7 @@ static int tscpu_unbind
 		return 0;
 
 
-	if (thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
+	if (mtk_thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
 		tscpu_warn("%s error unbinding cooling dev\n", __func__);
 		return -EINVAL;
 	}
@@ -538,42 +544,42 @@ static int tscpu_unbind
 }
 
 static int tscpu_get_mode
-(struct thermal_zone_device *thermal, enum thermal_device_mode *mode)
+(struct mtk_thermal_zone *thermal, enum thermal_device_mode *mode)
 {
 	*mode = (kernelmode) ? THERMAL_DEVICE_ENABLED : THERMAL_DEVICE_DISABLED;
 	return 0;
 }
 
 static int tscpu_set_mode
-(struct thermal_zone_device *thermal, enum thermal_device_mode mode)
+(struct mtk_thermal_zone *thermal, enum thermal_device_mode mode)
 {
 	kernelmode = mode;
 	return 0;
 }
 
 static int tscpu_get_trip_type
-(struct thermal_zone_device *thermal, int trip, enum thermal_trip_type *type)
+(struct mtk_thermal_zone *thermal, int trip, enum thermal_trip_type *type)
 {
 	*type = g_THERMAL_TRIP[trip];
 	return 0;
 }
 
 static int tscpu_get_trip_temp
-(struct thermal_zone_device *thermal, int trip, int *temp)
+(struct mtk_thermal_zone *thermal, int trip, int *temp)
 {
 	*temp = trip_temp[trip];
 	return 0;
 }
 
 static int tscpu_get_crit_temp
-(struct thermal_zone_device *thermal, int *temperature)
+(struct mtk_thermal_zone *thermal, int *temperature)
 {
 	*temperature = MTKTSCPU_TEMP_CRIT;
 	return 0;
 }
 
 static int tscpu_get_temp
-(struct thermal_zone_device *thermal, int *t)
+(struct mtk_thermal_zone *thermal, int *t)
 {
 	int ret = 0;
 	int curr_temp;
@@ -672,7 +678,7 @@ static int tscpu_get_temp
 }
 
 /* bind callback functions to thermalzone */
-static struct thermal_zone_device_ops mtktscpu_dev_ops = {
+static struct mtk_thermal_zone_device_ops mtktscpu_dev_ops = {
 	.bind = tscpu_bind,
 	.unbind = tscpu_unbind,
 	.get_temp = tscpu_get_temp,
@@ -1773,14 +1779,12 @@ static int tscpu_GPIO_out(struct inode *inode, struct file *file)
 	return single_open(file, tscpu_read_GPIO_out, NULL);
 }
 
-static const struct file_operations mtktscpu_GPIO_out_fops = {
-	.owner = THIS_MODULE,
-	.open = tscpu_GPIO_out,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = tscpu_write_GPIO_out,
-	.release = single_release,
-};
+static const struct proc_ops mtktscpu_GPIO_out_fops = {
+	.proc_open = tscpu_GPIO_out,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = tscpu_write_GPIO_out,
+	.proc_release = single_release,};
 #endif
 
 static int tscpu_Tj_out(struct inode *inode, struct file *file)
@@ -1788,27 +1792,23 @@ static int tscpu_Tj_out(struct inode *inode, struct file *file)
 	return single_open(file, tscpu_read_Tj_out, NULL);
 }
 
-static const struct file_operations mtktscpu_Tj_out_fops = {
-	.owner = THIS_MODULE,
-	.open = tscpu_Tj_out,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = tscpu_write_Tj_out,
-	.release = single_release,
-};
+static const struct proc_ops mtktscpu_Tj_out_fops = {
+	.proc_open = tscpu_Tj_out,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = tscpu_write_Tj_out,
+	.proc_release = single_release,};
 
 static int tscpu_open_opp(struct inode *inode, struct file *file)
 {
 	return single_open(file, tscpu_read_opp, NULL);
 }
 
-static const struct file_operations mtktscpu_opp_fops = {
-	.owner = THIS_MODULE,
-	.open = tscpu_open_opp,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
-};
+static const struct proc_ops mtktscpu_opp_fops = {
+	.proc_open = tscpu_open_opp,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,};
 
 #if LVTS_VALID_DATA_TIME_PROFILING
 static int lvts_time_profiling_read_opp(struct seq_file *m, void *v)
@@ -1822,13 +1822,11 @@ static int lvts_time_profiling_open_opp(struct inode *inode, struct file *file)
 	return single_open(file, lvts_time_profiling_read_opp, NULL);
 }
 
-static const struct file_operations lvts_time_profiling_opp_fops = {
-	.owner = THIS_MODULE,
-	.open = lvts_time_profiling_open_opp,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
-};
+static const struct proc_ops lvts_time_profiling_opp_fops = {
+	.proc_open = lvts_time_profiling_open_opp,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,};
 #endif
 
 static int tscpu_open_log(struct inode *inode, struct file *file)
@@ -1836,41 +1834,35 @@ static int tscpu_open_log(struct inode *inode, struct file *file)
 	return single_open(file, tscpu_read_log, NULL);
 }
 
-static const struct file_operations mtktscpu_log_fops = {
-	.owner = THIS_MODULE,
-	.open = tscpu_open_log,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = tscpu_write_log,
-	.release = single_release,
-};
+static const struct proc_ops mtktscpu_log_fops = {
+	.proc_open = tscpu_open_log,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = tscpu_write_log,
+	.proc_release = single_release,};
 
 static int tscpu_open(struct inode *inode, struct file *file)
 {
 	return single_open(file, tscpu_read, NULL);
 }
 
-static const struct file_operations mtktscpu_fops = {
-	.owner = THIS_MODULE,
-	.open = tscpu_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = tscpu_write,
-	.release = single_release,
-};
+static const struct proc_ops mtktscpu_fops = {
+	.proc_open = tscpu_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = tscpu_write,
+	.proc_release = single_release,};
 
 static int tscpu_cal_open(struct inode *inode, struct file *file)
 {
 	return single_open(file, tscpu_read_cal, NULL);
 }
 
-static const struct file_operations mtktscpu_cal_fops = {
-	.owner = THIS_MODULE,
-	.open = tscpu_cal_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
-};
+static const struct proc_ops mtktscpu_cal_fops = {
+	.proc_open = tscpu_cal_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,};
 
 
 static int tscpu_read_temperature_open(struct inode *inode, struct file *file)
@@ -1878,27 +1870,23 @@ static int tscpu_read_temperature_open(struct inode *inode, struct file *file)
 	return single_open(file, tscpu_read_temperature_info, NULL);
 }
 
-static const struct file_operations mtktscpu_read_temperature_fops = {
-	.owner = THIS_MODULE,
-	.open = tscpu_read_temperature_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
-};
+static const struct proc_ops mtktscpu_read_temperature_fops = {
+	.proc_open = tscpu_read_temperature_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,};
 
 static int tscpu_talking_flag_open(struct inode *inode, struct file *file)
 {
 	return single_open(file, tscpu_talking_flag_read, NULL);
 }
 
-static const struct file_operations mtktscpu_talking_flag_fops = {
-	.owner = THIS_MODULE,
-	.open = tscpu_talking_flag_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = tscpu_talking_flag_write,
-	.release = single_release,
-};
+static const struct proc_ops mtktscpu_talking_flag_fops = {
+	.proc_open = tscpu_talking_flag_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = tscpu_talking_flag_write,
+	.proc_release = single_release,};
 
 #if MTKTSCPU_FAST_POLLING
 static int tscpu_fastpoll_open(struct inode *inode, struct file *file)
@@ -1906,14 +1894,12 @@ static int tscpu_fastpoll_open(struct inode *inode, struct file *file)
 	return single_open(file, tscpu_read_fastpoll, NULL);
 }
 
-static const struct file_operations mtktscpu_fastpoll_fops = {
-	.owner = THIS_MODULE,
-	.open = tscpu_fastpoll_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = tscpu_write_fastpoll,
-	.release = single_release,
-};
+static const struct proc_ops mtktscpu_fastpoll_fops = {
+	.proc_open = tscpu_fastpoll_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = tscpu_write_fastpoll,
+	.proc_release = single_release,};
 #endif
 
 static int tscpu_read_ttpct(struct seq_file *m, void *v)
@@ -1955,13 +1941,11 @@ static int tscpu_ttpct_open(struct inode *inode, struct file *file)
 	return single_open(file, tscpu_read_ttpct, NULL);
 }
 
-static const struct file_operations mtktscpu_ttpct_fops = {
-	.owner = THIS_MODULE,
-	.open = tscpu_ttpct_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
-};
+static const struct proc_ops mtktscpu_ttpct_fops = {
+	.proc_open = tscpu_ttpct_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,};
 
 #if THERMAL_DRV_UPDATE_TEMP_DIRECT_TO_MET
 int tscpu_get_cpu_temp_met(enum mtk_thermal_sensor_cpu_id_met id)
@@ -2104,7 +2088,7 @@ void tscpu_workqueue_cancel_timer(void)
 		return;
 
 	if (is_worktimer_en && thz_dev) {
-		cancel_delayed_work(&(thz_dev->poll_queue));
+		mtk_thermal_zone_polling_stop(thz_dev);
 		isTimerCancelled = 1;
 
 		tscpu_dprintk("[tTimer] workqueue stopping\n");
@@ -2119,7 +2103,7 @@ void tscpu_workqueue_cancel_timer(void)
 		return;
 
 	if (thz_dev) {
-		cancel_delayed_work(&(thz_dev->poll_queue));
+		mtk_thermal_zone_polling_stop(thz_dev);
 		isTimerCancelled = 1;
 	}
 	up(&sem_mutex);
@@ -2138,8 +2122,7 @@ void tscpu_workqueue_start_timer(void)
 		return;
 
 	if (!is_worktimer_en && thz_dev != NULL && interval != 0) {
-		mod_delayed_work(system_freezable_power_efficient_wq,
-						&(thz_dev->poll_queue), 0);
+		mtk_thermal_zone_polling_start(thz_dev, 0);
 		isTimerCancelled = 0;
 
 		tscpu_dprintk("[tTimer] workqueue starting\n");
@@ -2160,9 +2143,7 @@ void tscpu_workqueue_start_timer(void)
 
 	/* resume thermal framework polling when leaving deep idle */
 	if (thz_dev != NULL && interval != 0) {
-		mod_delayed_work(system_freezable_power_efficient_wq,
-				&(thz_dev->poll_queue),
-				round_jiffies(msecs_to_jiffies(1000)));
+		mtk_thermal_zone_polling_start(thz_dev, round_jiffies(msecs_to_jiffies(1000)));
 		isTimerCancelled = 0;
 	}
 	up(&sem_mutex);

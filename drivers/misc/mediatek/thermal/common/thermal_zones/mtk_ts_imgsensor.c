@@ -17,6 +17,7 @@
 #include <linux/spinlock.h>
 #include <linux/seq_file.h>
 #include "mt-plat/mtk_thermal_monitor.h"
+#include "mtk_ts_imgsensor.h"
 #include "mach/mtk_thermal.h"
 #include "mtk_thermal_timer.h"
 #include <linux/uidgid.h>
@@ -73,7 +74,7 @@ static kuid_t uid = KUIDT_INIT(0);
 static kgid_t gid = KGIDT_INIT(1000);
 
 struct thz_data {
-	struct thermal_zone_device *thz_dev;
+	struct mtk_thermal_zone *thz_dev;
 	int cTemp;		/* Current temp */
 	char thz_name[20];
 	int trip_temp[10];
@@ -176,14 +177,12 @@ static int mtk_imgs_open_log(struct inode *inode, struct file *file)
 	return single_open(file, mtk_imgs_read_log, NULL);
 }
 
-static const struct file_operations mtk_imgs_log_fops = {
-	.owner = THIS_MODULE,
-	.open = mtk_imgs_open_log,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = mtk_imgs_write_log,
-	.release = single_release,
-};
+static const struct proc_ops mtk_imgs_log_fops = {
+	.proc_open = mtk_imgs_open_log,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = mtk_imgs_write_log,
+	.proc_release = single_release,};
 /*=============================================================
  * Image sensor on/off status
  *=============================================================
@@ -220,7 +219,7 @@ int get_image_sensor_state(void)
  *=============================================================
  */
 
-static int mtk_imgs_get_index(struct thermal_zone_device *thermal)
+static int mtk_imgs_get_index(struct mtk_thermal_zone *thermal)
 {
 	/* ex: tzimgs0, tzimgs1, ..., and tzimgs10 */
 	int index;
@@ -252,7 +251,7 @@ static int mtk_imgs_get_max_temp(void)
 	return max;
 }
 
-static int mtk_imgs_get_temp(struct thermal_zone_device *thermal, int *t)
+static int mtk_imgs_get_temp(struct mtk_thermal_zone *thermal, int *t)
 {
 	int curr_temp, index, ret;
 	MUINT8 invalid;
@@ -351,7 +350,7 @@ static int mtk_imgs_get_temp(struct thermal_zone_device *thermal, int *t)
 }
 
 static int mtk_imgs_bind(
-struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
+struct mtk_thermal_zone *thermal, struct thermal_cooling_device *cdev)
 {
 	int table_val = -1, index, i;
 
@@ -384,7 +383,7 @@ struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
 }
 
 static int mtk_imgs_unbind(
-struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
+struct mtk_thermal_zone *thermal, struct thermal_cooling_device *cdev)
 {
 	int table_val = -1, index, i;
 
@@ -403,7 +402,7 @@ struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
 
 	mtk_imgs_dprintk("[%s ts %d] %s\n", __func__, index, cdev->type);
 
-	if (thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
+	if (mtk_thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
 		mtk_imgs_dprintk(
 			"[%s ts %d] error unbinding cooling dev\n", __func__,
 									index);
@@ -415,7 +414,7 @@ struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
 }
 
 static int mtk_imgs_get_mode(
-struct thermal_zone_device *thermal, enum thermal_device_mode *mode)
+struct mtk_thermal_zone *thermal, enum thermal_device_mode *mode)
 {
 	int index;
 
@@ -427,7 +426,7 @@ struct thermal_zone_device *thermal, enum thermal_device_mode *mode)
 }
 
 static int mtk_imgs_set_mode(
-struct thermal_zone_device *thermal, enum thermal_device_mode mode)
+struct mtk_thermal_zone *thermal, enum thermal_device_mode mode)
 {
 	int index;
 
@@ -437,7 +436,7 @@ struct thermal_zone_device *thermal, enum thermal_device_mode mode)
 	return 0;
 }
 
-static int mtk_imgs_get_trip_type(struct thermal_zone_device *thermal, int trip,
+static int mtk_imgs_get_trip_type(struct mtk_thermal_zone *thermal, int trip,
 		enum thermal_trip_type *type)
 {
 	int index;
@@ -448,7 +447,7 @@ static int mtk_imgs_get_trip_type(struct thermal_zone_device *thermal, int trip,
 }
 
 static int mtk_imgs_get_trip_temp(
-struct thermal_zone_device *thermal, int trip, int *temp)
+struct mtk_thermal_zone *thermal, int trip, int *temp)
 {
 	int index;
 
@@ -458,7 +457,7 @@ struct thermal_zone_device *thermal, int trip, int *temp)
 }
 
 static int mtk_imgs_get_crit_temp(
-struct thermal_zone_device *thermal, int *temperature)
+struct mtk_thermal_zone *thermal, int *temperature)
 {
 	*temperature = MTK_IMGS_TEMP_CRIT;
 	return 0;
@@ -473,7 +472,7 @@ static void mtkts_allts_cancel_timer(void)
 			continue;
 
 		if (g_tsData[i].thz_dev) {
-			cancel_delayed_work(&(g_tsData[i].thz_dev->poll_queue));
+			mtk_thermal_zone_polling_stop(g_tsData[i].thz_dev);
 			g_tsData[i].isTimerCancelled = 1;
 		}
 
@@ -496,9 +495,7 @@ static void mtkts_allts_start_timer(void)
 			continue;
 
 		if (g_tsData[i].thz_dev != NULL && g_tsData[i].interval != 0) {
-			mod_delayed_work(system_freezable_power_efficient_wq,
-				&(g_tsData[i].thz_dev->poll_queue),
-				round_jiffies(msecs_to_jiffies(1000)));
+			mtk_thermal_zone_polling_start(g_tsData[i].thz_dev, round_jiffies(msecs_to_jiffies(1000)));
 			g_tsData[i].isTimerCancelled = 0;
 		}
 		up(&g_tsData[i].sem_mutex);
@@ -507,7 +504,7 @@ static void mtkts_allts_start_timer(void)
 }
 
 /* bind callback functions to thermalzone */
-static struct thermal_zone_device_ops mtk_imgs_dev_ops = {
+static struct mtk_thermal_zone_device_ops mtk_imgs_dev_ops = {
 	.bind = mtk_imgs_bind,
 	.unbind = mtk_imgs_unbind,
 	.get_temp = mtk_imgs_get_temp,
@@ -685,15 +682,14 @@ static int tz ## num ## _proc_open(	\
 struct inode *inode, struct file *file)	\
 {	\
 	return single_open(file, tz ## num ## _proc_read,	\
-			PDE_DATA(inode));	\
+			pde_data(inode));	\
 }	\
-static const struct file_operations tz ## num ## _proc_fops = {	\
-	.owner          = THIS_MODULE,	\
-	.open           = tz ## num ## _proc_open,	\
-	.read           = seq_read,	\
-	.llseek         = seq_lseek,	\
-	.release        = single_release,	\
-	.write          = tz ## num ## _proc_write,	\
+static const struct proc_ops tz ## num ## _proc_fops = {	\
+	.proc_open      = tz ## num ## _proc_open,	\
+	.proc_read      = seq_read,	\
+	.proc_lseek     = seq_lseek,	\
+	.proc_release   = single_release,	\
+	.proc_write     = tz ## num ## _proc_write,	\
 }
 
 #define FOPS(num)	(&tz ## num ## _proc_fops)
@@ -707,7 +703,7 @@ PROC_FOPS_RW(5);
 PROC_FOPS_RW(6);
 PROC_FOPS_RW(7);
 
-static const struct file_operations *thz_fops[RESERVED_TZS] = {
+static const struct proc_ops *thz_fops[RESERVED_TZS] = {
 	FOPS(0),
 	FOPS(1),
 	FOPS(2),

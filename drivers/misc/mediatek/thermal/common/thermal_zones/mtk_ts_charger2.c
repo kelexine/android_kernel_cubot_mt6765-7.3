@@ -37,7 +37,7 @@ do { \
 
 static kuid_t uid = KUIDT_INIT(0);
 static kgid_t gid = KGIDT_INIT(1000);
-static DEFINE_SEMAPHORE(sem_mutex);
+static DEFINE_SEMAPHORE(sem_mutex, 1);
 
 static int kernelmode;
 static unsigned int interval; /* seconds, 0 : no auto polling */
@@ -59,7 +59,7 @@ static char g_bind9[20] = "";
 static char *g_bind_a[10] = {&g_bind0[0], &g_bind1[0], &g_bind2[0]
 	, &g_bind3[0], &g_bind4[0], &g_bind5[0], &g_bind6[0], &g_bind7[0]
 	, &g_bind8[0], &g_bind9[0]};
-static struct thermal_zone_device *thz_dev;
+static struct mtk_thermal_zone *thz_dev;
 
 static unsigned int cl_dev_sysrst_state;
 static struct thermal_cooling_device *cl_dev_sysrst;
@@ -160,7 +160,7 @@ static int mtktscharger2_get_hw_temp(void)
 	return t;
 }
 
-static int mtktscharger2_get_temp(struct thermal_zone_device *thermal, int *t)
+static int mtktscharger2_get_temp(struct mtk_thermal_zone *thermal, int *t)
 {
 	*t = mtktscharger2_get_hw_temp();
 
@@ -180,7 +180,7 @@ static int mtktscharger2_get_temp(struct thermal_zone_device *thermal, int *t)
 }
 
 static int mtktscharger2_bind(
-struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
+struct mtk_thermal_zone *thermal, struct thermal_cooling_device *cdev)
 {
 	int table_val = 0;
 
@@ -218,7 +218,7 @@ struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
 	return 0;
 }
 
-static int mtktscharger2_unbind(struct thermal_zone_device *thermal,
+static int mtktscharger2_unbind(struct mtk_thermal_zone *thermal,
 			    struct thermal_cooling_device *cdev)
 {
 	int table_val = 0;
@@ -246,7 +246,7 @@ static int mtktscharger2_unbind(struct thermal_zone_device *thermal,
 	else
 		return 0;
 
-	if (thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
+	if (mtk_thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
 		mtktscharger2_dprintk("%s error unbinding %s\n", __func__,
 								cdev->type);
 		return -EINVAL;
@@ -257,28 +257,28 @@ static int mtktscharger2_unbind(struct thermal_zone_device *thermal,
 }
 
 static int mtktscharger2_get_mode(
-struct thermal_zone_device *thermal, enum thermal_device_mode *mode)
+struct mtk_thermal_zone *thermal, enum thermal_device_mode *mode)
 {
 	*mode = (kernelmode) ? THERMAL_DEVICE_ENABLED : THERMAL_DEVICE_DISABLED;
 	return 0;
 }
 
 static int mtktscharger2_set_mode(
-struct thermal_zone_device *thermal, enum thermal_device_mode mode)
+struct mtk_thermal_zone *thermal, enum thermal_device_mode mode)
 {
 	kernelmode = mode;
 	return 0;
 }
 
 static int mtktscharger2_get_trip_type(
-struct thermal_zone_device *thermal, int trip, enum thermal_trip_type *type)
+struct mtk_thermal_zone *thermal, int trip, enum thermal_trip_type *type)
 {
 	*type = g_THERMAL_TRIP[trip];
 	return 0;
 }
 
 static int mtktscharger2_get_trip_temp(
-struct thermal_zone_device *thermal, int trip,
+struct mtk_thermal_zone *thermal, int trip,
 	int *temp)
 {
 	*temp = trip_temp[trip];
@@ -286,14 +286,14 @@ struct thermal_zone_device *thermal, int trip,
 }
 
 static int mtktscharger2_get_crit_temp(
-struct thermal_zone_device *thermal, int *temperature)
+struct mtk_thermal_zone *thermal, int *temperature)
 {
 	*temperature = mtktscharger2_TEMP_CRIT;
 	return 0;
 }
 
 /* bind callback functions to thermalzone */
-static struct thermal_zone_device_ops mtktscharger2_dev_ops = {
+static struct mtk_thermal_zone_device_ops mtktscharger2_dev_ops = {
 	.bind = mtktscharger2_bind,
 	.unbind = mtktscharger2_unbind,
 	.get_temp = mtktscharger2_get_temp,
@@ -365,14 +365,14 @@ static struct thermal_cooling_device_ops mtktscharger2_cooling_sysrst_ops = {
 	.set_cur_state = mtktscharger2_sysrst_set_cur_state,
 };
 
-int mtktscharger2_register_cooler(void)
+static __maybe_unused int mtktscharger2_register_cooler(void)
 {
 	cl_dev_sysrst = mtk_thermal_cooling_device_register("mtktscharger2-rst",
 				NULL, &mtktscharger2_cooling_sysrst_ops);
 	return 0;
 }
 
-void mtktscharger2_unregister_cooler(void)
+static __maybe_unused void mtktscharger2_unregister_cooler(void)
 {
 	if (cl_dev_sysrst) {
 		mtk_thermal_cooling_device_unregister(cl_dev_sysrst);
@@ -568,14 +568,12 @@ static int mtktscharger2_open(struct inode *inode, struct file *file)
 	return single_open(file, mtktscharger2_read, NULL);
 }
 
-static const struct file_operations mtktscharger2_fops = {
-	.owner = THIS_MODULE,
-	.open = mtktscharger2_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = mtktscharger2_write,
-	.release = single_release,
-};
+static const struct proc_ops mtktscharger2_fops = {
+	.proc_open = mtktscharger2_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = mtktscharger2_write,
+	.proc_release = single_release,};
 
 static int mtktscharger2_pdrv_probe(struct platform_device *pdev)
 {
@@ -611,9 +609,8 @@ err_unreg:
 	return 0;
 }
 
-static int mtktscharger2_pdrv_remove(struct platform_device *pdev)
+static void mtktscharger2_pdrv_remove(struct platform_device *pdev)
 {
-	return 0;
 }
 
 struct platform_device mtktscharger2_device = {

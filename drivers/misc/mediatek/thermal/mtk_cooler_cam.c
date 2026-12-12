@@ -92,7 +92,7 @@ EXPORT_SYMBOL(cl_get_apu_status);
 
 #endif
 
-int cl_cam_dualcam_off(void)
+static __maybe_unused int cl_cam_dualcam_off(void)
 {
 
 	int tj_headroom = 0;
@@ -187,17 +187,15 @@ static int _cl_cam_read(struct seq_file *m, void *v)
 
 static int _cl_cam_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, _cl_cam_read, PDE_DATA(inode));
+	return single_open(file, _cl_cam_read, pde_data(inode));
 }
 
-static const struct file_operations _cl_cam_fops = {
-	.owner = THIS_MODULE,
-	.open = _cl_cam_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = _cl_cam_write,
-	.release = single_release,
-};
+static const struct proc_ops _cl_cam_fops = {
+	.proc_open = _cl_cam_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = _cl_cam_write,
+	.proc_release = single_release,};
 
 static int mtk_cl_cam_get_max_state
 	(struct thermal_cooling_device *cdev, unsigned long *state)
@@ -275,17 +273,15 @@ static int _cl_apu_status_read(struct seq_file *m, void *v)
 
 static int _cl_apu_status_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, _cl_apu_status_read, PDE_DATA(inode));
+	return single_open(file, _cl_apu_status_read, pde_data(inode));
 }
 
-static const struct file_operations _cl_apu_status_fops = {
-	.owner = THIS_MODULE,
-	.open = _cl_apu_status_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = _cl_apu_status_write,
-	.release = single_release,
-};
+static const struct proc_ops _cl_apu_status_fops = {
+	.proc_open = _cl_apu_status_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = _cl_apu_status_write,
+	.proc_release = single_release,};
 #endif
 
 /* bind fan callbacks to fan device */
@@ -329,17 +325,15 @@ static int _cl_cam_status_read(struct seq_file *m, void *v)
 
 static int _cl_cam_status_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, _cl_cam_status_read, PDE_DATA(inode));
+	return single_open(file, _cl_cam_status_read, pde_data(inode));
 }
 
-static const struct file_operations _cl_cam_status_fops = {
-	.owner = THIS_MODULE,
-	.open = _cl_cam_status_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = _cl_cam_status_write,
-	.release = single_release,
-};
+static const struct proc_ops _cl_cam_status_fops = {
+	.proc_open = _cl_cam_status_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = _cl_cam_status_write,
+	.proc_release = single_release,};
 
 static ssize_t _cl_cam_dual_off_write
 	(struct file *filp, const char __user *buf, size_t len, loff_t *data)
@@ -388,17 +382,15 @@ static int _cl_cam_dual_off_read(struct seq_file *m, void *v)
 
 static int _cl_cam_dual_off_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, _cl_cam_dual_off_read, PDE_DATA(inode));
+	return single_open(file, _cl_cam_dual_off_read, pde_data(inode));
 }
 
-static const struct file_operations _cl_cam_dual_off_fops = {
-	.owner = THIS_MODULE,
-	.open = _cl_cam_dual_off_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = _cl_cam_dual_off_write,
-	.release = single_release,
-};
+static const struct proc_ops _cl_cam_dual_off_fops = {
+	.proc_open = _cl_cam_dual_off_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = _cl_cam_dual_off_write,
+	.proc_release = single_release,};
 
 
 
@@ -450,17 +442,15 @@ static int _cl_cam_dual_off_setting_read(struct seq_file *m, void *v)
 static int _cl_cam_dual_off_setting_open(struct inode *inode, struct file *file)
 {
 	return single_open(file, _cl_cam_dual_off_setting_read,
-						PDE_DATA(inode));
+						pde_data(inode));
 }
 
-static const struct file_operations _cl_cam_dual_off_fops_setting = {
-	.owner = THIS_MODULE,
-	.open = _cl_cam_dual_off_setting_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = _cl_cam_dual_off_setting_write,
-	.release = single_release,
-};
+static const struct proc_ops _cl_cam_dual_off_fops_setting = {
+	.proc_open = _cl_cam_dual_off_setting_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = _cl_cam_dual_off_setting_write,
+	.proc_release = single_release,};
 
 static int mtk_cl_cam_urgent_get_max_state
 	(struct thermal_cooling_device *cdev, unsigned long *state)

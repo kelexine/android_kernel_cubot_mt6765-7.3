@@ -102,24 +102,22 @@ static kgid_t gid = KGIDT_INIT(1000);
 	return len;
 }
 
-int _mtk_cl_sd_rst_read(struct seq_file *m, void *v)
+static __maybe_unused int _mtk_cl_sd_rst_read(struct seq_file *m, void *v)
 {
 	return 0;
 }
 
 static int _mtk_cl_sd_rst_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, _mtk_cl_sd_rst_read, PDE_DATA(inode));
+	return single_open(file, _mtk_cl_sd_rst_read, pde_data(inode));
 }
 
-static const struct file_operations _cl_sd_rst_fops = {
-	.owner = THIS_MODULE,
-	.open = _mtk_cl_sd_rst_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = _mtk_cl_sd_rst_write,
-	.release = single_release,
-};
+static const struct proc_ops _cl_sd_rst_fops = {
+	.proc_open = _mtk_cl_sd_rst_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = _mtk_cl_sd_rst_write,
+	.proc_release = single_release,};
 
 	static ssize_t _mtk_cl_sd_pid_write
 (struct file *filp, const char __user *buf, size_t len, loff_t *data)
@@ -152,17 +150,15 @@ static int _mtk_cl_sd_pid_read(struct seq_file *m, void *v)
 
 static int _mtk_cl_sd_pid_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, _mtk_cl_sd_pid_read, PDE_DATA(inode));
+	return single_open(file, _mtk_cl_sd_pid_read, pde_data(inode));
 }
 
-static const struct file_operations _cl_sd_pid_fops = {
-	.owner = THIS_MODULE,
-	.open = _mtk_cl_sd_pid_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = _mtk_cl_sd_pid_write,
-	.release = single_release,
-};
+static const struct proc_ops _cl_sd_pid_fops = {
+	.proc_open = _mtk_cl_sd_pid_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = _mtk_cl_sd_pid_write,
+	.proc_release = single_release,};
 
 	static ssize_t _mtk_cl_sd_debouncet_write
 (struct file *filp, const char __user *buf, size_t len, loff_t *data)
@@ -203,17 +199,15 @@ static int _mtk_cl_sd_debouncet_read(struct seq_file *m, void *v)
 
 static int _mtk_cl_sd_debouncet_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, _mtk_cl_sd_debouncet_read, PDE_DATA(inode));
+	return single_open(file, _mtk_cl_sd_debouncet_read, pde_data(inode));
 }
 
-static const struct file_operations _cl_sd_debouncet_fops = {
-	.owner = THIS_MODULE,
-	.open = _mtk_cl_sd_debouncet_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = _mtk_cl_sd_debouncet_write,
-	.release = single_release,
-};
+static const struct proc_ops _cl_sd_debouncet_fops = {
+	.proc_open = _mtk_cl_sd_debouncet_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = _mtk_cl_sd_debouncet_write,
+	.proc_release = single_release,};
 
 static int _mtk_cl_sd_send_signal(void)
 {
@@ -236,7 +230,7 @@ static int _mtk_cl_sd_send_signal(void)
 	}
 
 	if (ret == 0 && pg_task) {
-		siginfo_t info;
+		struct kernel_siginfo info;
 
 		info.si_signo = SIGIO;
 		info.si_errno = 0;

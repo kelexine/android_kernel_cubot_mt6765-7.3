@@ -4,6 +4,7 @@
  */
 
 #include <linux/version.h>
+#include "mtk_ts_imgsensor.h"
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/thermal.h>
@@ -95,7 +96,7 @@ static int g_ta_counter;
 
 
 
-void atm_ctrl_cmd_from_user(void *nl_data, struct tad_nl_msg_t *ret_msg)
+static void atm_ctrl_cmd_from_user(void *nl_data, struct tad_nl_msg_t *ret_msg)
 {
 	struct tad_nl_msg_t *msg;
 
@@ -444,14 +445,12 @@ static int tsta_open_log(struct inode *inode, struct file *file)
 {
 	return single_open(file, tsta_read_log, NULL);
 }
-static const struct file_operations mtktsta_log_fops = {
-	.owner = THIS_MODULE,
-	.open = tsta_open_log,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = tsta_write_log,
-	.release = single_release,
-};
+static const struct proc_ops mtktsta_log_fops = {
+	.proc_open = tsta_open_log,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = tsta_write_log,
+	.proc_release = single_release,};
 
 static ssize_t clmutt_fg_pid_write(
 struct file *filp, const char __user *buf, size_t count, loff_t *data)
@@ -485,17 +484,15 @@ static int clmutt_fg_pid_read(struct seq_file *m, void *v)
 
 static int clmutt_fg_pid_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, clmutt_fg_pid_read, PDE_DATA(inode));
+	return single_open(file, clmutt_fg_pid_read, pde_data(inode));
 }
 
-static const struct file_operations clmutt_fg_pid_fops = {
-	.owner = THIS_MODULE,
-	.open = clmutt_fg_pid_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = clmutt_fg_pid_write,
-	.release = single_release,
-};
+static const struct proc_ops clmutt_fg_pid_fops = {
+	.proc_open = clmutt_fg_pid_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = clmutt_fg_pid_write,
+	.proc_release = single_release,};
 
 static void tsta_create_fs(void)
 {

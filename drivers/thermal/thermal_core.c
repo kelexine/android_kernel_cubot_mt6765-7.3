@@ -40,6 +40,9 @@ static DEFINE_MUTEX(thermal_governor_lock);
 static struct thermal_governor *def_governor;
 
 static bool thermal_pm_suspended;
+int thermal_pm_event;
+EXPORT_SYMBOL(thermal_pm_event);
+static atomic_t thermal_pm_resume_cnt = ATOMIC_INIT(0);
 
 static struct workqueue_struct *thermal_wq __ro_after_init;
 
@@ -450,6 +453,49 @@ void thermal_zone_set_trip_hyst(struct thermal_zone_device *tz,
 	if (tz->temperature >= td->threshold)
 		move_to_trips_reached(tz, td);
 }
+
+/**
+ * thermal_zone_device_set_polling_delay - change the polling delay of a zone
+ * @tz: thermal zone
+ * @delay_ms: new polling delay in milliseconds (0 disables polling)
+ *
+ * Must be called with the zone lock held (e.g. from .get_temp()). MTK legacy
+ * thermal zones adapt their polling interval to the current temperature, which
+ * was done by writing tz->polling_delay directly on 4.19.
+ */
+void thermal_zone_device_set_polling_delay(struct thermal_zone_device *tz,
+					   unsigned int delay_ms)
+{
+	lockdep_assert_held(&tz->lock);
+
+	tz->polling_delay_jiffies = msecs_to_jiffies(delay_ms);
+}
+EXPORT_SYMBOL_GPL(thermal_zone_device_set_polling_delay);
+
+/**
+ * thermal_zone_device_cancel_poll - stop the periodic polling of a zone
+ * @tz: thermal zone
+ *
+ * Does not sleep and takes no locks; usable from the idle path. MTK legacy
+ * thermal code stops polling when entering deep idle.
+ */
+void thermal_zone_device_cancel_poll(struct thermal_zone_device *tz)
+{
+	cancel_delayed_work(&tz->poll_queue);
+}
+EXPORT_SYMBOL_GPL(thermal_zone_device_cancel_poll);
+
+/**
+ * thermal_zone_device_kick_poll - (re)start polling of a zone
+ * @tz: thermal zone
+ * @delay: delay in jiffies before the next zone update
+ */
+void thermal_zone_device_kick_poll(struct thermal_zone_device *tz,
+				   unsigned long delay)
+{
+	mod_delayed_work(thermal_wq, &tz->poll_queue, delay);
+}
+EXPORT_SYMBOL_GPL(thermal_zone_device_kick_poll);
 
 void thermal_zone_set_trip_temp(struct thermal_zone_device *tz,
 				struct thermal_trip *trip, int temp)
@@ -1708,7 +1754,11 @@ static void thermal_zone_device_resume(struct work_struct *work)
 	thermal_debug_tz_resume(tz);
 	thermal_zone_device_init(tz);
 	thermal_governor_update_tz(tz, THERMAL_TZ_RESUME);
+	if (atomic_inc_return(&thermal_pm_resume_cnt) == 1)
+		WRITE_ONCE(thermal_pm_event, 1);
 	__thermal_zone_device_update(tz, THERMAL_TZ_RESUME);
+	if (atomic_dec_and_test(&thermal_pm_resume_cnt))
+		WRITE_ONCE(thermal_pm_event, 0);
 
 	complete(&tz->resume);
 }

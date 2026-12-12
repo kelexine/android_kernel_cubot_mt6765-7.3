@@ -264,6 +264,11 @@ int thermal_zone_for_each_trip(struct thermal_zone_device *tz,
 			       void *data);
 void thermal_zone_set_trip_temp(struct thermal_zone_device *tz,
 				struct thermal_trip *trip, int temp);
+void thermal_zone_device_set_polling_delay(struct thermal_zone_device *tz,
+					   unsigned int delay_ms);
+void thermal_zone_device_cancel_poll(struct thermal_zone_device *tz);
+void thermal_zone_device_kick_poll(struct thermal_zone_device *tz,
+				   unsigned long delay);
 
 int thermal_zone_get_crit_temp(struct thermal_zone_device *tz, int *temp);
 

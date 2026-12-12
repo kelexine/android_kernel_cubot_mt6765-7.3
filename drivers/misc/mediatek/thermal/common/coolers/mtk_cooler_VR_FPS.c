@@ -103,14 +103,12 @@ static int clVR_FPS_status_open(struct inode *inode, struct file *file)
 	return single_open(file, clVR_FPS_status_read, NULL);
 }
 
-static const struct file_operations clVR_FPS_status_fops = {
-	.owner = THIS_MODULE,
-	.open = clVR_FPS_status_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = clVR_FPS_status_write,
-	.release = single_release,
-};
+static const struct proc_ops clVR_FPS_status_fops = {
+	.proc_open = clVR_FPS_status_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = clVR_FPS_status_write,
+	.proc_release = single_release,};
 
 /*
  * cooling device callback functions (clVR_FPS_cooling_VR_FPS_ops)

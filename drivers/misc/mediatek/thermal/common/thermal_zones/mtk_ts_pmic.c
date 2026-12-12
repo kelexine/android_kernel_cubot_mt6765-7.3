@@ -32,7 +32,7 @@
  */
 static kuid_t uid = KUIDT_INIT(0);
 static kgid_t gid = KGIDT_INIT(1000);
-static DEFINE_SEMAPHORE(sem_mutex);
+static DEFINE_SEMAPHORE(sem_mutex, 1);
 static int isTimerCancelled;
 
 /**
@@ -51,7 +51,7 @@ static unsigned int trip_temp[10] = { 120000, 110000, 100000, 90000, 80000,
 					70000, 65000, 60000, 55000, 50000 };
 
 static unsigned int cl_dev_sysrst_state;
-static struct thermal_zone_device *thz_dev;
+static struct mtk_thermal_zone *thz_dev;
 
 static struct thermal_cooling_device *cl_dev_sysrst;
 static int kernelmode;
@@ -75,7 +75,7 @@ static long int mtktspmic_start_temp;
 static long int mtktspmic_end_temp;
 /*=============================================================*/
 
-static int mtktspmic_get_temp(struct thermal_zone_device *thermal, int *t)
+static int mtktspmic_get_temp(struct mtk_thermal_zone *thermal, int *t)
 {
 	*t = mtktspmic_get_hw_temp();
 	mtktspmic_cur_temp = *t;
@@ -91,7 +91,7 @@ static int mtktspmic_get_temp(struct thermal_zone_device *thermal, int *t)
 }
 
 static int mtktspmic_bind(
-struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
+struct mtk_thermal_zone *thermal, struct thermal_cooling_device *cdev)
 {
 	int table_val = 0;
 
@@ -138,7 +138,7 @@ struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
 	return 0;
 }
 
-static int mtktspmic_unbind(struct thermal_zone_device *thermal,
+static int mtktspmic_unbind(struct mtk_thermal_zone *thermal,
 			    struct thermal_cooling_device *cdev)
 {
 	int table_val = 0;
@@ -176,7 +176,7 @@ static int mtktspmic_unbind(struct thermal_zone_device *thermal,
 	} else
 		return 0;
 
-	if (thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
+	if (mtk_thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
 		mtktspmic_info(
 			"[%s] error unbinding cooling dev\n", __func__);
 
@@ -188,42 +188,42 @@ static int mtktspmic_unbind(struct thermal_zone_device *thermal,
 }
 
 static int mtktspmic_get_mode(
-struct thermal_zone_device *thermal, enum thermal_device_mode *mode)
+struct mtk_thermal_zone *thermal, enum thermal_device_mode *mode)
 {
 	*mode = (kernelmode) ? THERMAL_DEVICE_ENABLED : THERMAL_DEVICE_DISABLED;
 	return 0;
 }
 
 static int mtktspmic_set_mode(
-struct thermal_zone_device *thermal, enum thermal_device_mode mode)
+struct mtk_thermal_zone *thermal, enum thermal_device_mode mode)
 {
 	kernelmode = mode;
 	return 0;
 }
 
 static int mtktspmic_get_trip_type(
-struct thermal_zone_device *thermal, int trip, enum thermal_trip_type *type)
+struct mtk_thermal_zone *thermal, int trip, enum thermal_trip_type *type)
 {
 	*type = g_THERMAL_TRIP[trip];
 	return 0;
 }
 
 static int mtktspmic_get_trip_temp(
-struct thermal_zone_device *thermal, int trip, int *temp)
+struct mtk_thermal_zone *thermal, int trip, int *temp)
 {
 	*temp = trip_temp[trip];
 	return 0;
 }
 
 static int mtktspmic_get_crit_temp(
-struct thermal_zone_device *thermal, int *temperature)
+struct mtk_thermal_zone *thermal, int *temperature)
 {
 	*temperature = mtktspmic_TEMP_CRIT;
 	return 0;
 }
 
 /* bind callback functions to thermalzone */
-static struct thermal_zone_device_ops mtktspmic_dev_ops = {
+static struct mtk_thermal_zone_device_ops mtktspmic_dev_ops = {
 	.bind = mtktspmic_bind,
 	.unbind = mtktspmic_unbind,
 	.get_temp = mtktspmic_get_temp,
@@ -482,7 +482,7 @@ static void mtkts_pmic_cancel_thermal_timer(void)
 		return;
 
 	if (thz_dev) {
-		cancel_delayed_work(&(thz_dev->poll_queue));
+		mtk_thermal_zone_polling_stop(thz_dev);
 		isTimerCancelled = 1;
 	}
 
@@ -504,9 +504,7 @@ static void mtkts_pmic_start_thermal_timer(void)
 		return;
 
 	if (thz_dev != NULL && interval != 0) {
-		mod_delayed_work(system_freezable_power_efficient_wq,
-					&(thz_dev->poll_queue),
-					round_jiffies(msecs_to_jiffies(1000)));
+		mtk_thermal_zone_polling_start(thz_dev, round_jiffies(msecs_to_jiffies(1000)));
 		isTimerCancelled = 0;
 	}
 	up(&sem_mutex);
@@ -556,14 +554,12 @@ static int mtktspmic_open(struct inode *inode, struct file *file)
 	return single_open(file, mtktspmic_read, NULL);
 }
 
-static const struct file_operations mtktspmic_fops = {
-	.owner = THIS_MODULE,
-	.open = mtktspmic_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = mtktspmic_write,
-	.release = single_release,
-};
+static const struct proc_ops mtktspmic_fops = {
+	.proc_open = mtktspmic_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = mtktspmic_write,
+	.proc_release = single_release,};
 
 
 static int mtktspmic_read_log(struct seq_file *m, void *v)
@@ -605,14 +601,12 @@ static int mtktspmic_open_log(struct inode *inode, struct file *file)
 	return single_open(file, mtktspmic_read_log, NULL);
 }
 
-static const struct file_operations mtktspmic_log_fops = {
-	.owner = THIS_MODULE,
-	.open = mtktspmic_open_log,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = mtktspmic_write_log,
-	.release = single_release,
-};
+static const struct proc_ops mtktspmic_log_fops = {
+	.proc_open = mtktspmic_open_log,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = mtktspmic_write_log,
+	.proc_release = single_release,};
 
 static int mtktspmic_read_ate(struct seq_file *m, void *v)
 {
@@ -661,14 +655,12 @@ struct file *file, const char __user *buffer, size_t count, loff_t *data)
 	return -EINVAL;
 }
 
-static const struct file_operations mtktspmic_ate_fops = {
-	.owner = THIS_MODULE,
-	.open = mtktspmic_open_ate,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = mtktspmic_write_ate,
-	.release = single_release,
-};
+static const struct proc_ops mtktspmic_ate_fops = {
+	.proc_open = mtktspmic_open_ate,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = mtktspmic_write_ate,
+	.proc_release = single_release,};
 static int mtk_ts_pmic_probe(struct platform_device *pdev)
 {
 	int err = 0;

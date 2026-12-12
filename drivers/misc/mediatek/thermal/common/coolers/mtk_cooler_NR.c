@@ -150,15 +150,13 @@ static int clNR_status_open(struct inode *inode, struct file *file)
 	return single_open(file, clNR_status_read, NULL);
 }
 
-static const struct file_operations clNR_status_fops = {
-	.owner = THIS_MODULE,
-	.open = clNR_status_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = clNR_status_write,
-	.release = single_release,
-	.mmap = clNR_status_mmap,
-};
+static const struct proc_ops clNR_status_fops = {
+	.proc_open = clNR_status_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = clNR_status_write,
+	.proc_release = single_release,
+	.mmap = clNR_status_mmap,};
 
 /*
  * cooling device callback functions (clNR_cooling_NR_ops)

@@ -4,6 +4,8 @@
  */
 
 #include <linux/version.h>
+#include "mtk_cooler_atm.h"
+#include <mt-plat/mtk_printk_ctrl.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/thermal.h>
@@ -416,6 +418,9 @@ static void set_adaptive_gpu_power_limit(unsigned int limit);
  *Weak functions
  *=============================================================
  */
+int mtk_eara_thermal_pb_handle(int total_pwr_budget,
+	int max_cpu_power, int max_gpu_power,
+	int max_vpu_power, int max_mdla_power);
 int __attribute__((weak))
 mtk_eara_thermal_pb_handle(int total_pwr_budget,
 	int max_cpu_power, int max_gpu_power,
@@ -455,17 +460,20 @@ mt_gpufreq_get_cur_freq(void)
 	return 0;
 }
 
+unsigned int mt_ppm_thermal_get_cur_power(void);
 unsigned int __attribute__ ((weak))
 mt_ppm_thermal_get_cur_power(void)
 {
 	return 0;
 }
 
+unsigned int mt_ppm_thermal_get_max_power(void);
 unsigned int __attribute__ ((weak))
 mt_ppm_thermal_get_max_power(void)
 {
 	return 0;
 }
+unsigned int mt_ppm_thermal_get_min_power(void);
 
 unsigned int __attribute__ ((weak))
 mt_ppm_thermal_get_min_power(void)
@@ -473,17 +481,19 @@ mt_ppm_thermal_get_min_power(void)
 	return 0;
 }
 
+void set_uartlog_status(bool value);
 
 void  __attribute__ ((weak))
 set_uartlog_status(bool value)
 {
 }
 
-bool  __attribute__ ((weak))
-mt_get_uartlog_status(void)
+#ifdef CONFIG_PRINTK_MTK_UART_CONSOLE
+bool __weak mt_get_uartlog_status(void)
 {
 	return 0;
 }
+#endif
 
 /*=============================================================*/
 
@@ -2859,8 +2869,8 @@ static void phpb_params_init(void)
 	phpb_params[PHPB_PARAM_CPU].tt = 20;
 	phpb_params[PHPB_PARAM_CPU].tp = 20;
 #endif
-	strncpy(phpb_params[PHPB_PARAM_CPU].type, "cpu", 3);
-	phpb_params[PHPB_PARAM_CPU].type[3] = '\0';
+	strscpy(phpb_params[PHPB_PARAM_CPU].type, "cpu",
+		sizeof(phpb_params[PHPB_PARAM_CPU].type));
 
 #if defined(CLATM_SET_INIT_CFG)
 	phpb_params[PHPB_PARAM_GPU].tt = CLATM_INIT_CFG_PHPB_GPU_TT;
@@ -2869,8 +2879,8 @@ static void phpb_params_init(void)
 	phpb_params[PHPB_PARAM_GPU].tt = 80;
 	phpb_params[PHPB_PARAM_GPU].tp = 80;
 #endif
-	strncpy(phpb_params[PHPB_PARAM_GPU].type, "gpu", 3);
-	phpb_params[PHPB_PARAM_GPU].type[3] = '\0';
+	strscpy(phpb_params[PHPB_PARAM_GPU].type, "gpu",
+		sizeof(phpb_params[PHPB_PARAM_GPU].type));
 }
 #endif	/* PRECISE_HYBRID_POWER_BUDGET */
 
@@ -2965,14 +2975,12 @@ static int tscpu_atm_setting_open(struct inode *inode, struct file *file)
 	return single_open(file, tscpu_read_atm_setting, NULL);
 }
 
-static const struct file_operations mtktscpu_atm_setting_fops = {
-	.owner = THIS_MODULE,
-	.open = tscpu_atm_setting_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = tscpu_write_atm_setting,
-	.release = single_release,
-};
+static const struct proc_ops mtktscpu_atm_setting_fops = {
+	.proc_open = tscpu_atm_setting_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = tscpu_write_atm_setting,
+	.proc_release = single_release,};
 
 #if CLATM_USE_MIN_CPU_OPP
 static int tscpu_atm_cpu_min_opp_read(struct seq_file *m, void *v)
@@ -3121,14 +3129,12 @@ static int tscpu_atm_cpu_min_opp_open(struct inode *inode, struct file *file)
 	return single_open(file, tscpu_atm_cpu_min_opp_read, NULL);
 }
 
-static const struct file_operations mtktscpu_atm_cpu_min_opp_fops = {
-	.owner = THIS_MODULE,
-	.open = tscpu_atm_cpu_min_opp_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = tscpu_atm_cpu_min_opp_write,
-	.release = single_release,
-};
+static const struct proc_ops mtktscpu_atm_cpu_min_opp_fops = {
+	.proc_open = tscpu_atm_cpu_min_opp_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = tscpu_atm_cpu_min_opp_write,
+	.proc_release = single_release,};
 #endif
 
 static int tscpu_gpu_threshold_open(struct inode *inode, struct file *file)
@@ -3136,14 +3142,12 @@ static int tscpu_gpu_threshold_open(struct inode *inode, struct file *file)
 	return single_open(file, tscpu_read_gpu_threshold, NULL);
 }
 
-static const struct file_operations mtktscpu_gpu_threshold_fops = {
-	.owner = THIS_MODULE,
-	.open = tscpu_gpu_threshold_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = tscpu_write_gpu_threshold,
-	.release = single_release,
-};
+static const struct proc_ops mtktscpu_gpu_threshold_fops = {
+	.proc_open = tscpu_gpu_threshold_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = tscpu_write_gpu_threshold,
+	.proc_release = single_release,};
 
 /* +ASC+ */
 static int tscpu_open_atm(struct inode *inode, struct file *file)
@@ -3151,14 +3155,12 @@ static int tscpu_open_atm(struct inode *inode, struct file *file)
 	return single_open(file, tscpu_read_atm, NULL);
 }
 
-static const struct file_operations mtktscpu_atm_fops = {
-	.owner = THIS_MODULE,
-	.open = tscpu_open_atm,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = tscpu_write_atm,
-	.release = single_release,
-};
+static const struct proc_ops mtktscpu_atm_fops = {
+	.proc_open = tscpu_open_atm,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = tscpu_write_atm,
+	.proc_release = single_release,};
 /* -ASC- */
 
 #if THERMAL_HEADROOM
@@ -3167,14 +3169,12 @@ static int tscpu_thp_open(struct inode *inode, struct file *file)
 	return single_open(file, tscpu_read_thp, NULL);
 }
 
-static const struct file_operations mtktscpu_thp_fops = {
-	.owner = THIS_MODULE,
-	.open = tscpu_thp_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = tscpu_write_thp,
-	.release = single_release,
-};
+static const struct proc_ops mtktscpu_thp_fops = {
+	.proc_open = tscpu_thp_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = tscpu_write_thp,
+	.proc_release = single_release,};
 #endif
 
 #if CONTINUOUS_TM
@@ -3183,14 +3183,12 @@ static int tscpu_ctm_open(struct inode *inode, struct file *file)
 	return single_open(file, tscpu_read_ctm, NULL);
 }
 
-static const struct file_operations mtktscpu_ctm_fops = {
-	.owner = THIS_MODULE,
-	.open = tscpu_ctm_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = tscpu_write_ctm,
-	.release = single_release,
-};
+static const struct proc_ops mtktscpu_ctm_fops = {
+	.proc_open = tscpu_ctm_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = tscpu_write_ctm,
+	.proc_release = single_release,};
 #endif				/* CONTINUOUS_TM */
 
 #if PRECISE_HYBRID_POWER_BUDGET
@@ -3199,14 +3197,12 @@ static int tscpu_phpb_open(struct inode *inode, struct file *file)
 	return single_open(file, tscpu_read_phpb, NULL);
 }
 
-static const struct file_operations mtktscpu_phpb_fops = {
-	.owner = THIS_MODULE,
-	.open = tscpu_phpb_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = tscpu_write_phpb,
-	.release = single_release,
-};
+static const struct proc_ops mtktscpu_phpb_fops = {
+	.proc_open = tscpu_phpb_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = tscpu_write_phpb,
+	.proc_release = single_release,};
 #endif
 
 #ifdef CONFIG_MTK_TINYSYS_SSPM_SUPPORT
@@ -3217,14 +3213,12 @@ static int atm_sspm_open(struct inode *inode, struct file *file)
 	return single_open(file, atm_sspm_read, NULL);
 }
 
-static const struct file_operations atm_sspm_fops = {
-	.owner = THIS_MODULE,
-	.open = atm_sspm_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = atm_sspm_write,
-	.release = single_release,
-};
+static const struct proc_ops atm_sspm_fops = {
+	.proc_open = atm_sspm_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = atm_sspm_write,
+	.proc_release = single_release,};
 #endif
 #endif
 
@@ -3750,7 +3744,7 @@ static void __exit mtk_cooler_atm_exit(void)
 #if KRTATM_TIMER == KRTATM_HR
 	hrtimer_cancel(&atm_hrtimer);
 #elif KRTATM_SCH == KRTATM_NORMAL
-	del_timer(&atm_timer);
+	timer_delete(&atm_timer);
 #endif
 
 	if (krtatm_thread_handle)

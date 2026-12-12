@@ -58,10 +58,10 @@ static void mtkts_dctm_unregister_thermal(void);
  */
 static kuid_t uid = KUIDT_INIT(0);
 static kgid_t gid = KGIDT_INIT(1000);
-static DEFINE_SEMAPHORE(sem_mutex);
+static DEFINE_SEMAPHORE(sem_mutex, 1);
 
 static unsigned int interval = 1;	/* seconds, 0 : no auto polling */
-static struct thermal_zone_device *thz_dev;
+static struct mtk_thermal_zone *thz_dev;
 static int mtkts_dctm_debug_log;
 static int kernelmode;
 static int num_trip = 1;
@@ -252,7 +252,7 @@ static void dctmdrc_update_params(void)
  * Thermal zone functions
  * =============================================================
  */
-static int mtkts_dctm_get_temp(struct thermal_zone_device *thermal, int *t)
+static int mtkts_dctm_get_temp(struct mtk_thermal_zone *thermal, int *t)
 {
 	int temp = 0;
 	int tpcb = 0;
@@ -295,7 +295,7 @@ static int mtkts_dctm_get_temp(struct thermal_zone_device *thermal, int *t)
 	return 0;
 }
 
-static int mtkts_dctm_bind(struct thermal_zone_device *thermal,
+static int mtkts_dctm_bind(struct mtk_thermal_zone *thermal,
 	struct thermal_cooling_device *cdev)
 {
 	int i, table_val = 10;
@@ -323,7 +323,7 @@ static int mtkts_dctm_bind(struct thermal_zone_device *thermal,
 	return 0;
 }
 
-static int mtkts_dctm_unbind(struct thermal_zone_device *thermal,
+static int mtkts_dctm_unbind(struct mtk_thermal_zone *thermal,
 			    struct thermal_cooling_device *cdev)
 {
 	int i, table_val = 10;
@@ -340,7 +340,7 @@ static int mtkts_dctm_unbind(struct thermal_zone_device *thermal,
 	if (table_val == 10)
 		return -EINVAL; /* Not match */
 
-	if (thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
+	if (mtk_thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
 		mtkts_dctm_dprintk("[%s] error unbinding cooling dev %s\n",
 			__func__, cdev->type);
 		return -EINVAL;
@@ -351,35 +351,35 @@ static int mtkts_dctm_unbind(struct thermal_zone_device *thermal,
 	return 0;
 }
 
-static int mtkts_dctm_get_mode(struct thermal_zone_device *thermal,
+static int mtkts_dctm_get_mode(struct mtk_thermal_zone *thermal,
 	enum thermal_device_mode *mode)
 {
 	*mode = (kernelmode) ? THERMAL_DEVICE_ENABLED : THERMAL_DEVICE_DISABLED;
 	return 0;
 }
 
-static int mtkts_dctm_set_mode(struct thermal_zone_device *thermal,
+static int mtkts_dctm_set_mode(struct mtk_thermal_zone *thermal,
 	enum thermal_device_mode mode)
 {
 	kernelmode = mode;
 	return 0;
 }
 
-static int mtkts_dctm_get_trip_type(struct thermal_zone_device *thermal,
+static int mtkts_dctm_get_trip_type(struct mtk_thermal_zone *thermal,
 	int trip, enum thermal_trip_type *type)
 {
 	*type = g_THERMAL_TRIP[trip];
 	return 0;
 }
 
-static int mtkts_dctm_get_trip_temp(struct thermal_zone_device *thermal,
+static int mtkts_dctm_get_trip_temp(struct mtk_thermal_zone *thermal,
 	int trip, int *temp)
 {
 	*temp = trip_temp[trip];
 	return 0;
 }
 
-static int mtkts_dctm_get_crit_temp(struct thermal_zone_device *thermal,
+static int mtkts_dctm_get_crit_temp(struct mtk_thermal_zone *thermal,
 	int *temperature)
 {
 	*temperature = MTKTS_DCTM_TEMP_CRIT;
@@ -387,7 +387,7 @@ static int mtkts_dctm_get_crit_temp(struct thermal_zone_device *thermal,
 }
 
 /* bind callback functions to thermalzone */
-static struct thermal_zone_device_ops mtkts_dctm_dev_ops = {
+static struct mtk_thermal_zone_device_ops mtkts_dctm_dev_ops = {
 	.bind = mtkts_dctm_bind,
 	.unbind = mtkts_dctm_unbind,
 	.get_temp = mtkts_dctm_get_temp,
@@ -578,7 +578,7 @@ static void mtkts_dctm_cancel_thermal_timer(void)
 	/* stop thermal framework polling when entering deep idle */
 
 	if (thz_dev)
-		cancel_delayed_work(&(thz_dev->poll_queue));
+		mtk_thermal_zone_polling_stop(thz_dev);
 }
 
 static void mtkts_dctm_start_thermal_timer(void)
@@ -588,9 +588,7 @@ static void mtkts_dctm_start_thermal_timer(void)
 	/* resume thermal framework polling when leaving deep idle */
 
 	if (thz_dev != NULL && interval != 0)
-		mod_delayed_work(system_freezable_power_efficient_wq,
-			&(thz_dev->poll_queue),
-			round_jiffies(msecs_to_jiffies(3000)));
+		mtk_thermal_zone_polling_start(thz_dev, round_jiffies(msecs_to_jiffies(3000)));
 }
 #endif
 #ifdef CONFIG_PM
@@ -649,14 +647,12 @@ static int mtkts_dctm_open(struct inode *inode, struct file *file)
 	return single_open(file, mtkts_dctm_read, NULL);
 }
 
-static const struct file_operations mtkts_dctm_fops = {
-	.owner = THIS_MODULE,
-	.open = mtkts_dctm_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = mtkts_dctm_write,
-	.release = single_release,
-};
+static const struct proc_ops mtkts_dctm_fops = {
+	.proc_open = mtkts_dctm_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = mtkts_dctm_write,
+	.proc_release = single_release,};
 
 static int tzdctm_cfg_matrix_read(struct seq_file *m, void *v)
 {
@@ -758,14 +754,12 @@ static int tzdctm_cfg_matrix_open(struct inode *inode, struct file *file)
 	return single_open(file, tzdctm_cfg_matrix_read, NULL);
 }
 
-static const struct file_operations tzdctm_cfg_matrix_fops = {
-	.owner = THIS_MODULE,
-	.open = tzdctm_cfg_matrix_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = tzdctm_cfg_matrix_write,
-	.release = single_release,
-};
+static const struct proc_ops tzdctm_cfg_matrix_fops = {
+	.proc_open = tzdctm_cfg_matrix_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = tzdctm_cfg_matrix_write,
+	.proc_release = single_release,};
 
 static int tzdctm_cfg_read(struct seq_file *m, void *v)
 {
@@ -822,14 +816,12 @@ static int tzdctm_cfg_open(struct inode *inode, struct file *file)
 	return single_open(file, tzdctm_cfg_read, NULL);
 }
 
-static const struct file_operations tzdctm_cfg_fops = {
-	.owner = THIS_MODULE,
-	.open = tzdctm_cfg_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = tzdctm_cfg_write,
-	.release = single_release,
-};
+static const struct proc_ops tzdctm_cfg_fops = {
+	.proc_open = tzdctm_cfg_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = tzdctm_cfg_write,
+	.proc_release = single_release,};
 
 static int tzdctm_drc_cfg_read(struct seq_file *m, void *v)
 {
@@ -915,14 +907,12 @@ static int tzdctm_drc_cfg_open(struct inode *inode, struct file *file)
 	return single_open(file, tzdctm_drc_cfg_read, NULL);
 }
 
-static const struct file_operations tzdctm_drc_cfg_fops = {
-	.owner = THIS_MODULE,
-	.open = tzdctm_drc_cfg_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = tzdctm_drc_cfg_write,
-	.release = single_release,
-};
+static const struct proc_ops tzdctm_drc_cfg_fops = {
+	.proc_open = tzdctm_drc_cfg_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = tzdctm_drc_cfg_write,
+	.proc_release = single_release,};
 
 static int __init mtkts_dctm_init(void)
 {

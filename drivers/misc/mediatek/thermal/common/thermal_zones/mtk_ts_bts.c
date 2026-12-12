@@ -57,13 +57,13 @@ tsdctm_thermal_get_ttj_on(void)
 /*=============================================================*/
 static kuid_t uid = KUIDT_INIT(0);
 static kgid_t gid = KGIDT_INIT(1000);
-static DEFINE_SEMAPHORE(sem_mutex);
+static DEFINE_SEMAPHORE(sem_mutex, 1);
 
 static unsigned int interval = 1;	/* seconds, 0 : no auto polling */
 static int trip_temp[10] = { 120000, 110000, 100000, 90000, 80000,
 				70000, 65000, 60000, 55000, 50000 };
 
-static struct thermal_zone_device *thz_dev;
+static struct mtk_thermal_zone *thz_dev;
 static int mtkts_bts_debug_log;
 static int kernelmode;
 static int g_THERMAL_TRIP[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -694,7 +694,7 @@ int mtkts_bts_get_hw_temp(void)
 	return t_ret;
 }
 
-static int mtkts_bts_get_temp(struct thermal_zone_device *thermal, int *t)
+static int mtkts_bts_get_temp(struct mtk_thermal_zone *thermal, int *t)
 {
 	*t = mtkts_bts_get_hw_temp();
 
@@ -712,7 +712,7 @@ static int mtkts_bts_get_temp(struct thermal_zone_device *thermal, int *t)
 }
 
 static int mtkts_bts_bind(
-struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
+struct mtk_thermal_zone *thermal, struct thermal_cooling_device *cdev)
 {
 	int table_val = 0;
 
@@ -760,7 +760,7 @@ struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
 	return 0;
 }
 
-static int mtkts_bts_unbind(struct thermal_zone_device *thermal,
+static int mtkts_bts_unbind(struct mtk_thermal_zone *thermal,
 			    struct thermal_cooling_device *cdev)
 {
 	int table_val = 0;
@@ -798,7 +798,7 @@ static int mtkts_bts_unbind(struct thermal_zone_device *thermal,
 	} else
 		return 0;
 
-	if (thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
+	if (mtk_thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
 		mtkts_bts_dprintk(
 			"[%s] error unbinding cooling dev\n", __func__);
 		return -EINVAL;
@@ -809,42 +809,42 @@ static int mtkts_bts_unbind(struct thermal_zone_device *thermal,
 }
 
 static int mtkts_bts_get_mode(
-struct thermal_zone_device *thermal, enum thermal_device_mode *mode)
+struct mtk_thermal_zone *thermal, enum thermal_device_mode *mode)
 {
 	*mode = (kernelmode) ? THERMAL_DEVICE_ENABLED : THERMAL_DEVICE_DISABLED;
 	return 0;
 }
 
 static int mtkts_bts_set_mode(
-struct thermal_zone_device *thermal, enum thermal_device_mode mode)
+struct mtk_thermal_zone *thermal, enum thermal_device_mode mode)
 {
 	kernelmode = mode;
 	return 0;
 }
 
 static int mtkts_bts_get_trip_type(
-struct thermal_zone_device *thermal, int trip, enum thermal_trip_type *type)
+struct mtk_thermal_zone *thermal, int trip, enum thermal_trip_type *type)
 {
 	*type = g_THERMAL_TRIP[trip];
 	return 0;
 }
 
 static int mtkts_bts_get_trip_temp(
-struct thermal_zone_device *thermal, int trip, int *temp)
+struct mtk_thermal_zone *thermal, int trip, int *temp)
 {
 	*temp = trip_temp[trip];
 	return 0;
 }
 
 static int mtkts_bts_get_crit_temp(
-struct thermal_zone_device *thermal, int *temperature)
+struct mtk_thermal_zone *thermal, int *temperature)
 {
 	*temperature = MTKTS_BTS_TEMP_CRIT;
 	return 0;
 }
 
 /* bind callback functions to thermalzone */
-static struct thermal_zone_device_ops mtkts_BTS_dev_ops = {
+static struct mtk_thermal_zone_device_ops mtkts_BTS_dev_ops = {
 	.bind = mtkts_bts_bind,
 	.unbind = mtkts_bts_unbind,
 	.get_temp = mtkts_bts_get_temp,
@@ -1056,7 +1056,7 @@ struct file *file, const char __user *buffer, size_t count, loff_t *data)
 	return -EINVAL;
 }
 
-void mtkts_bts_prepare_table(int table_num)
+static __maybe_unused void mtkts_bts_prepare_table(int table_num)
 {
 
 	switch (table_num) {
@@ -1285,14 +1285,12 @@ static int mtkts_bts_open(struct inode *inode, struct file *file)
 	return single_open(file, mtkts_bts_read, NULL);
 }
 
-static const struct file_operations mtkts_AP_fops = {
-	.owner = THIS_MODULE,
-	.open = mtkts_bts_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = mtkts_bts_write,
-	.release = single_release,
-};
+static const struct proc_ops mtkts_AP_fops = {
+	.proc_open = mtkts_bts_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = mtkts_bts_write,
+	.proc_release = single_release,};
 
 
 static int mtkts_bts_param_open(struct inode *inode, struct file *file)
@@ -1300,14 +1298,12 @@ static int mtkts_bts_param_open(struct inode *inode, struct file *file)
 	return single_open(file, mtkts_bts_param_read, NULL);
 }
 
-static const struct file_operations mtkts_AP_param_fops = {
-	.owner = THIS_MODULE,
-	.open = mtkts_bts_param_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = mtkts_bts_param_write,
-	.release = single_release,
-};
+static const struct proc_ops mtkts_AP_param_fops = {
+	.proc_open = mtkts_bts_param_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = mtkts_bts_param_write,
+	.proc_release = single_release,};
 
 #if defined(CONFIG_MEDIATEK_MT6577_AUXADC)
 static int mtkts_bts_probe(struct platform_device *pdev)

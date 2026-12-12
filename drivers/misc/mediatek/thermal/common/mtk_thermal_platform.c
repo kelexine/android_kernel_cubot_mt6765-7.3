@@ -393,14 +393,12 @@ static int mtk_thermal_validation_open(struct inode *inode, struct file *file)
 	return single_open(file, mtk_thermal_validation_rd, NULL);
 }
 
-static const struct file_operations mtk_thermal_validation_fops = {
-	.owner = THIS_MODULE,
-	.open = mtk_thermal_validation_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = mtk_thermal_validation_wr,
-	.release = single_release,
-};
+static const struct proc_ops mtk_thermal_validation_fops = {
+	.proc_open = mtk_thermal_validation_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = mtk_thermal_validation_wr,
+	.proc_release = single_release,};
 
 
 /* Init */

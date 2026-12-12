@@ -85,12 +85,14 @@ struct md_info g_pinfo_list[6] = { {"TXPWR_MD1", -127, "db", -127, 0},
 {"RFTEMP_3G_MD2", -127000, "mC", -127000, 5}
 };
 
+int mtk_mdm_get_tx_power(void);
 int mtk_mdm_get_tx_power(void)
 {
 	return 0;
 }
 EXPORT_SYMBOL(mtk_mdm_get_tx_power);
 
+int mtk_mdm_get_rf_temp(void);
 int mtk_mdm_get_rf_temp(void)
 {
 	return 0;
@@ -110,6 +112,7 @@ int mtk_mdm_get_md_info(struct md_info **p_inf, int *size)
 }
 EXPORT_SYMBOL(mtk_mdm_get_md_info);
 
+int mtk_mdm_get_mdinfoex(int opcode, int *value);
 int mtk_mdm_get_mdinfoex(int opcode, int *value)
 {
 	mtk_mdm_dprintk("%s\n", __func__);
@@ -127,6 +130,7 @@ int mtk_mdm_get_mdinfoex(int opcode, int *value)
 }
 EXPORT_SYMBOL(mtk_mdm_get_mdinfoex);
 
+int mtk_mdm_set_mdinfoex_threshold(int opcode, int threshold);
 int mtk_mdm_set_mdinfoex_threshold(int opcode, int threshold)
 {
 	mtk_mdm_dprintk("%s\n", __func__);
@@ -261,13 +265,11 @@ static int mtk_mdm_value_open(struct inode *inode, struct file *file)
 	return single_open(file, mtk_mdm_value_read, NULL);
 }
 
-static const struct file_operations mtk_mdm_value_fops = {
-	.owner = THIS_MODULE,
-	.open = mtk_mdm_value_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
-};
+static const struct proc_ops mtk_mdm_value_fops = {
+	.proc_open = mtk_mdm_value_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,};
 
 static int mtk_mdm_sw_read(struct seq_file *m, void *v)
 {
@@ -333,14 +335,12 @@ static int mtk_mdm_sw_open(struct inode *inode, struct file *file)
 	return single_open(file, mtk_mdm_sw_read, NULL);
 }
 
-static const struct file_operations mtk_mdm_sw_fops = {
-	.owner = THIS_MODULE,
-	.open = mtk_mdm_sw_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = mtk_mdm_sw_write,
-	.release = single_release,
-};
+static const struct proc_ops mtk_mdm_sw_fops = {
+	.proc_open = mtk_mdm_sw_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = mtk_mdm_sw_write,
+	.proc_release = single_release,};
 
 static int mtk_mdm_proc_timeout_read(struct seq_file *m, void *v)
 {
@@ -376,14 +376,12 @@ static int mtk_mdm_proc_timeout_open(struct inode *inode, struct file *file)
 	return single_open(file, mtk_mdm_proc_timeout_read, NULL);
 }
 
-static const struct file_operations mtk_mdm_proc_timeout_fops = {
-	.owner = THIS_MODULE,
-	.open = mtk_mdm_proc_timeout_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = mtk_mdm_proc_timeout_write,
-	.release = single_release,
-};
+static const struct proc_ops mtk_mdm_proc_timeout_fops = {
+	.proc_open = mtk_mdm_proc_timeout_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = mtk_mdm_proc_timeout_write,
+	.proc_release = single_release,};
 
 #if MTK_TS_PA_THPUT_VIA_ATCMD == 1
 static int mtk_mdm_proc_mdinfo_read(struct seq_file *m, void *v)
@@ -450,14 +448,12 @@ static int mtk_mdm_proc_mdinfo_open(struct inode *inode, struct file *file)
 	return single_open(file, mtk_mdm_proc_mdinfo_read, NULL);
 }
 
-static const struct file_operations mtk_mdm_proc_mdinfo_fops = {
-	.owner = THIS_MODULE,
-	.open = mtk_mdm_proc_mdinfo_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = mtk_mdm_proc_mdinfo_write,
-	.release = single_release,
-};
+static const struct proc_ops mtk_mdm_proc_mdinfo_fops = {
+	.proc_open = mtk_mdm_proc_mdinfo_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = mtk_mdm_proc_mdinfo_write,
+	.proc_release = single_release,};
 
 static int mtk_mdm_proc_mdinfoex_read(struct seq_file *m, void *v)
 {
@@ -506,14 +502,12 @@ static int mtk_mdm_proc_mdinfoex_open(struct inode *inode, struct file *file)
 	return single_open(file, mtk_mdm_proc_mdinfoex_read, NULL);
 }
 
-static const struct file_operations mtk_mdm_proc_mdinfoex_fops = {
-	.owner = THIS_MODULE,
-	.open = mtk_mdm_proc_mdinfoex_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = mtk_mdm_proc_mdinfoex_write,
-	.release = single_release,
-};
+static const struct proc_ops mtk_mdm_proc_mdinfoex_fops = {
+	.proc_open = mtk_mdm_proc_mdinfoex_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = mtk_mdm_proc_mdinfoex_write,
+	.proc_release = single_release,};
 
 static int mtk_mdm_proc_mdinfoex_threshold_read(struct seq_file *m, void *v)
 {
@@ -534,13 +528,11 @@ struct inode *inode, struct file *file)
 	return single_open(file, mtk_mdm_proc_mdinfoex_threshold_read, NULL);
 }
 
-static const struct file_operations mtk_mdm_proc_mdinfoex_threshold_fops = {
-	.owner = THIS_MODULE,
-	.open = mtk_mdm_proc_mdinfoex_threshold_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
-};
+static const struct proc_ops mtk_mdm_proc_mdinfoex_threshold_fops = {
+	.proc_open = mtk_mdm_proc_mdinfoex_threshold_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,};
 #endif
 
 static int __init mtk_mdm_txpwr_init(void)

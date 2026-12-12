@@ -9,20 +9,41 @@
 #include <linux/thermal.h>
 
 /*
- *  MTK_THERMAL_WRAPPER_BYPASS = 1 (use original Linux Thermal API)
- *  MTK_THERMAL_WRAPPER_BYPASS = 0 (use MTK Thermal API Monitor)
+ * The MTK legacy thermal framework was written against the 4.19 in-kernel
+ * thermal zone API (dynamic trips, .bind/.unbind, client access to
+ * struct thermal_zone_device fields). Linux 7.3 makes struct
+ * thermal_zone_device opaque and uses a static trips[] array plus
+ * .should_bind(). Zone drivers therefore talk to a per-zone shadow object
+ * (struct mtk_thermal_zone) and legacy ops (struct mtk_thermal_zone_device_ops);
+ * mtk_thermal_monitor.c translates them to the 7.3 API.
  */
-#define MTK_THERMAL_WRAPPER_BYPASS 0
+struct mtk_thermal_zone_device_ops;
 
-#if MTK_THERMAL_WRAPPER_BYPASS
-/* Original LTF API */
-#define mtk_thermal_zone_device_register      thermal_zone_device_register
-#define mtk_thermal_zone_device_unregister    thermal_zone_device_unregister
-#define mtk_thermal_cooling_device_unregister thermal_cooling_device_unregister
-#define mtk_thermal_cooling_device_register   thermal_cooling_device_register
-#define mtk_thermal_zone_bind_cooling_device  thermal_zone_bind_cooling_device
+struct mtk_thermal_zone {
+	char type[THERMAL_NAME_LENGTH];
+	void *devdata;			/* monitor private (mtk_thermal_tz_data) */
+	int temperature;		/* last temperature, mC */
+	int last_temperature;
+	int polling_delay;		/* ms, may be updated from .get_temp */
+	int passive_delay;		/* ms */
+	int num_trips;
+	struct thermal_zone_device *tzd;
+	void *mtm_priv;			/* monitor private */
+};
 
-#else
+struct mtk_thermal_zone_device_ops {
+	int (*bind)(struct mtk_thermal_zone *, struct thermal_cooling_device *);
+	int (*unbind)(struct mtk_thermal_zone *,
+		      struct thermal_cooling_device *);
+	int (*get_temp)(struct mtk_thermal_zone *, int *);
+	int (*get_mode)(struct mtk_thermal_zone *, enum thermal_device_mode *);
+	int (*set_mode)(struct mtk_thermal_zone *, enum thermal_device_mode);
+	int (*get_trip_type)(struct mtk_thermal_zone *, int,
+			     enum thermal_trip_type *);
+	int (*get_trip_temp)(struct mtk_thermal_zone *, int, int *);
+	int (*get_crit_temp)(struct mtk_thermal_zone *, int *);
+	int (*notify)(struct mtk_thermal_zone *, int, enum thermal_trip_type);
+};
 
 struct thermal_cooling_device_ops_extra {
 	int (*set_cur_temp)(struct thermal_cooling_device *cdev,
@@ -30,14 +51,14 @@ struct thermal_cooling_device_ops_extra {
 };
 
 extern
-struct thermal_zone_device *mtk_thermal_zone_device_register_wrapper
+struct mtk_thermal_zone *mtk_thermal_zone_device_register_wrapper
 (char *type, int trips, void *devdata,
-const struct thermal_zone_device_ops *ops,
+const struct mtk_thermal_zone_device_ops *ops,
 int tc1, int tc2, int passive_delay, int polling_delay);
 
 extern
 void mtk_thermal_zone_device_unregister_wrapper
-(struct thermal_zone_device *tz);
+(struct mtk_thermal_zone *tz);
 
 extern
 struct thermal_cooling_device *mtk_thermal_cooling_device_register_wrapper
@@ -58,27 +79,35 @@ void mtk_thermal_cooling_device_unregister_wrapper
 (struct thermal_cooling_device *cdev);
 
 extern int mtk_thermal_zone_bind_cooling_device_wrapper
-(struct thermal_zone_device *tz, int trip,
+(struct mtk_thermal_zone *tz, int trip,
+struct thermal_cooling_device *cdev);
+
+extern int mtk_thermal_zone_unbind_cooling_device
+(struct mtk_thermal_zone *tz, int trip,
 struct thermal_cooling_device *cdev);
 
 extern int mtk_thermal_zone_bind_trigger_trip
-(struct thermal_zone_device *tz, int trip, int mode);
-#define mtk_thermal_zone_device_register	\
+(struct mtk_thermal_zone *tz, int trip, int mode);
+
+/* stop/start periodic polling of a zone (was cancel/schedule poll_queue) */
+extern void mtk_thermal_zone_polling_stop(struct mtk_thermal_zone *tz);
+extern void mtk_thermal_zone_polling_start(struct mtk_thermal_zone *tz,
+					   unsigned long delay_jiffies);
+
+#define mtk_thermal_zone_device_register\
 		mtk_thermal_zone_device_register_wrapper
 
-#define mtk_thermal_zone_device_unregister	\
+#define mtk_thermal_zone_device_unregister\
 		mtk_thermal_zone_device_unregister_wrapper
 
-#define mtk_thermal_cooling_device_unregister	\
+#define mtk_thermal_cooling_device_unregister\
 		mtk_thermal_cooling_device_unregister_wrapper
 
-#define mtk_thermal_cooling_device_register	\
+#define mtk_thermal_cooling_device_register\
 		mtk_thermal_cooling_device_register_wrapper
 
-#define mtk_thermal_zone_bind_cooling_device	\
+#define mtk_thermal_zone_bind_cooling_device\
 		mtk_thermal_zone_bind_cooling_device_wrapper
-
-#endif
 
 enum mtk_thermal_sensor_id {
 	MTK_THERMAL_SENSOR_CPU = 0,

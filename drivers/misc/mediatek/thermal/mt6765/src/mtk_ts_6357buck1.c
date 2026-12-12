@@ -30,7 +30,7 @@
  */
 static kuid_t uid = KUIDT_INIT(0);
 static kgid_t gid = KGIDT_INIT(1000);
-static DEFINE_SEMAPHORE(sem_mutex);
+static DEFINE_SEMAPHORE(sem_mutex, 1);
 static int isTimerCancelled;
 
 /**
@@ -49,7 +49,7 @@ static unsigned int trip_temp[10] = {150000, 110000, 100000, 90000, 80000,
 		70000, 65000, 60000, 55000, 50000 };
 
 static unsigned int cl_dev_sysrst_state;
-static struct thermal_zone_device *thz_dev;
+static struct mtk_thermal_zone *thz_dev;
 
 static struct thermal_cooling_device *cl_dev_sysrst;
 static int kernelmode;
@@ -75,7 +75,7 @@ static long mt6357tsbuck1_cur_temp;
  */
 /*=============================================================*/
 
-static int mt6357tsbuck1_get_temp(struct thermal_zone_device *thermal, int *t)
+static int mt6357tsbuck1_get_temp(struct mtk_thermal_zone *thermal, int *t)
 {
 	*t = mt6357tsbuck1_get_hw_temp();
 	mt6357tsbuck1_cur_temp = *t;
@@ -91,7 +91,7 @@ static int mt6357tsbuck1_get_temp(struct thermal_zone_device *thermal, int *t)
 }
 
 static int mt6357tsbuck1_bind
-	(struct thermal_zone_device *thermal,
+	(struct mtk_thermal_zone *thermal,
 	struct thermal_cooling_device *cdev)
 {
 	int table_val = 0;
@@ -139,7 +139,7 @@ static int mt6357tsbuck1_bind
 	return 0;
 }
 
-static int mt6357tsbuck1_unbind(struct thermal_zone_device *thermal,
+static int mt6357tsbuck1_unbind(struct mtk_thermal_zone *thermal,
 			    struct thermal_cooling_device *cdev)
 {
 	int table_val = 0;
@@ -177,7 +177,7 @@ static int mt6357tsbuck1_unbind(struct thermal_zone_device *thermal,
 	} else
 		return 0;
 
-	if (thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
+	if (mtk_thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
 		mtktspmic_info("[%s] error unbinding cooling dev\n", __func__);
 		return -EINVAL;
 	}
@@ -187,7 +187,7 @@ static int mt6357tsbuck1_unbind(struct thermal_zone_device *thermal,
 }
 
 static int mt6357tsbuck1_get_mode
-	(struct thermal_zone_device *thermal,
+	(struct mtk_thermal_zone *thermal,
 	enum thermal_device_mode *mode)
 {
 	*mode = (kernelmode) ? THERMAL_DEVICE_ENABLED : THERMAL_DEVICE_DISABLED;
@@ -195,7 +195,7 @@ static int mt6357tsbuck1_get_mode
 }
 
 static int mt6357tsbuck1_set_mode
-	(struct thermal_zone_device *thermal,
+	(struct mtk_thermal_zone *thermal,
 	enum thermal_device_mode mode)
 {
 	kernelmode = mode;
@@ -203,7 +203,7 @@ static int mt6357tsbuck1_set_mode
 }
 
 static int mt6357tsbuck1_get_trip_type
-	(struct thermal_zone_device *thermal, int trip,
+	(struct mtk_thermal_zone *thermal, int trip,
 	enum thermal_trip_type *type)
 {
 	*type = g_THERMAL_TRIP[trip];
@@ -211,7 +211,7 @@ static int mt6357tsbuck1_get_trip_type
 }
 
 static int mt6357tsbuck1_get_trip_temp
-	(struct thermal_zone_device *thermal, int trip,
+	(struct mtk_thermal_zone *thermal, int trip,
 				   int *temp)
 {
 	*temp = trip_temp[trip];
@@ -219,14 +219,14 @@ static int mt6357tsbuck1_get_trip_temp
 }
 
 static int mt6357tsbuck1_get_crit_temp(
-	struct thermal_zone_device *thermal, int *temperature)
+	struct mtk_thermal_zone *thermal, int *temperature)
 {
 	*temperature = mtktspmic_TEMP_CRIT;
 	return 0;
 }
 
 /* bind callback functions to thermalzone */
-static struct thermal_zone_device_ops mt6357tsbuck1_dev_ops = {
+static struct mtk_thermal_zone_device_ops mt6357tsbuck1_dev_ops = {
 	.bind = mt6357tsbuck1_bind,
 	.unbind = mt6357tsbuck1_unbind,
 	.get_temp = mt6357tsbuck1_get_temp,
@@ -465,7 +465,7 @@ static void mt6357tsbuck1_cancel_thermal_timer(void)
 		return;
 
 	if (thz_dev) {
-		cancel_delayed_work(&(thz_dev->poll_queue));
+		mtk_thermal_zone_polling_stop(thz_dev);
 		isTimerCancelled = 1;
 	}
 
@@ -486,9 +486,7 @@ static void mt6357tsbuck1_start_thermal_timer(void)
 		return;
 
 	if (thz_dev != NULL && interval != 0)
-		mod_delayed_work(system_freezable_power_efficient_wq,
-				&(thz_dev->poll_queue),
-				round_jiffies(msecs_to_jiffies(1000)));
+		mtk_thermal_zone_polling_start(thz_dev, round_jiffies(msecs_to_jiffies(1000)));
 
 	up(&sem_mutex);
 }
@@ -535,14 +533,12 @@ static int mt6357tsbuck1_open(struct inode *inode, struct file *file)
 	return single_open(file, mt6357tsbuck1_read, NULL);
 }
 
-static const struct file_operations mt6357tsbuck1_fops = {
-	.owner = THIS_MODULE,
-	.open = mt6357tsbuck1_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = mt6357tsbuck1_write,
-	.release = single_release,
-};
+static const struct proc_ops mt6357tsbuck1_fops = {
+	.proc_open = mt6357tsbuck1_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = mt6357tsbuck1_write,
+	.proc_release = single_release,};
 static int mt6357_ts_buck1_probe(struct platform_device *pdev)
 {
 	int err = 0;

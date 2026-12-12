@@ -29,7 +29,7 @@ static kuid_t uid = KUIDT_INIT(0);
 static kgid_t gid = KGIDT_INIT(1000);
 
 struct thz_data {
-	struct thermal_zone_device *thz_dev;
+	struct mtk_thermal_zone *thz_dev;
 	char thz_name[20];
 	int trip_temp[10];
 	int trip_type[10];	/*ACTIVE, PASSIVE, HOT, and Critical*/
@@ -84,7 +84,7 @@ static int tsallts_debug_log;
 static void tsX_register(int index);
 static void tsX_unregister(int index);
 
-static int tsallts_get_index(struct thermal_zone_device *thermal)
+static int tsallts_get_index(struct mtk_thermal_zone *thermal)
 {
 	/* ex: tzts1, tzts2, ..., and tzts10 */
 	int index;
@@ -102,7 +102,7 @@ static int tsallts_get_index(struct thermal_zone_device *thermal)
 	return index;
 }
 
-static int tsallts_get_temp(struct thermal_zone_device *thermal, int *t)
+static int tsallts_get_temp(struct mtk_thermal_zone *thermal, int *t)
 {
 	int curr_temp, index;
 
@@ -119,7 +119,7 @@ static int tsallts_get_temp(struct thermal_zone_device *thermal, int *t)
 }
 
 static int tsallts_bind(
-struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
+struct mtk_thermal_zone *thermal, struct thermal_cooling_device *cdev)
 {
 	int table_val = -1, index, i;
 
@@ -152,7 +152,7 @@ struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
 }
 
 static int tsallts_unbind(
-struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
+struct mtk_thermal_zone *thermal, struct thermal_cooling_device *cdev)
 {
 	int table_val = -1, index, i;
 
@@ -171,7 +171,7 @@ struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
 
 	tsallts_dprintk("[%s ts %d] %s\n", __func__, index, cdev->type);
 
-	if (thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
+	if (mtk_thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
 		tsallts_dprintk(
 			"[%s ts %d] error unbinding cooling dev\n", __func__,
 			index);
@@ -184,7 +184,7 @@ struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
 }
 
 static int tsallts_get_mode(
-struct thermal_zone_device *thermal, enum thermal_device_mode *mode)
+struct mtk_thermal_zone *thermal, enum thermal_device_mode *mode)
 {
 	int index;
 
@@ -196,7 +196,7 @@ struct thermal_zone_device *thermal, enum thermal_device_mode *mode)
 }
 
 static int tsallts_set_mode(
-struct thermal_zone_device *thermal, enum thermal_device_mode mode)
+struct mtk_thermal_zone *thermal, enum thermal_device_mode mode)
 {
 	int index;
 
@@ -206,7 +206,7 @@ struct thermal_zone_device *thermal, enum thermal_device_mode mode)
 	return 0;
 }
 
-static int tsallts_get_trip_type(struct thermal_zone_device *thermal, int trip,
+static int tsallts_get_trip_type(struct mtk_thermal_zone *thermal, int trip,
 		enum thermal_trip_type *type)
 {
 	int index;
@@ -217,7 +217,7 @@ static int tsallts_get_trip_type(struct thermal_zone_device *thermal, int trip,
 }
 
 static int tsallts_get_trip_temp(
-struct thermal_zone_device *thermal, int trip, int *temp)
+struct mtk_thermal_zone *thermal, int trip, int *temp)
 {
 	int index;
 
@@ -227,7 +227,7 @@ struct thermal_zone_device *thermal, int trip, int *temp)
 }
 
 static int tsallts_get_crit_temp(
-struct thermal_zone_device *thermal, int *temperature)
+struct mtk_thermal_zone *thermal, int *temperature)
 {
 	*temperature = TSALLTS_TEMP_CRIT;
 	return 0;
@@ -242,7 +242,7 @@ static void mtkts_allts_cancel_timer(void)
 			continue;
 
 		if (g_tsData[i].thz_dev) {
-			cancel_delayed_work(&(g_tsData[i].thz_dev->poll_queue));
+			mtk_thermal_zone_polling_stop(g_tsData[i].thz_dev);
 			g_tsData[i].isTimerCancelled = 1;
 		}
 		up(&g_tsData[i].sem_mutex);
@@ -263,9 +263,7 @@ static void mtkts_allts_start_timer(void)
 			continue;
 
 		if (g_tsData[i].thz_dev != NULL && g_tsData[i].interval != 0) {
-			mod_delayed_work(system_freezable_power_efficient_wq,
-					&(g_tsData[i].thz_dev->poll_queue),
-					round_jiffies(msecs_to_jiffies(1000)));
+			mtk_thermal_zone_polling_start(g_tsData[i].thz_dev, round_jiffies(msecs_to_jiffies(1000)));
 			g_tsData[i].isTimerCancelled = 0;
 		}
 		up(&g_tsData[i].sem_mutex);
@@ -274,7 +272,7 @@ static void mtkts_allts_start_timer(void)
 }
 
 /* bind callback functions to thermalzone */
-static struct thermal_zone_device_ops tsallts_dev_ops = {
+static struct mtk_thermal_zone_device_ops tsallts_dev_ops = {
 	.bind = tsallts_bind,
 	.unbind = tsallts_unbind,
 	.get_temp = tsallts_get_temp,
@@ -447,15 +445,14 @@ static int tz ## num ## _proc_open(	\
 struct inode *inode, struct file *file)	\
 {	\
 	return single_open(file, tz ## num ## _proc_read,	\
-			PDE_DATA(inode));	\
+			pde_data(inode));	\
 }	\
-static const struct file_operations tz ## num ## _proc_fops = {	\
-	.owner          = THIS_MODULE,	\
-	.open           = tz ## num ## _proc_open,	\
-	.read           = seq_read,	\
-	.llseek         = seq_lseek,	\
-	.release        = single_release,	\
-	.write          = tz ## num ## _proc_write,	\
+static const struct proc_ops tz ## num ## _proc_fops = {	\
+	.proc_open      = tz ## num ## _proc_open,	\
+	.proc_read      = seq_read,	\
+	.proc_lseek     = seq_lseek,	\
+	.proc_release   = single_release,	\
+	.proc_write     = tz ## num ## _proc_write,	\
 }
 
 #define FOPS(num)	(&tz ## num ## _proc_fops)
@@ -482,7 +479,7 @@ PROC_FOPS_RW(19);
 PROC_FOPS_RW(20);
 PROC_FOPS_RW(21);
 
-static const struct file_operations *thz_fops[RESERVED_TZS] = {
+static const struct proc_ops *thz_fops[RESERVED_TZS] = {
 	FOPS(1),
 	FOPS(2),
 	FOPS(3),
@@ -577,14 +574,12 @@ static int thz_enable_open(struct inode *inode, struct file *file)
 {
 	return single_open(file, thz_enable_read, NULL);
 }
-static const struct file_operations thz_enable_fops = {
-	.owner = THIS_MODULE,
-	.open = thz_enable_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = thz_enable_write,
-	.release = single_release,
-};
+static const struct proc_ops thz_enable_fops = {
+	.proc_open = thz_enable_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = thz_enable_write,
+	.proc_release = single_release,};
 static int clnothings_get_index(struct thermal_cooling_device *cdev)
 {
 	/* ex: clnothing1, clnothing2, ..., and clnothing10 */

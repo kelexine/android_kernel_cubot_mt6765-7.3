@@ -4,6 +4,7 @@
  */
 
 #include <linux/version.h>
+#include "mtk_ts_wmt.h"
 #include <linux/thermal.h>
 #include <linux/proc_fs.h>
 #include <linux/seq_file.h>
@@ -37,7 +38,7 @@ mtk_wcn_cmb_stub_query_ctrl(void)
 /*=============================================================*/
 static kuid_t uid = KUIDT_INIT(0);
 static kgid_t gid = KGIDT_INIT(1000);
-static DEFINE_SEMAPHORE(sem_mutex);
+static DEFINE_SEMAPHORE(sem_mutex, 1);
 static int isTimerCancelled;
 
 static int wmt_tm_debug_log;
@@ -56,7 +57,7 @@ pr_debug("[thermal/wmt]" fmt, ##args)
 struct linux_thermal_ctrl_if {
 	int kernel_mode;
 	int interval;
-	struct thermal_zone_device *thz_dev;
+	struct mtk_thermal_zone *thz_dev;
 	struct thermal_cooling_device *cl_dev;
 	struct thermal_cooling_device *cl_pa1_dev;
 	struct thermal_cooling_device *cl_pa2_dev;
@@ -224,7 +225,7 @@ static int wmt_send_signal(int level)
 	}
 
 	if (ret == 0 && pg_task) {
-		siginfo_t info;
+		struct kernel_siginfo info;
 
 		info.si_signo = SIGIO;
 		info.si_code = 4;
@@ -442,9 +443,9 @@ static unsigned long get_tx_bytes(void)
 	struct net *net;
 	unsigned long tx_bytes = 0;
 
-	read_lock(&dev_base_lock);
-	for_each_net(net) {
-		for_each_netdev(net, dev) {
+	rcu_read_lock();
+	for_each_net_rcu(net) {
+		for_each_netdev_rcu(net, dev) {
 			if (!strncmp(dev->name, "wlan", 4)
 				|| !strncmp(dev->name, "ap", 2)
 				|| !strncmp(dev->name, "p2p", 3)) {
@@ -457,7 +458,7 @@ static unsigned long get_tx_bytes(void)
 			}
 		}
 	}
-	read_unlock(&dev_base_lock);
+	rcu_read_unlock();
 	return tx_bytes;
 }
 
@@ -468,12 +469,12 @@ int tswmt_get_WiFi_tx_tput(void)
 static void wmt_cal_stats(struct timer_list *t)
 {
 	struct wmt_stats *stats_info = &wmt_stats_info;
-	struct timeval cur_time;
+	struct timespec64 cur_time;
 
 	wmt_tm_dprintk("[%s] pre_time=%lu, pre_data=%lu\n", __func__, pre_time,
 		       stats_info->pre_tx_bytes);
 
-	do_gettimeofday(&cur_time);
+	ktime_get_real_ts64(&cur_time);
 
 	if (pre_time != 0 && cur_time.tv_sec > pre_time) {
 		unsigned long tx_bytes = get_tx_bytes();
@@ -485,7 +486,7 @@ static void wmt_cal_stats(struct timer_list *t)
 					/ (cur_time.tv_sec - pre_time)) >> 7;
 
 			wmt_tm_dprintk(
-				"[%s] cur_time=%lu, cur_data=%lu, tx_throughput=%luK bit/s(%luK Byte/s)\n",
+				"[%s] cur_time=%lld, cur_data=%lu, tx_throughput=%luK bit/s(%luK Byte/s)\n",
 				__func__, cur_time.tv_sec, tx_bytes,
 				tx_throughput, tx_throughput >> 3);
 
@@ -508,12 +509,12 @@ static void wmt_cal_stats(struct timer_list *t)
 	} else {
 		/* Overflow possible ?? */
 		tx_throughput = 0;
-		wmt_tm_printk("[%s] cur_time(%lu) < pre_time\n", __func__,
+		wmt_tm_printk("[%s] cur_time(%lld) < pre_time\n", __func__,
 							cur_time.tv_sec);
 	}
 
 	pre_time = cur_time.tv_sec;
-	wmt_tm_dprintk("[%s] pre_time=%lu, tv_sec=%lu\n", __func__,
+	wmt_tm_dprintk("[%s] pre_time=%lu, tv_sec=%lld\n", __func__,
 						pre_time, cur_time.tv_sec);
 
 	wmt_stats_timer.expires = jiffies + 1 * HZ;
@@ -521,7 +522,7 @@ static void wmt_cal_stats(struct timer_list *t)
 	//return 0;
 }
 
-static int wmt_thz_bind(struct thermal_zone_device *thz_dev,
+static int wmt_thz_bind(struct mtk_thermal_zone *thz_dev,
 			struct thermal_cooling_device *cool_dev)
 {
 	struct linux_thermal_ctrl_if *p_linux_if = 0;
@@ -577,7 +578,7 @@ static int wmt_thz_bind(struct thermal_zone_device *thz_dev,
 	return 0;
 }
 
-static int wmt_thz_unbind(struct thermal_zone_device *thz_dev,
+static int wmt_thz_unbind(struct mtk_thermal_zone *thz_dev,
 			  struct thermal_cooling_device *cool_dev)
 {
 	struct linux_thermal_ctrl_if *p_linux_if = 0;
@@ -623,7 +624,7 @@ static int wmt_thz_unbind(struct thermal_zone_device *thz_dev,
 	} else
 		return 0;
 
-	if (thermal_zone_unbind_cooling_device(thz_dev, table_val, cool_dev)) {
+	if (mtk_thermal_zone_unbind_cooling_device(thz_dev, table_val, cool_dev)) {
 		wmt_tm_info("%s error unbinding cooling dev\n", __func__);
 		return -EINVAL;
 	}
@@ -632,7 +633,7 @@ static int wmt_thz_unbind(struct thermal_zone_device *thz_dev,
 	return 0;
 }
 
-static int wmt_thz_get_temp(struct thermal_zone_device *thz_dev, int *pv)
+static int wmt_thz_get_temp(struct mtk_thermal_zone *thz_dev, int *pv)
 {
 	/* struct wmt_thermal_ctrl_ops *p_des; */
 	int temp = 0;
@@ -690,7 +691,7 @@ static int wmt_thz_get_temp(struct thermal_zone_device *thz_dev, int *pv)
 }
 
 static int wmt_thz_get_mode(
-struct thermal_zone_device *thz_dev, enum thermal_device_mode *mode)
+struct mtk_thermal_zone *thz_dev, enum thermal_device_mode *mode)
 {
 	struct linux_thermal_ctrl_if *p_linux_if = 0;
 /* int    kernel_mode = 0; */
@@ -713,7 +714,7 @@ struct thermal_zone_device *thz_dev, enum thermal_device_mode *mode)
 }
 
 static int wmt_thz_set_mode(
-struct thermal_zone_device *thz_dev, enum thermal_device_mode mode)
+struct mtk_thermal_zone *thz_dev, enum thermal_device_mode mode)
 {
 	struct linux_thermal_ctrl_if *p_linux_if = 0;
 
@@ -735,7 +736,7 @@ struct thermal_zone_device *thz_dev, enum thermal_device_mode mode)
 }
 
 static int wmt_thz_get_trip_type(
-struct thermal_zone_device *thz_dev, int trip, enum thermal_trip_type *type)
+struct mtk_thermal_zone *thz_dev, int trip, enum thermal_trip_type *type)
 {
 	wmt_tm_dprintk("[mtktspa_get_trip_type] %d\n", trip);
 	*type = g_thermal_trip[trip];
@@ -743,7 +744,7 @@ struct thermal_zone_device *thz_dev, int trip, enum thermal_trip_type *type)
 }
 
 static int wmt_thz_get_trip_temp(
-struct thermal_zone_device *thz_dev, int trip, int *pv)
+struct mtk_thermal_zone *thz_dev, int trip, int *pv)
 {
 	wmt_tm_dprintk("[mtktspa_get_trip_temp] %d\n", trip);
 	*pv = g_trip_temp[trip];
@@ -751,7 +752,7 @@ struct thermal_zone_device *thz_dev, int trip, int *pv)
 }
 
 static int wmt_thz_get_crit_temp(
-struct thermal_zone_device *thz_dev, int *pv)
+struct mtk_thermal_zone *thz_dev, int *pv)
 {
 	wmt_tm_dprintk("[%s]\n", __func__);
 #define WMT_TM_TEMP_CRIT (85000) /* 85.000 degree Celsius */
@@ -1147,8 +1148,7 @@ struct thermal_cooling_device *cool_dev, unsigned long v)
 	return ret;
 }
 /* -mtktspa_cooling_pa2_ops- */
-
-int wmt_wifi_tx_thro_read(struct seq_file *m, void *v)
+static __maybe_unused int wmt_wifi_tx_thro_read(struct seq_file *m, void *v)
 {
 	seq_printf(m, "%lu\n", tx_throughput);
 
@@ -1159,11 +1159,10 @@ int wmt_wifi_tx_thro_read(struct seq_file *m, void *v)
 
 static int wmt_wifi_tx_thro_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, wmt_wifi_tx_thro_read, PDE_DATA(inode));
+	return single_open(file, wmt_wifi_tx_thro_read, pde_data(inode));
 }
 
-
-int wmt_wifi_tx_thro_limit_read(struct seq_file *m, void *v)
+static __maybe_unused int wmt_wifi_tx_thro_limit_read(struct seq_file *m, void *v)
 {
 	seq_printf(m, "%d\n", g_limit_tput);
 
@@ -1174,11 +1173,11 @@ int wmt_wifi_tx_thro_limit_read(struct seq_file *m, void *v)
 
 static int wmt_wifi_tx_thro_limit_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, wmt_wifi_tx_thro_limit_read, PDE_DATA(inode));
+	return single_open(file, wmt_wifi_tx_thro_limit_read, pde_data(inode));
 }
 
 int wmt_test_thro;
-/* New Wifi throttling Algo+ */
+static __maybe_unused /* New Wifi throttling Algo+ */
 ssize_t wmt_wifi_algo_write(
 struct file *filp, const char __user *buf, size_t len, loff_t *data)
 {
@@ -1249,8 +1248,7 @@ struct file *filp, const char __user *buf, size_t len, loff_t *data)
 	wmt_tm_printk("[%s] bad argument = %s\n", __func__, desc);
 	return -EINVAL;
 }
-
-int wmt_wifi_algo_read(struct seq_file *m, void *v)
+static __maybe_unused int wmt_wifi_algo_read(struct seq_file *m, void *v)
 {
 	/* int ret; */
 	/* char tmp[MAX_LEN] = {0}; */
@@ -1272,11 +1270,10 @@ int wmt_wifi_algo_read(struct seq_file *m, void *v)
 
 static int wmt_wifi_algo_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, wmt_wifi_algo_read, PDE_DATA(inode));
+	return single_open(file, wmt_wifi_algo_read, pde_data(inode));
 }
 /* New Wifi throttling Algo- */
-
-ssize_t wmt_tm_wfd_write(
+static __maybe_unused ssize_t wmt_tm_wfd_write(
 struct file *filp, const char __user *buf, size_t len, loff_t *data)
 {
 	int ret = 0;
@@ -1296,8 +1293,7 @@ struct file *filp, const char __user *buf, size_t len, loff_t *data)
 
 	return len;
 }
-
-int wmt_tm_wfd_read(struct seq_file *m, void *v)
+static __maybe_unused int wmt_tm_wfd_read(struct seq_file *m, void *v)
 {
 	/* int len; */
 	/* int ret = 0; */
@@ -1315,10 +1311,9 @@ int wmt_tm_wfd_read(struct seq_file *m, void *v)
 
 static int wmt_tm_wfd_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, wmt_tm_wfd_read, PDE_DATA(inode));
+	return single_open(file, wmt_tm_wfd_read, pde_data(inode));
 }
-
-ssize_t wmt_wifi_in_soc_write(
+static __maybe_unused ssize_t wmt_wifi_in_soc_write(
 struct file *filp, const char __user *buf, size_t len, loff_t *data)
 {
 	int ret = 0;
@@ -1371,8 +1366,7 @@ struct file *filp, const char __user *buf, size_t len, loff_t *data)
  */
 	return len;
 }
-
-int wmt_wifi_in_soc_read(struct seq_file *m, void *v)
+static __maybe_unused int wmt_wifi_in_soc_read(struct seq_file *m, void *v)
 {
 	seq_printf(m, "%d %d %d %d %d %d %d %d %d %d %d %d %d %d\n",
 		wifi_throttle_version,
@@ -1394,10 +1388,9 @@ int wmt_wifi_in_soc_read(struct seq_file *m, void *v)
 
 static int wmt_wifi_in_soc_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, wmt_wifi_in_soc_read, PDE_DATA(inode));
+	return single_open(file, wmt_wifi_in_soc_read, pde_data(inode));
 }
-
-ssize_t wmt_tm_pid_write(
+static __maybe_unused ssize_t wmt_tm_pid_write(
 struct file *filp, const char __user *buf, size_t len, loff_t *data)
 {
 	int ret = 0;
@@ -1416,8 +1409,7 @@ struct file *filp, const char __user *buf, size_t len, loff_t *data)
 
 	return len;
 }
-
-int wmt_tm_pid_read(struct seq_file *m, void *v)
+static __maybe_unused int wmt_tm_pid_read(struct seq_file *m, void *v)
 {
 	/* int ret; */
 	/* char tmp[MAX_LEN] = {0}; */
@@ -1434,7 +1426,7 @@ int wmt_tm_pid_read(struct seq_file *m, void *v)
 
 static int wmt_tm_pid_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, wmt_tm_pid_read, PDE_DATA(inode));
+	return single_open(file, wmt_tm_pid_read, pde_data(inode));
 }
 
 #define check_str(x) (x[0] == '\0'?"none\t":x)
@@ -1458,7 +1450,7 @@ static void mtkts_wmt_cancel_thermal_timer(void)
 		return;
 
 	if (p_linux_if->thz_dev) {
-		cancel_delayed_work(&(p_linux_if->thz_dev->poll_queue));
+		mtk_thermal_zone_polling_stop(p_linux_if->thz_dev);
 		isTimerCancelled = 1;
 	}
 
@@ -1487,15 +1479,13 @@ static void mtkts_wmt_start_thermal_timer(void)
 		return;
 
 	if (p_linux_if->thz_dev != NULL && p_linux_if->interval != 0) {
-		mod_delayed_work(system_freezable_power_efficient_wq,
-					&(p_linux_if->thz_dev->poll_queue),
-					round_jiffies(msecs_to_jiffies(2000)));
+		mtk_thermal_zone_polling_start(p_linux_if->thz_dev, round_jiffies(msecs_to_jiffies(2000)));
 		isTimerCancelled = 0;
 	}
 	up(&sem_mutex);
 }
 
-static struct thermal_zone_device_ops wmt_thz_dev_ops = {
+static struct mtk_thermal_zone_device_ops wmt_thz_dev_ops = {
 	.bind = wmt_thz_bind,
 	.unbind = wmt_thz_unbind,
 	.get_temp = wmt_thz_get_temp,
@@ -1604,7 +1594,7 @@ static int wmt_tm_read(struct seq_file *m, void *v)
 
 static int wmt_tm_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, wmt_tm_read, PDE_DATA(inode));
+	return single_open(file, wmt_tm_read, pde_data(inode));
 }
 
 static ssize_t wmt_tm_write(
@@ -1796,66 +1786,52 @@ struct file *filp, const char __user *buf, size_t count, loff_t *data)
 	return -EINVAL;
 }
 
-static const struct file_operations _wmt_tm_fops = {
-	.owner = THIS_MODULE,
-	.open = wmt_tm_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = wmt_tm_write,
-	.release = single_release,
-};
+static const struct proc_ops _wmt_tm_fops = {
+	.proc_open = wmt_tm_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = wmt_tm_write,
+	.proc_release = single_release,};
 
-static const struct file_operations _tm_pid_fops = {
-	.owner = THIS_MODULE,
-	.open = wmt_tm_pid_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = wmt_tm_pid_write,
-	.release = single_release,
-};
+static const struct proc_ops _tm_pid_fops = {
+	.proc_open = wmt_tm_pid_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = wmt_tm_pid_write,
+	.proc_release = single_release,};
 
-static const struct file_operations _wmt_val_fops = {
-	.owner = THIS_MODULE,
-	.open = wmt_wifi_algo_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = wmt_wifi_algo_write,
-	.release = single_release,
-};
+static const struct proc_ops _wmt_val_fops = {
+	.proc_open = wmt_wifi_algo_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = wmt_wifi_algo_write,
+	.proc_release = single_release,};
 
-static const struct file_operations _tx_thro_fops = {
-	.owner = THIS_MODULE,
-	.open = wmt_wifi_tx_thro_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
-};
+static const struct proc_ops _tx_thro_fops = {
+	.proc_open = wmt_wifi_tx_thro_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,};
 
-static const struct file_operations _tx_thro_limit_fops = {
-	.owner = THIS_MODULE,
-	.open = wmt_wifi_tx_thro_limit_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
-};
+static const struct proc_ops _tx_thro_limit_fops = {
+	.proc_open = wmt_wifi_tx_thro_limit_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,};
 
-static const struct file_operations _wfd_stat_fops = {
-	.owner = THIS_MODULE,
-	.open = wmt_tm_wfd_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = wmt_tm_wfd_write,
-	.release = single_release,
-};
+static const struct proc_ops _wfd_stat_fops = {
+	.proc_open = wmt_tm_wfd_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = wmt_tm_wfd_write,
+	.proc_release = single_release,};
 
-static const struct file_operations _wifi_in_soc_fops = {
-	.owner = THIS_MODULE,
-	.open = wmt_wifi_in_soc_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = wmt_wifi_in_soc_write,
-	.release = single_release,
-};
+static const struct proc_ops _wifi_in_soc_fops = {
+	.proc_open = wmt_wifi_in_soc_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = wmt_wifi_in_soc_write,
+	.proc_release = single_release,};
 
 static int wmt_tm_proc_register(void)
 {
@@ -1996,7 +1972,7 @@ static void __exit wmt_tm_deinit(void)
 		return;
 
 	mtkTTimer_unregister("mtktswmt");
-	del_timer(&wmt_stats_timer);
+	timer_delete(&wmt_stats_timer);
 }
 
 /* EXPORT_SYMBOL(wifi_in_soc_throttle_enable); */

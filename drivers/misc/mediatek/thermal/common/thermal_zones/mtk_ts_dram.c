@@ -23,7 +23,7 @@
 
 static kuid_t uid = KUIDT_INIT(0);
 static kgid_t gid = KGIDT_INIT(1000);
-static DEFINE_SEMAPHORE(sem_mutex);
+static DEFINE_SEMAPHORE(sem_mutex, 1);
 /*
  *The thermal policy is meaningless here.
  *We only use it to make this thermal zone work.
@@ -33,7 +33,7 @@ static int trip_temp[10] = { 125000, 110000, 100000, 90000, 80000,
 				70000, 65000, 60000, 55000, 50000 };
 
 static unsigned int cl_dev_sysrst_state;
-static struct thermal_zone_device *thz_dev;
+static struct mtk_thermal_zone *thz_dev;
 
 static struct thermal_cooling_device *cl_dev_sysrst;
 static int mtktsdram_debug_log;
@@ -64,7 +64,7 @@ do {								\
 } while (0)
 
 static int mtktsdram_get_temp(
-struct thermal_zone_device *thermal, unsigned long *t)
+struct mtk_thermal_zone *thermal, unsigned long *t)
 {
 	unsigned char t1, t2;
 /*
@@ -88,7 +88,7 @@ struct thermal_zone_device *thermal, unsigned long *t)
 }
 
 static int mtktsdram_bind(
-struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
+struct mtk_thermal_zone *thermal, struct thermal_cooling_device *cdev)
 {
 	int table_val = 0;
 
@@ -125,7 +125,7 @@ struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
 	return 0;
 }
 
-static int mtktsdram_unbind(struct thermal_zone_device *thermal,
+static int mtktsdram_unbind(struct mtk_thermal_zone *thermal,
 			    struct thermal_cooling_device *cdev)
 {
 	int table_val = 0;
@@ -153,7 +153,7 @@ static int mtktsdram_unbind(struct thermal_zone_device *thermal,
 	else
 		return 0;
 
-	if (thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
+	if (mtk_thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
 		mtktsdram_dprintk(
 			"[%s] error unbinding cooling dev\n", __func__);
 		return -EINVAL;
@@ -164,42 +164,42 @@ static int mtktsdram_unbind(struct thermal_zone_device *thermal,
 }
 
 static int mtktsdram_get_mode(
-struct thermal_zone_device *thermal, enum thermal_device_mode *mode)
+struct mtk_thermal_zone *thermal, enum thermal_device_mode *mode)
 {
 	*mode = (kernelmode) ? THERMAL_DEVICE_ENABLED : THERMAL_DEVICE_DISABLED;
 	return 0;
 }
 
 static int mtktsdram_set_mode(
-struct thermal_zone_device *thermal, enum thermal_device_mode mode)
+struct mtk_thermal_zone *thermal, enum thermal_device_mode mode)
 {
 	kernelmode = mode;
 	return 0;
 }
 
 static int mtktsdram_get_trip_type(
-struct thermal_zone_device *thermal, int trip, enum thermal_trip_type *type)
+struct mtk_thermal_zone *thermal, int trip, enum thermal_trip_type *type)
 {
 	*type = g_THERMAL_TRIP[trip];
 	return 0;
 }
 
 static int mtktsdram_get_trip_temp(
-struct thermal_zone_device *thermal, int trip, unsigned long *temp)
+struct mtk_thermal_zone *thermal, int trip, unsigned long *temp)
 {
 	*temp = trip_temp[trip];
 	return 0;
 }
 
 static int mtktsdram_get_crit_temp(
-struct thermal_zone_device *thermal, unsigned long *temperature)
+struct mtk_thermal_zone *thermal, unsigned long *temperature)
 {
 	*temperature = mtktsdram_TEMP_CRIT;
 	return 0;
 }
 
 /* bind callback functions to thermalzone */
-static struct thermal_zone_device_ops mtktsdram_dev_ops = {
+static struct mtk_thermal_zone_device_ops mtktsdram_dev_ops = {
 	.bind = mtktsdram_bind,
 	.unbind = mtktsdram_unbind,
 	.get_temp = mtktsdram_get_temp,
@@ -475,14 +475,12 @@ static int mtktsdram_open(struct inode *inode, struct file *file)
 	return single_open(file, mtktsdram_read, NULL);
 }
 
-static const struct file_operations mtktsdram_fops = {
-	.owner = THIS_MODULE,
-	.open = mtktsdram_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = mtktsdram_write,
-	.release = single_release,
-};
+static const struct proc_ops mtktsdram_fops = {
+	.proc_open = mtktsdram_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = mtktsdram_write,
+	.proc_release = single_release,};
 
 static int __init mtktsdram_init(void)
 {

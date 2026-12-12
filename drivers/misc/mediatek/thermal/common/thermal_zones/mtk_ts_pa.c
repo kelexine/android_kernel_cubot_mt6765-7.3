@@ -4,6 +4,7 @@
  */
 
 #include <linux/version.h>
+#include "mtk_ts_pa.h"
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/dmi.h>
@@ -38,7 +39,7 @@
 
 static kuid_t uid = KUIDT_INIT(0);
 static kgid_t gid = KGIDT_INIT(1000);
-static DEFINE_SEMAPHORE(sem_mutex);
+static DEFINE_SEMAPHORE(sem_mutex, 1);
 static int isTimerCancelled;
 
 static unsigned int interval;	/* seconds, 0 : no auto polling */
@@ -48,7 +49,7 @@ static unsigned int trip_temp[10] = { 85000, 80000, 70000, 60000, 50000,
 static int g_THERMAL_TRIP[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 
 static int cl_dev_sysrst_state;
-static struct thermal_zone_device *thz_dev;
+static struct mtk_thermal_zone *thz_dev;
 static struct thermal_cooling_device *cl_dev_sysrst;
 static int mtktspa_debug_log;
 static int kernelmode;
@@ -103,9 +104,9 @@ static unsigned long get_tx_bytes(void)
 	struct net *net;
 	unsigned long tx_bytes = 0;
 
-	read_lock(&dev_base_lock);
-	for_each_net(net) {
-		for_each_netdev(net, dev) {
+	rcu_read_lock();
+	for_each_net_rcu(net) {
+		for_each_netdev_rcu(net, dev) {
 			if (!strncmp(dev->name, "ccmni", 5)) {
 				struct rtnl_link_stats64 temp;
 				const struct rtnl_link_stats64 *stats =
@@ -118,7 +119,7 @@ static unsigned long get_tx_bytes(void)
 			}
 		}
 	}
-	read_unlock(&dev_base_lock);
+	rcu_read_unlock();
 	return tx_bytes;
 }
 
@@ -129,12 +130,12 @@ int tspa_get_MD_tx_tput(void)
 static void pa_cal_stats(struct timer_list *t)
 {
 	struct pa_stats *stats_info = &pa_stats_info;
-	struct timeval cur_time;
+	struct timespec64 cur_time;
 
 	mtktspa_dprintk("[%s] pre_time=%lu, pre_data=%lu\n", __func__,
 					pre_time, stats_info->pre_tx_bytes);
 
-	do_gettimeofday(&cur_time);
+	ktime_get_real_ts64(&cur_time);
 
 	if (pre_time != 0 && cur_time.tv_sec > pre_time) {
 		unsigned long tx_bytes = get_tx_bytes();
@@ -145,7 +146,7 @@ static void pa_cal_stats(struct timer_list *t)
 					/ (cur_time.tv_sec - pre_time)) >> 7;
 
 			mtktspa_dprintk(
-				"[%s] cur_time=%lu, cur_data=%lu, tx_throughput=%luKb/s\n",
+				"[%s] cur_time=%lld, cur_data=%lu, tx_throughput=%luKb/s\n",
 				__func__, cur_time.tv_sec, tx_bytes,
 				tx_throughput);
 
@@ -168,12 +169,12 @@ static void pa_cal_stats(struct timer_list *t)
 	} else {
 		/* Overflow possible ??*/
 		tx_throughput = 0;
-		mtktspa_dprintk("[%s] cur_time(%lu) < pre_time\n",
+		mtktspa_dprintk("[%s] cur_time(%lld) < pre_time\n",
 						__func__, cur_time.tv_sec);
 	}
 
 	pre_time = cur_time.tv_sec;
-	mtktspa_dprintk("[%s] pre_time=%lu, tv_sec=%lu\n", __func__,
+	mtktspa_dprintk("[%s] pre_time=%lu, tv_sec=%lld\n", __func__,
 						pre_time, cur_time.tv_sec);
 
 	pa_stats_timer.expires = jiffies + 1 * HZ;
@@ -238,7 +239,7 @@ static int mtktspa_get_hw_temp(void)
 	return p_info[i].value;
 }
 
-static int mtktspa_get_temp(struct thermal_zone_device *thermal, int *t)
+static int mtktspa_get_temp(struct mtk_thermal_zone *thermal, int *t)
 {
 	*t = mtktspa_get_hw_temp();
 
@@ -253,7 +254,7 @@ static int mtktspa_get_temp(struct thermal_zone_device *thermal, int *t)
 }
 
 static int mtktspa_bind(
-struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
+struct mtk_thermal_zone *thermal, struct thermal_cooling_device *cdev)
 {
 	int table_val = 0;
 
@@ -301,7 +302,7 @@ struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
 }
 
 static int mtktspa_unbind(
-struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
+struct mtk_thermal_zone *thermal, struct thermal_cooling_device *cdev)
 {
 	int table_val = 0;
 
@@ -338,7 +339,7 @@ struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
 	} else
 		return 0;
 
-	if (thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
+	if (mtk_thermal_zone_unbind_cooling_device(thermal, table_val, cdev)) {
 		mtktspa_dprintk(
 			"[%s] error unbinding cooling dev\n", __func__);
 
@@ -350,7 +351,7 @@ struct thermal_zone_device *thermal, struct thermal_cooling_device *cdev)
 }
 
 static int mtktspa_get_mode(
-struct thermal_zone_device *thermal, enum thermal_device_mode *mode)
+struct mtk_thermal_zone *thermal, enum thermal_device_mode *mode)
 {
 	*mode = (kernelmode) ? THERMAL_DEVICE_ENABLED : THERMAL_DEVICE_DISABLED;
 
@@ -358,35 +359,35 @@ struct thermal_zone_device *thermal, enum thermal_device_mode *mode)
 }
 
 static int mtktspa_set_mode(
-struct thermal_zone_device *thermal, enum thermal_device_mode mode)
+struct mtk_thermal_zone *thermal, enum thermal_device_mode mode)
 {
 	kernelmode = mode;
 	return 0;
 }
 
 static int mtktspa_get_trip_type(
-struct thermal_zone_device *thermal, int trip, enum thermal_trip_type *type)
+struct mtk_thermal_zone *thermal, int trip, enum thermal_trip_type *type)
 {
 	*type = g_THERMAL_TRIP[trip];
 	return 0;
 }
 
 static int mtktspa_get_trip_temp(
-struct thermal_zone_device *thermal, int trip, int *temp)
+struct mtk_thermal_zone *thermal, int trip, int *temp)
 {
 	*temp = trip_temp[trip];
 	return 0;
 }
 
 static int mtktspa_get_crit_temp(
-struct thermal_zone_device *thermal, int *temperature)
+struct mtk_thermal_zone *thermal, int *temperature)
 {
 	*temperature = mtktspa_TEMP_CRIT;
 	return 0;
 }
 
 /* bind callback functions to thermalzone */
-static struct thermal_zone_device_ops mtktspa_dev_ops = {
+static struct mtk_thermal_zone_device_ops mtktspa_dev_ops = {
 	.bind = mtktspa_bind,
 	.unbind = mtktspa_unbind,
 	.get_temp = mtktspa_get_temp,
@@ -644,17 +645,15 @@ static int mtktspa_open(struct inode *inode, struct file *file)
 	return single_open(file, mtktspa_read, NULL);
 }
 
-static const struct file_operations mtktspa_fops = {
-	.owner = THIS_MODULE,
-	.open = mtktspa_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = mtktspa_write,
-	.release = single_release,
-};
+static const struct proc_ops mtktspa_fops = {
+	.proc_open = mtktspa_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = mtktspa_write,
+	.proc_release = single_release,};
 
 #if Feature_Thro_update
-int pa_mobile_tx_thro_read(struct seq_file *m, void *v)
+static int pa_mobile_tx_thro_read(struct seq_file *m, void *v)
 {
 	seq_printf(m, "%lu\n", tx_throughput);
 
@@ -664,16 +663,14 @@ int pa_mobile_tx_thro_read(struct seq_file *m, void *v)
 
 static int pa_mobile_tx_thro_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, pa_mobile_tx_thro_read, PDE_DATA(inode));
+	return single_open(file, pa_mobile_tx_thro_read, pde_data(inode));
 }
 
-static const struct file_operations _tx_thro_fops = {
-	.owner = THIS_MODULE,
-	.open = pa_mobile_tx_thro_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
-};
+static const struct proc_ops _tx_thro_fops = {
+	.proc_open = pa_mobile_tx_thro_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,};
 #endif
 
 static void mtkts_pa_cancel_thermal_timer(void)
@@ -686,7 +683,7 @@ static void mtkts_pa_cancel_thermal_timer(void)
 		return;
 
 	if (thz_dev) {
-		cancel_delayed_work(&(thz_dev->poll_queue));
+		mtk_thermal_zone_polling_stop(thz_dev);
 		isTimerCancelled = 1;
 	}
 
@@ -708,16 +705,13 @@ static void mtkts_pa_start_thermal_timer(void)
 		return;
 
 	if (thz_dev != NULL && interval != 0) {
-		mod_delayed_work(system_freezable_power_efficient_wq,
-					&(thz_dev->poll_queue),
-					round_jiffies(msecs_to_jiffies(3000)));
+		mtk_thermal_zone_polling_start(thz_dev, round_jiffies(msecs_to_jiffies(3000)));
 		isTimerCancelled = 0;
 	}
 	up(&sem_mutex);
 }
 
-
-int mtktspa_register_cooler(void)
+static __maybe_unused int mtktspa_register_cooler(void)
 {
 	/* cooling devices */
 	cl_dev_sysrst = mtk_thermal_cooling_device_register(
@@ -740,8 +734,7 @@ static int mtktspa_register_thermal(void)
 
 	return 0;
 }
-
-void mtktspa_unregister_cooler(void)
+static __maybe_unused void mtktspa_unregister_cooler(void)
 {
 	if (cl_dev_sysrst) {
 		mtk_thermal_cooling_device_unregister(cl_dev_sysrst);
@@ -827,7 +820,7 @@ static void __exit mtktspa_exit(void)
 
 	mtkTTimer_unregister("mtktspa");
 #if Feature_Thro_update
-	del_timer(&pa_stats_timer);
+	timer_delete(&pa_stats_timer);
 #endif
 }
 module_init(mtktspa_init);

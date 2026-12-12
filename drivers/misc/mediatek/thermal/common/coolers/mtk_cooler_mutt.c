@@ -312,7 +312,7 @@ static int clmutt_send_tmd_signal(int level)
 	}
 
 	if (ret == 0 && ptmd_task) {
-		siginfo_t info;
+		struct kernel_siginfo info;
 
 		info.si_signo = SIGIO;
 		info.si_errno = 0;
@@ -364,17 +364,15 @@ static int clmutt_tmd_pid_read(struct seq_file *m, void *v)
 
 static int clmutt_tmd_pid_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, clmutt_tmd_pid_read, PDE_DATA(inode));
+	return single_open(file, clmutt_tmd_pid_read, pde_data(inode));
 }
 
-static const struct file_operations clmutt_tmd_pid_fops = {
-	.owner = THIS_MODULE,
-	.open = clmutt_tmd_pid_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = clmutt_tmd_pid_write,
-	.release = single_release,
-};
+static const struct proc_ops clmutt_tmd_pid_fops = {
+	.proc_open = clmutt_tmd_pid_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = clmutt_tmd_pid_write,
+	.proc_release = single_release,};
 #endif
 
 #if FEATURE_MUTT_V2
@@ -413,7 +411,7 @@ static int clmutt_send_tm_signal(int level)
 	}
 
 	if (ret == 0 && pg_task) {
-		siginfo_t info;
+		struct kernel_siginfo info;
 
 		info.si_signo = SIGIO;
 		info.si_errno = TM_CLIENT_clmutt;
@@ -470,17 +468,15 @@ static int clmutt_tm_pid_read(struct seq_file *m, void *v)
 
 static int clmutt_tm_pid_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, clmutt_tm_pid_read, PDE_DATA(inode));
+	return single_open(file, clmutt_tm_pid_read, pde_data(inode));
 }
 
-static const struct file_operations clmutt_tm_pid_fops = {
-	.owner = THIS_MODULE,
-	.open = clmutt_tm_pid_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = clmutt_tm_pid_write,
-	.release = single_release,
-};
+static const struct proc_ops clmutt_tm_pid_fops = {
+	.proc_open = clmutt_tm_pid_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = clmutt_tm_pid_write,
+	.proc_release = single_release,};
 
 /*
  * cooling device callback functions (mtk_cl_mdoff_ops)
@@ -1448,14 +1444,12 @@ static int _mtk_cl_mutt_proc_open(struct inode *inode, struct file *file)
 	return single_open(file, _mtk_cl_mutt_proc_read, NULL);
 }
 
-static const struct file_operations cl_mutt_fops = {
-	.owner = THIS_MODULE,
-	.open = _mtk_cl_mutt_proc_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = _mtk_cl_mutt_proc_write,
-	.release = single_release,
-};
+static const struct proc_ops cl_mutt_fops = {
+	.proc_open = _mtk_cl_mutt_proc_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = _mtk_cl_mutt_proc_write,
+	.proc_release = single_release,};
 
 #if defined(FEATURE_MUTT_INTERFACE_VER)
 static unsigned int cl_mutt_tuning_param;
@@ -1726,14 +1720,12 @@ static int _mtk_cl_mutt_tuning_open(struct inode *inode, struct file *file)
 	return single_open(file, _mtk_cl_mutt_tuning_read, NULL);
 }
 
-static const struct file_operations clmutt_tuning_fops = {
-	.owner = THIS_MODULE,
-	.open = _mtk_cl_mutt_tuning_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = _mtk_cl_mutt_tuning_write,
-	.release = single_release,
-};
+static const struct proc_ops clmutt_tuning_fops = {
+	.proc_open = _mtk_cl_mutt_tuning_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = _mtk_cl_mutt_tuning_write,
+	.proc_release = single_release,};
 #endif
 
 static int __init mtk_cooler_mutt_init(void)

@@ -66,3 +66,4 @@ obj-$(CONFIG_MTK_JPEG) += jpeg/
 obj-$(CONFIG_MTK_VIDEOCODEC_DRIVER) += videocodec/
 obj-$(CONFIG_MTK_TINYSYS_SCP_SUPPORT) += scp/
 obj-$(CONFIG_MTK_SENSOR_SUPPORT) += sensors-1.0/
+obj-$(CONFIG_MTK_LEGACY_THERMAL) += thermal/

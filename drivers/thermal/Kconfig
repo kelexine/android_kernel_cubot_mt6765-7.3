@@ -139,7 +139,18 @@ config THERMAL_DEFAULT_GOV_BANG_BANG
 	  devices one step at the time, taking into account the trip
 	  point hysteresis.
 
+config THERMAL_DEFAULT_GOV_BACKWARD_COMPATIBLE
+	bool "backward_compatible"
+	depends on THERMAL_GOV_BACKWARD_COMPATIBLE
+	help
+	  Use the backward_compatible governor as default (MTK legacy thermal).
+
 endchoice
+
+config THERMAL_GOV_BACKWARD_COMPATIBLE
+	bool "Backward compatible thermal governor"
+	help
+	  Enable this to manage platform thermals using the MTK backward_compatible governor.
 
 config THERMAL_GOV_FAIR_SHARE
 	bool "Fair-share thermal governor"

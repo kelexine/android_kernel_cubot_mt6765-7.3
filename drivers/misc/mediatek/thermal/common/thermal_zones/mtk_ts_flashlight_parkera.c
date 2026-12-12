@@ -39,13 +39,13 @@
 /* ************************************ */
 static kuid_t uid = KUIDT_INIT(0);
 static kgid_t gid = KGIDT_INIT(1000);
-static DEFINE_SEMAPHORE(sem_mutex);
+static __maybe_unused DEFINE_SEMAPHORE(sem_mutex, 1);
 
 static unsigned int interval;	/* seconds, 0 : no auto polling */
 static int trip_temp[10] = { 120000, 110000, 100000, 90000, 80000,
 				70000, 65000, 60000, 55000, 50000 };
 
-static struct thermal_zone_device *thz_dev;
+static struct mtk_thermal_zone *thz_dev;
 static int kernelmode;
 static int g_THERMAL_TRIP[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 
@@ -65,7 +65,7 @@ static char g_bind9[20] = { 0 };
 #define TEMPERATURE_TBL_SIZE 166
 extern int pascal_project(void);
 extern int parkera_temperature_enable(bool On);
-int get_flashlight_temperature(void)
+static __maybe_unused int get_flashlight_temperature(void)
 {
 	int temp = 0;
 	temp = get_FlashLightNTC_temp();
@@ -74,7 +74,7 @@ int get_flashlight_temperature(void)
 	return temp;
 }
 
-static int mtk_flashlight_get_temp(struct thermal_zone_device *thermal, int *t)
+static int mtk_flashlight_get_temp(struct mtk_thermal_zone *thermal, int *t)
 {
 	*t = get_flashlight_temperature();
 	printk("[%s] T_flashlight get_temp_status, temp_uv, %d\n", __func__, *t);
@@ -83,47 +83,47 @@ static int mtk_flashlight_get_temp(struct thermal_zone_device *thermal, int *t)
 	return 0;
 }
 
-static int mtk_flashlight_bind(struct thermal_zone_device *thermal,
+static int mtk_flashlight_bind(struct mtk_thermal_zone *thermal,
 			     struct thermal_cooling_device *cdev)
 {
 	return 0;
 }
 
-static int mtk_flashlight_unbind(struct thermal_zone_device *thermal,
+static int mtk_flashlight_unbind(struct mtk_thermal_zone *thermal,
 			       struct thermal_cooling_device *cdev)
 {
 	return 0;
 }
 
 static int mtk_flashlight_get_mode(
-struct thermal_zone_device *thermal, enum thermal_device_mode *mode)
+struct mtk_thermal_zone *thermal, enum thermal_device_mode *mode)
 {
 	*mode = (kernelmode) ? THERMAL_DEVICE_ENABLED : THERMAL_DEVICE_DISABLED;
 	return 0;
 }
 
 static int mtk_flashlight_set_mode(
-struct thermal_zone_device *thermal, enum thermal_device_mode mode)
+struct mtk_thermal_zone *thermal, enum thermal_device_mode mode)
 {
 	kernelmode = mode;
 	return 0;
 }
 
 static int mtk_flashlight_get_trip_type(
-struct thermal_zone_device *thermal, int trip, enum thermal_trip_type *type)
+struct mtk_thermal_zone *thermal, int trip, enum thermal_trip_type *type)
 {
 	*type = g_THERMAL_TRIP[trip];
 	return 0;
 }
 
 static int mtk_flashlight_get_trip_temp(
-struct thermal_zone_device *thermal, int trip, int *temp)
+struct mtk_thermal_zone *thermal, int trip, int *temp)
 {
 	*temp = trip_temp[trip];
 	return 0;
 }
 
-static int mtk_flashlight_get_crit_temp(struct thermal_zone_device *thermal,
+static int mtk_flashlight_get_crit_temp(struct mtk_thermal_zone *thermal,
 				      int *temperature)
 {
 	*temperature = mtk_flashlight_TEMP_CRIT;
@@ -131,7 +131,7 @@ static int mtk_flashlight_get_crit_temp(struct thermal_zone_device *thermal,
 }
 
 /* bind callback functions to thermalzone */
-static struct thermal_zone_device_ops mtk_flashlight_dev_ops = {
+static struct mtk_thermal_zone_device_ops mtk_flashlight_dev_ops = {
 	.bind = mtk_flashlight_bind,
 	.unbind = mtk_flashlight_unbind,
 	.get_temp = mtk_flashlight_get_temp,
@@ -215,14 +215,12 @@ static int mtk_flashlight_open(struct inode *inode, struct file *file)
 	return single_open(file, mtk_flashlight_read, NULL);
 }
 
-static const struct file_operations mtkts_flashlight_fops = {
-	.owner = THIS_MODULE,
-	.open = mtk_flashlight_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = mtk_flashlight_write,
-	.release = single_release,
-};
+static const struct proc_ops mtkts_flashlight_fops = {
+	.proc_open = mtk_flashlight_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = mtk_flashlight_write,
+	.proc_release = single_release,};
 
 static int __init mtk_flashlight_init(void)
 {

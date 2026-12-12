@@ -534,14 +534,12 @@ static int amutt_param_open(struct inode *inode, struct file *file)
 	return single_open(file, amutt_param_read, NULL);
 }
 
-static const struct file_operations amutt_param_fops = {
-	.owner = THIS_MODULE,
-	.open = amutt_param_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = amutt_param_write,
-	.release = single_release,
-};
+static const struct proc_ops amutt_param_fops = {
+	.proc_open = amutt_param_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = amutt_param_write,
+	.proc_release = single_release,};
 
 int amutt_asparam_read(struct seq_file *m, void *v)
 {
@@ -609,14 +607,12 @@ static int amutt_asparam_open(struct inode *inode, struct file *file)
 	return single_open(file, amutt_asparam_read, NULL);
 }
 
-static const struct file_operations amutt_asparam_fops = {
-	.owner = THIS_MODULE,
-	.open = amutt_asparam_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = amutt_asparam_write,
-	.release = single_release,
-};
+static const struct proc_ops amutt_asparam_fops = {
+	.proc_open = amutt_asparam_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = amutt_asparam_write,
+	.proc_release = single_release,};
 
 int amutt_dbg_read(struct seq_file *m, void *v)
 {
@@ -665,14 +661,12 @@ static int amutt_dbg_open(struct inode *inode, struct file *file)
 	return single_open(file, amutt_dbg_read, NULL);
 }
 
-static const struct file_operations amutt_dbg_fops = {
-	.owner = THIS_MODULE,
-	.open = amutt_dbg_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = amutt_dbg_write,
-	.release = single_release,
-};
+static const struct proc_ops amutt_dbg_fops = {
+	.proc_open = amutt_dbg_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = amutt_dbg_write,
+	.proc_release = single_release,};
 
 static int amutt_proc_register(void)
 {
