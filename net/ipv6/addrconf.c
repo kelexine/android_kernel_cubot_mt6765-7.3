@@ -2393,6 +2393,10 @@ static int addrconf_ifid_ip6tnl(u8 *eui, struct net_device *dev)
 
 static int ipv6_generate_eui64(u8 *eui, struct net_device *dev)
 {
+	/* MTK CCMNI interfaces receive their IID from the modem */
+	if (strncmp(dev->name, "ccmni", 5) == 0)
+		return -1;
+
 	switch (dev->type) {
 	case ARPHRD_ETHER:
 	case ARPHRD_FDDI:
@@ -4058,6 +4062,7 @@ restart:
 
 	WRITE_ONCE(idev->tstamp, jiffies);
 	idev->ra_mtu = 0;
+	WRITE_ONCE(idev->cnf.ra_mtu, 0);
 
 	/* Last: Shot the device (if unregistered) */
 	if (unregister) {
@@ -6891,6 +6896,13 @@ static const struct ctl_table addrconf_sysctl[] = {
 		.maxlen		= sizeof(int),
 		.mode		= 0644,
 		.proc_handler	= addrconf_sysctl_mtu,
+	},
+	{
+		.procname	= "ra_mtu",
+		.data		= &ipv6_devconf.ra_mtu,
+		.maxlen		= sizeof(int),
+		.mode		= 0644,
+		.proc_handler	= proc_dointvec,
 	},
 	{
 		.procname	= "accept_ra",

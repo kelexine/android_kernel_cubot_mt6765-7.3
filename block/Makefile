@@ -4,6 +4,7 @@
 #
 
 CONTEXT_ANALYSIS := y
+ccflags-$(CONFIG_MTK_BLOCK_TAG) += -I$(srctree)/drivers/misc/mediatek/include
 
 obj-y		:= bdev.o fops.o bio.o elevator.o blk-core.o blk-sysfs.o \
 			blk-flush.o blk-settings.o blk-ioc.o blk-map.o \

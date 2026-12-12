@@ -214,6 +214,8 @@ void mtk_btag_pidlog_map_sg(struct request_queue *q, struct bio *bio,
 		return;
 
 	idx = mtk_btag_pidlog_index(bvec->bv_page);
+	if (idx >= mtk_btag_pidlog_max_entry())
+		return;
 	ppl = mtk_btag_pidlog_entry(idx);
 
 	tmp.pid = ppl->pid;

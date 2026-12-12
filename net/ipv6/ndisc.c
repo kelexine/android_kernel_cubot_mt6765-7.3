@@ -1562,6 +1562,7 @@ skip_routeinfo:
 
 		if (READ_ONCE(in6_dev->ra_mtu) != mtu) {
 			WRITE_ONCE(in6_dev->ra_mtu, mtu);
+			WRITE_ONCE(in6_dev->cnf.ra_mtu, mtu);
 			send_ifinfo_notify = true;
 		}
 

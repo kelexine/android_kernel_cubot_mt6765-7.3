@@ -42,6 +42,9 @@
 
 #include "../base.h"
 #include "power.h"
+#ifdef CONFIG_MTK_AEE_IPANIC
+#include <mt-plat/mboot_params.h>
+#endif
 
 #undef MODULE_PARAM_PREFIX
 #define MODULE_PARAM_PREFIX "pm."
@@ -516,7 +519,13 @@ static int dpm_run_callback(pm_callback_t cb, struct device *dev,
 
 	pm_dev_dbg(dev, state, info);
 	trace_device_pm_callback_start(dev, info, state.event);
+#ifdef CONFIG_MTK_AEE_IPANIC
+	aee_rr_rec_last_sync_func((unsigned long)cb);
+#endif
 	error = cb(dev);
+#ifdef CONFIG_MTK_AEE_IPANIC
+	aee_rr_rec_last_sync_func(0);
+#endif
 	trace_device_pm_callback_end(dev, error);
 	suspend_report_result(dev, cb, error);
 

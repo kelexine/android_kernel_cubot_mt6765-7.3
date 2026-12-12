@@ -49,6 +49,9 @@
 #include "blk-pm.h"
 #include "blk-cgroup.h"
 #include "blk-throttle.h"
+#ifdef CONFIG_MTK_BLOCK_TAG
+#include <mt-plat/mtk_blocktag.h>
+#endif
 #include "blk-ioprio.h"
 #include "error-injection.h"
 
@@ -845,6 +848,9 @@ void submit_bio_noacct(struct bio *bio)
 	if (should_fail_bio(bio))
 		goto end_io;
 	bio_check_ro(bio);
+#ifdef CONFIG_MTK_BLOCK_TAG
+	mtk_btag_pidlog_submit_bio(bio);
+#endif
 	if (!bio_flagged(bio, BIO_REMAPPED)) {
 		if (unlikely(bio_check_eod(bio)))
 			goto end_io;

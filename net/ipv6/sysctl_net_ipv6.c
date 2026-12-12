@@ -249,6 +249,18 @@ static struct ctl_table ipv6_rotable[] = {
 #endif /* CONFIG_NETLABEL */
 };
 
+static int sysctl_optr __read_mostly;
+
+static struct ctl_table mtk_net_optr_table[] = {
+	{
+		.procname	= "optr",
+		.data		= &sysctl_optr,
+		.maxlen		= sizeof(int),
+		.mode		= 0664,
+		.proc_handler	= proc_dointvec,
+	},
+};
+
 static int __net_init ipv6_sysctl_net_init(struct net *net)
 {
 	size_t table_size = ARRAY_SIZE(ipv6_table_template);
@@ -278,6 +290,12 @@ static int __net_init ipv6_sysctl_net_init(struct net *net)
 						      ipv6_table, table_size);
 	if (!net->ipv6.sysctl.hdr)
 		goto out_ipv6_icmp_table;
+
+	net->ipv6.sysctl.mtk_optr_hdr =
+		register_net_sysctl_sz(net, "net", mtk_net_optr_table,
+				       ARRAY_SIZE(mtk_net_optr_table));
+	if (!net->ipv6.sysctl.mtk_optr_hdr)
+		pr_info("[mtk_net] register net sysctl optr failed\n");
 
 	net->ipv6.sysctl.route_hdr = register_net_sysctl_sz(net,
 							    "net/ipv6/route",
@@ -319,6 +337,8 @@ static void __net_exit ipv6_sysctl_net_exit(struct net *net)
 	ipv6_route_table = net->ipv6.sysctl.route_hdr->ctl_table_arg;
 	ipv6_icmp_table = net->ipv6.sysctl.icmp_hdr->ctl_table_arg;
 
+	if (net->ipv6.sysctl.mtk_optr_hdr)
+		unregister_net_sysctl_table(net->ipv6.sysctl.mtk_optr_hdr);
 	unregister_net_sysctl_table(net->ipv6.sysctl.icmp_hdr);
 	unregister_net_sysctl_table(net->ipv6.sysctl.route_hdr);
 	unregister_net_sysctl_table(net->ipv6.sysctl.hdr);

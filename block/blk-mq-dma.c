@@ -5,6 +5,9 @@
 #include <linux/blk-integrity.h>
 #include <linux/blk-mq-dma.h>
 #include "blk.h"
+#ifdef CONFIG_MTK_BLOCK_TAG
+#include <mt-plat/mtk_blocktag.h>
+#endif
 
 static bool __blk_map_iter_next(struct blk_map_iter *iter)
 {
@@ -298,6 +301,16 @@ int __blk_rq_map_sg(struct request *rq, struct scatterlist *sglist,
 		WARN_ON_ONCE(overflows_type(vec.len, unsigned int));
 		sg_set_page(*last_sg, phys_to_page(vec.paddr), vec.len,
 				offset_in_page(vec.paddr));
+#ifdef CONFIG_MTK_BLOCK_TAG
+		if (rq->bio) {
+			struct bio_vec btag_bv = {
+				.bv_page = phys_to_page(vec.paddr),
+				.bv_len = vec.len,
+				.bv_offset = offset_in_page(vec.paddr),
+			};
+			mtk_btag_pidlog_map_sg(rq->q, rq->bio, &btag_bv);
+		}
+#endif
 		nsegs++;
 	}
 
