@@ -136,6 +136,7 @@ err_free_pagelist:
 	return NULL;
 }
 
+void tee_shm_free_ns(struct tee_shm *shm);
 void tee_shm_free_ns(struct tee_shm *shm)
 {
 	size_t i;
@@ -346,14 +347,6 @@ static int __tee_shm_dma_buf_mmap(struct dma_buf *dmabuf,
 	return ret;
 }
 
-static void *map_stub(struct dma_buf *dmabuf, unsigned long length)
-{
-	(void) dmabuf;
-	(void) length;
-
-	return NULL;
-}
-
 static const struct dma_buf_ops tee_static_shm_dma_buf_ops = {
 	.attach = __tee_shm_attach_dma_buf,
 	.detach = __tee_shm_detach_dma_buf,
@@ -361,8 +354,6 @@ static const struct dma_buf_ops tee_static_shm_dma_buf_ops = {
 	.unmap_dma_buf = __tee_shm_dma_buf_unmap_dma_buf,
 	.release = __tee_shm_dma_buf_release,
 	.mmap = __tee_shm_dma_buf_mmap,
-
-	.map = map_stub,
 };
 
 static int tee_static_shm_export(struct tee *tee, struct tee_shm *shm,
@@ -406,7 +397,7 @@ out:
 	return ret;
 }
 
-static int __tee_ns_shm_vma_fault(struct vm_fault *vmf)
+static vm_fault_t __tee_ns_shm_vma_fault(struct vm_fault *vmf)
 {
 	struct vm_area_struct *vma = vmf->vma;
 	struct tee_shm *shm = (struct tee_shm *) vma->vm_private_data;

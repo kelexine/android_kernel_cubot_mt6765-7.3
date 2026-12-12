@@ -78,3 +78,5 @@ obj-$(CONFIG_MTK_ICE_DEBUG) += ice_debug/
 obj-y += rps/
 obj-$(CONFIG_MTK_SECURITY_SW_SUPPORT) += masp/
 obj-$(CONFIG_NFC_CHIP_SUPPORT) += nfc/
+obj-$(CONFIG_MTK_ENABLE_GENIEZONE) += geniezone/
+obj-$(CONFIG_MTK_TRUSTED_MEMORY_SUBSYSTEM) += trusted_mem/

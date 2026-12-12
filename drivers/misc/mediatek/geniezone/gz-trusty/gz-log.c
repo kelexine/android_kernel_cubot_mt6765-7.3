@@ -119,9 +119,11 @@ struct gz_log_context {
 	struct gz_log_state *gls;
 };
 
+#include <linux/panic_notifier.h>
 static struct gz_log_context glctx;
 
-static int __init gz_log_context_init(struct reserved_mem *rmem)
+static int __init gz_log_context_init(unsigned long fdt_node,
+				      struct reserved_mem *rmem)
 {
 	if (!rmem) {
 		pr_info("[%s] ERROR: invalid reserved memory\n", __func__);
@@ -134,7 +136,11 @@ static int __init gz_log_context_init(struct reserved_mem *rmem)
 		__func__, rmem->name, glctx.paddr, glctx.size);
 	return 0;
 }
-RESERVEDMEM_OF_DECLARE(gz_log, "mediatek,gz-log", gz_log_context_init);
+
+static struct reserved_mem_ops gz_log_rmem_ops = {
+	.node_init = gz_log_context_init,
+};
+RESERVEDMEM_OF_DECLARE(gz_log, "mediatek,gz-log", &gz_log_rmem_ops);
 
 static int gz_log_page_init(void)
 {
@@ -361,7 +367,7 @@ static int do_gz_log_read(struct gz_log_state *gls,
 static ssize_t gz_log_read(struct file *file, char __user *buf, size_t size,
 			   loff_t *ppos)
 {
-	struct gz_log_state *gls = PDE_DATA(file_inode(file));
+	struct gz_log_state *gls = pde_data(file_inode(file));
 	int ret = 0;
 
 	/* sanity check */
@@ -378,7 +384,7 @@ static ssize_t gz_log_read(struct file *file, char __user *buf, size_t size,
 
 static int gz_log_open(struct inode *inode, struct file *file)
 {
-	struct gz_log_state *gls = PDE_DATA(inode);
+	struct gz_log_state *gls = pde_data(inode);
 	int ret;
 
 	ret = nonseekable_open(inode, file);
@@ -395,7 +401,7 @@ static int gz_log_release(struct inode *inode, struct file *file)
 
 static unsigned int gz_log_poll(struct file *file, poll_table *wait)
 {
-	struct gz_log_state *gls = PDE_DATA(file_inode(file));
+	struct gz_log_state *gls = pde_data(file_inode(file));
 	int mask = 0;
 
 	if (!is_buf_empty(gls))
@@ -681,12 +687,11 @@ static const struct file_operations gz_trace_on_fops = {
 };
 #endif /* ENABLE_GZ_TRACE_DUMP */
 
-static const struct file_operations proc_gz_log_fops = {
-	.owner = THIS_MODULE,
-	.open = gz_log_open,
-	.read = gz_log_read,
-	.release = gz_log_release,
-	.poll = gz_log_poll,
+static const struct proc_ops proc_gz_log_fops = {
+	.proc_open = gz_log_open,
+	.proc_read = gz_log_read,
+	.proc_release = gz_log_release,
+	.proc_poll = gz_log_poll,
 };
 
 static int trusty_gz_log_probe(struct platform_device *pdev)
@@ -837,7 +842,7 @@ error_alloc_state:
 	return ret;
 }
 
-static int trusty_gz_log_remove(struct platform_device *pdev)
+static void trusty_gz_log_remove(struct platform_device *pdev)
 {
 	int ret = 0;
 	struct gz_log_state *gls = platform_get_drvdata(pdev);
@@ -872,8 +877,6 @@ static int trusty_gz_log_remove(struct platform_device *pdev)
 	mutex_destroy(&gls->lock);
 	kfree(gls);
 	memset(&glctx, 0, sizeof(glctx));
-
-	return 0;
 }
 
 static const struct of_device_id trusty_gz_of_match[] = {

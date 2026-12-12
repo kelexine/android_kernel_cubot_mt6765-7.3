@@ -192,6 +192,7 @@ static int _tipc_k_connect_retry(struct tipc_k_handle *h, const char *port)
 	return rc;
 }
 
+int32_t _setSessionHandle(struct tipc_k_handle h);
 int32_t _setSessionHandle(struct tipc_k_handle h)
 {
 	int32_t session;
@@ -218,6 +219,7 @@ int32_t _setSessionHandle(struct tipc_k_handle h)
 	return session;
 }
 
+void _clearSessionHandle(uint32_t session);
 void _clearSessionHandle(uint32_t session)
 {
 	mutex_lock(&fd_mutex);
@@ -226,6 +228,7 @@ void _clearSessionHandle(uint32_t session)
 }
 
 
+int _getSessionHandle(int32_t session, struct tipc_k_handle **h);
 int _getSessionHandle(int32_t session, struct tipc_k_handle **h)
 {
 	if (session == KREE_SESSION_HANDLE_MAX_SIZE + TEE_ID_TRUSTY)
@@ -240,6 +243,7 @@ int _getSessionHandle(int32_t session, struct tipc_k_handle **h)
 }
 
 
+struct tipc_k_handle *_FdToHandle(int32_t session);
 struct tipc_k_handle *_FdToHandle(int32_t session)
 {
 	struct tipc_k_handle *h = 0;
@@ -252,6 +256,7 @@ struct tipc_k_handle *_FdToHandle(int32_t session)
 	return h;
 }
 
+int32_t _HandleToFd(struct tipc_k_handle h);
 int32_t _HandleToFd(struct tipc_k_handle h)
 {
 	return _setSessionHandle(h);
@@ -368,6 +373,7 @@ static TZ_RESULT KREE_CloseFd(int32_t Fd)
 }
 
 /* GZ client issue command */
+int _gz_client_cmd(int32_t Fd, int session, unsigned int cmd, void *param, int param_size);
 int _gz_client_cmd(int32_t Fd, int session, unsigned int cmd, void *param,
 		   int param_size)
 {
@@ -389,6 +395,7 @@ int _gz_client_cmd(int32_t Fd, int session, unsigned int cmd, void *param,
 }
 
 /* GZ client wait command ack and return value */
+int _gz_client_wait_ret(int32_t Fd, struct gz_syscall_cmd_param *data);
 int _gz_client_wait_ret(int32_t Fd, struct gz_syscall_cmd_param *data)
 {
 	ssize_t rc;
@@ -577,6 +584,7 @@ static int GZ_CopyMemFromBuffer(struct gz_syscall_cmd_param *param)
 }
 
 
+void GZ_RewriteParamMemAddr(struct gz_syscall_cmd_param *param);
 void GZ_RewriteParamMemAddr(struct gz_syscall_cmd_param *param)
 {
 	uint32_t type, size, offset = 0;
@@ -622,6 +630,7 @@ void GZ_RewriteParamMemAddr(struct gz_syscall_cmd_param *param)
 }
 
 
+void make_64_params_local(union MTEEC_PARAM *dst, uint32_t types);
 void make_64_params_local(union MTEEC_PARAM *dst, uint32_t types)
 {
 	int i;
@@ -679,6 +688,7 @@ struct _cpus_cluster_freq cpus_cluster_freq[NR_PPM_CLUSTERS];
 /* static atomic_t boost_cpu[NR_PPM_CLUSTERS]; */
 #endif
 
+int tz_system_nop_std32(uint32_t type, uint64_t value);
 int tz_system_nop_std32(uint32_t type, uint64_t value)
 {
 	int ret;
@@ -775,6 +785,7 @@ static int ree_service_threads(uint32_t type, uint32_t val_a, uint32_t val_b,
 	return 0;
 }
 
+TZ_RESULT _Gz_KreeServiceCall_body(KREE_SESSION_HANDLE handle, uint32_t command, uint32_t paramTypes, union MTEEC_PARAM param[4]);
 TZ_RESULT _Gz_KreeServiceCall_body(KREE_SESSION_HANDLE handle, uint32_t command,
 				   uint32_t paramTypes,
 				   union MTEEC_PARAM param[4])
@@ -871,6 +882,7 @@ TZ_RESULT _Gz_KreeServiceCall_body(KREE_SESSION_HANDLE handle, uint32_t command,
 }
 
 
+TZ_RESULT _GzServiceCall_body(int32_t Fd, unsigned int cmd, struct gz_syscall_cmd_param *param, union MTEEC_PARAM origin[4]);
 TZ_RESULT _GzServiceCall_body(int32_t Fd, unsigned int cmd,
 			      struct gz_syscall_cmd_param *param,
 			      union MTEEC_PARAM origin[4])
@@ -1234,7 +1246,7 @@ u64 KREE_GetSystemCnt(void)
 {
 	u64 cnt = 0;
 
-	cnt = arch_counter_get_cntvct();
+	cnt = __arch_counter_get_cntvct();
 	return cnt;
 }
 
@@ -1252,10 +1264,9 @@ static int tz_system_probe(struct platform_device *pdev)
 	tz_system_dev = pdev;
 	return 0;
 }
-static int tz_system_remove(struct platform_device *pdev)
+static void tz_system_remove(struct platform_device *pdev)
 {
 	KREE_DEBUG("%s\n", __func__);
-	return 0;
 }
 
 #define MODULE_NAME "trusty_gz"
@@ -1275,6 +1286,7 @@ struct platform_driver tz_system_driver = {
 	},
 };
 
+int tz_system_std_call32(u32 smcnr, u32 a0, u32 a1, u32 a2);
 int tz_system_std_call32(u32 smcnr, u32 a0, u32 a1, u32 a2)
 {
 	return trusty_std_call32(tz_system_dev->dev.parent,

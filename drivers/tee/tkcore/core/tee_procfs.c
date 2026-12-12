@@ -18,7 +18,7 @@
 
 #include <asm/barrier.h>
 
-#include <linux/tee_core.h>
+#include "tee_core.h"
 #include <linux/tee_kernel_lowlevel_api.h>
 
 #include <arm_common/teesmc_st.h>
@@ -274,7 +274,7 @@ static ssize_t tee_log_read(struct file *file, char __user *buf,
 	return ret;
 }
 
-int tee_log_open(struct inode *inode, struct file *file)
+static int tee_log_open(struct inode *inode, struct file *file)
 {
 	int ret;
 	struct ulog *ulog;
@@ -305,16 +305,16 @@ int tee_log_open(struct inode *inode, struct file *file)
 	return 0;
 }
 
-int tee_log_release(struct inode *inode, struct file *file)
+static int tee_log_release(struct inode *inode, struct file *file)
 {
 	kfree(file->private_data);
 	return 0;
 }
 
-static const struct file_operations log_tee_ops = {
-	.read = tee_log_read,
-	.open = tee_log_open,
-	.release = tee_log_release,
+static const struct proc_ops log_tee_ops = {
+	.proc_read = tee_log_read,
+	.proc_open = tee_log_open,
+	.proc_release = tee_log_release,
 };
 
 /* Guarantee the idx defined here is consistent with TEE */
@@ -348,7 +348,7 @@ static int tee_trace_open(struct inode *inode, struct file *filp)
 	}
 
 	filp->f_pos = 0UL;
-	filp->private_data = PDE_DATA(inode);
+	filp->private_data = pde_data(inode);
 
 	return 0;
 }
@@ -489,11 +489,11 @@ static int tee_trace_release(struct inode *inode, struct file *file)
 	return 0;
 }
 
-static const struct file_operations log_tee_trace_ops = {
-	.read = tee_trace_read,
-	.write = tee_trace_write,
-	.open = tee_trace_open,
-	.release = tee_trace_release
+static const struct proc_ops log_tee_trace_ops = {
+	.proc_read = tee_trace_read,
+	.proc_write = tee_trace_write,
+	.proc_open = tee_trace_open,
+	.proc_release = tee_trace_release
 };
 
 #include <version.h>
@@ -541,11 +541,8 @@ static ssize_t tee_version_read(struct file *file, char __user *buf,
 	return copy_to_user_str(buf, count, pos, tee_version);
 }
 
-static const struct file_operations tee_version_ops = {
-	.read = tee_version_read,
-	.write = NULL,
-	.open = NULL,
-	.release = NULL
+static const struct proc_ops tee_version_ops = {
+	.proc_read = tee_version_read,
 };
 
 
@@ -558,11 +555,8 @@ static ssize_t drv_version_read(struct file *file, char __user *buf,
 	return copy_to_user_str(buf, count, pos, tkcore_nsdrv_version);
 }
 
-static const struct file_operations drv_version_ops = {
-	.read = drv_version_read,
-	.write = NULL,
-	.open = NULL,
-	.release = NULL
+static const struct proc_ops drv_version_ops = {
+	.proc_read = drv_version_read,
 };
 
 #define TEED_VERSION_SIZE 50
@@ -589,16 +583,14 @@ static ssize_t teed_version_write(struct file *filp, const char __user *buf,
 	if (r < 0)
 		return r;
 
-	teed_version[count + 1] = '\0';
+	teed_version[count] = '\0';
 
 	return count;
 }
 
-static const struct file_operations teed_version_ops = {
-	.read = teed_version_read,
-	.write = teed_version_write,
-	.open = NULL,
-	.release = NULL
+static const struct proc_ops teed_version_ops = {
+	.proc_read = teed_version_read,
+	.proc_write = teed_version_write,
 };
 
 static void remove_entry(void)

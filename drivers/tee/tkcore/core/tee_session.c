@@ -317,6 +317,7 @@ static uint32_t send_cmd_to_user(uint32_t command_id)
 	return ret;
 }
 
+bool teec_notify_event(uint32_t event_type);
 bool teec_notify_event(uint32_t event_type)
 {
 	bool ret = false;
@@ -329,6 +330,7 @@ bool teec_notify_event(uint32_t event_type)
 }
 EXPORT_SYMBOL(teec_notify_event);
 
+int teec_wait_cmd(uint32_t *cmd_id);
 int teec_wait_cmd(uint32_t *cmd_id)
 {
 	/* Wait for signal from DCI handler */

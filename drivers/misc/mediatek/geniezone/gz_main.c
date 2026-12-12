@@ -20,6 +20,7 @@
 #include <linux/kthread.h>
 #include <linux/miscdevice.h>
 #include <linux/module.h>
+#include <linux/platform_device.h>
 #include <linux/of_platform.h>
 #include <linux/slab.h>
 #include <linux/pm_wakeup.h>
@@ -127,7 +128,7 @@ static ssize_t gz_test_store(struct device *dev,
 		return n;
 	}
 
-	strncpy(tmp, buf, 1);
+	strscpy(tmp, buf, min_t(size_t, 2, sizeof(tmp)));
 	tmp[n - 1] = '\0';
 	c = tmp[0];
 
@@ -431,6 +432,7 @@ static int _unregister_session_info(struct file *fp,
 	return ret;
 }
 
+int mtee_sdsp_enable(u32 on);
 int mtee_sdsp_enable(u32 on)
 {
 	if (IS_ERR_OR_NULL(tz_system_dev)) {
@@ -709,7 +711,7 @@ static long tz_client_open_session(struct file *filep, unsigned long arg)
 		return -EFAULT;
 
 	/* Check if can we access UUID string. 10 for min uuid len. */
-	if (!access_ok(VERIFY_READ, (void *)param.data, 10))
+	if (!access_ok((void __user *)(unsigned long)param.data, 10))
 		return -EFAULT;
 
 	KREE_DEBUG("%s: uuid addr = 0x%llx\n", __func__, param.data);
@@ -789,7 +791,7 @@ static long tz_client_tee_service(struct file *file, unsigned long arg,
 	}
 
 	if (cparam.paramTypes != TZPT_NONE || cparam.param) {
-		if (!access_ok(VERIFY_READ, (void *)cparam.param,
+		if (!access_ok((void __user *)(unsigned long)cparam.param,
 			sizeof(oparam)))
 			return -EFAULT;
 
@@ -841,7 +843,7 @@ static long tz_client_tee_service(struct file *file, unsigned long arg,
 				ubuf, ubuf_sz);
 
 			if (type != TZPT_MEM_OUTPUT) {
-				if (!access_ok(VERIFY_READ, ubuf, ubuf_sz)) {
+				if (!access_ok(ubuf, ubuf_sz)) {
 					KREE_ERR("%s: cannnot read mem\n",
 						__func__);
 					cret = -EFAULT;
@@ -849,7 +851,7 @@ static long tz_client_tee_service(struct file *file, unsigned long arg,
 				}
 			}
 			if (type != TZPT_MEM_INPUT) {
-				if (!access_ok(VERIFY_WRITE, ubuf, ubuf_sz)) {
+				if (!access_ok(ubuf, ubuf_sz)) {
 					KREE_ERR("%s: cannnot write mem\n",
 						__func__);
 					cret = -EFAULT;
@@ -1232,6 +1234,7 @@ us_map_fail:
 	return cret;
 }
 
+int gz_adjust_task_attr(struct trusty_task_attr *manual_task_attr);
 int gz_adjust_task_attr(struct trusty_task_attr *manual_task_attr)
 {
 	if (IS_ERR_OR_NULL(tz_system_dev)) {
@@ -1242,6 +1245,7 @@ int gz_adjust_task_attr(struct trusty_task_attr *manual_task_attr)
 	return trusty_adjust_task_attr(tz_system_dev->dev.parent, manual_task_attr);
 }
 
+TZ_RESULT gz_manual_adjust_trusty_wq_attr(char __user *user_req);
 TZ_RESULT gz_manual_adjust_trusty_wq_attr(char __user *user_req)
 {
 	int err;

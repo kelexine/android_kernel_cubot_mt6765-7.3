@@ -16,6 +16,7 @@
 #include <linux/interrupt.h>
 #include <linux/arm-smccc.h>
 #include <linux/soc/mediatek/mtk_sip_svc.h>
+#include "private/tmem_priv.h"
 #if IS_ENABLED(CONFIG_MTK_EMI)
 #include <memory/mediatek/emi.h>
 #endif

@@ -221,15 +221,10 @@ static ssize_t tmem_write(struct file *file, const char __user *buffer,
 	return count;
 }
 
-static const struct file_operations tmem_fops = {
-	.owner = THIS_MODULE,
-	.open = tmem_open,
-	.release = tmem_release,
-	.unlocked_ioctl = NULL,
-#if IS_ENABLED(CONFIG_COMPAT)
-	.compat_ioctl = NULL,
-#endif
-	.write = tmem_write,
+static const struct proc_ops tmem_fops = {
+	.proc_open = tmem_open,
+	.proc_release = tmem_release,
+	.proc_write = tmem_write,
 };
 
 static void trusted_mem_create_proc_entry(void)
@@ -302,7 +297,7 @@ static int trusted_mem_init(struct platform_device *pdev)
 	return TMEM_OK;
 }
 
-static int trusted_mem_exit(struct platform_device *pdev)
+static void trusted_mem_exit(struct platform_device *pdev)
 {
 #if IS_ENABLED(CONFIG_MTK_GZ_KREE)
 	tmem_mpu_vio_exit();
@@ -322,8 +317,6 @@ static int trusted_mem_exit(struct platform_device *pdev)
 #endif
 
 	trusted_mem_subsys_exit();
-
-	return 0;
 }
 
 static const struct of_device_id tm_of_match_table[] = {

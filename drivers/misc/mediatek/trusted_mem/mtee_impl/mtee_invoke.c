@@ -35,6 +35,7 @@
 #include "public/mtee_regions.h"
 /* clang-format off */
 #include "mtee_impl/mtee_ops.h"
+#include "mtee_impl/mtee_invoke.h"
 /* clang-format on */
 #include "tee_impl/tee_ops.h"
 

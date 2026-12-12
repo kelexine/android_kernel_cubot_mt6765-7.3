@@ -177,6 +177,7 @@ static void xfer_dequeue_waiters(struct tee_smc_xfer_ctl *ctl)
 		complete(&ctl->smc_comp);
 }
 
+void __call_tee(struct smc_param *p);
 void __call_tee(struct smc_param *p)
 {
 	/* NOTE!!! we remove the e_lock_teez(ptee) here !!!! */
@@ -203,6 +204,7 @@ inline void smc_xfer(struct smc_param *p)
 	__smc_xfer(&tee_smc_xfer_ctl, p);
 }
 
+int tee_init_smc_xfer(void);
 int tee_init_smc_xfer(void)
 {
 	int r;
@@ -227,6 +229,7 @@ err:
 	return r;
 }
 
+void tee_exit_smc_xfer(void);
 void tee_exit_smc_xfer(void)
 {
 	struct tee_smc_xfer_ctl *ctl = &tee_smc_xfer_ctl;

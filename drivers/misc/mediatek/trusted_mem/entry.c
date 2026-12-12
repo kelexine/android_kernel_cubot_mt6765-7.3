@@ -31,6 +31,7 @@
 #include "private/tmem_error.h"
 #include "private/tmem_utils.h"
 #include "private/tmem_device.h"
+#include "private/tmem_entry.h"
 #include "private/tmem_priv.h"
 #include "private/tmem_cfg.h"
 

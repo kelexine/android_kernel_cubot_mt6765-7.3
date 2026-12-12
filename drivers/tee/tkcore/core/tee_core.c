@@ -19,7 +19,8 @@
 #include <linux/sched.h>
 #include <linux/version.h>
 
-#include "linux/tee_core.h"
+#include <linux/compat.h>
+#include "tee_core.h"
 #include "linux/tee_ioc.h"
 #include <linux/tee_client_api.h>
 
@@ -81,7 +82,7 @@ EXPORT_SYMBOL(tee_unmap_cached_shm);
 static char *_tee_supp_app_name = "teed";
 
 /* Store the class misc reference */
-static struct class *misc_class;
+static const struct class *misc_class;
 
 static int device_match(struct device *device, const void *devname)
 {
@@ -955,6 +956,5 @@ module_exit(tee_core_exit);
 
 MODULE_AUTHOR("TrustKernel");
 MODULE_DESCRIPTION("TrustKernel TKCore TEEC v1.0");
-MODULE_SUPPORTED_DEVICE("");
 MODULE_VERSION(_TEE_CORE_FW_VER);
 MODULE_LICENSE("GPL");

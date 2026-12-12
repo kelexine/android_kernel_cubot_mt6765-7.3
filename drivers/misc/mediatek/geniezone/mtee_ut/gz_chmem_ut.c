@@ -170,6 +170,7 @@ INIT_UNITTESTS;
 int _available_mcm_num;
 
 #if ssmr_fun
+void _show_t_CM_ary(void);
 void _show_t_CM_ary(void)
 {
 	int i;
@@ -185,29 +186,29 @@ void _show_t_CM_ary(void)
 		switch (_t_CM_ary[i].region_id) {
 #if ssmr_ready_for_mcm
 		case MTEE_MCHUNKS_PROT:
-			strncpy(mstr, "PROT_SHAREDMEM", 14);
+			strscpy(mstr, "PROT_SHAREDMEM", sizeof(mstr));
 			break;
 		case MTEE_MCHUNKS_SDSP_SHARED_VPU_TEE:
-			strncpy(mstr, "SDSP_TEE_SHAREDMEM (VPU_TEE)", 28);
+			strscpy(mstr, "SDSP_TEE_SHAREDMEM (VPU_TEE)", sizeof(mstr));
 			break;
 		case MTEE_MCHUNKS_SDSP_SHARED_MTEE_TEE:
-			strncpy(mstr, "SDSP_TEE_SHAREDMEM (MTEE_TEE)", 29);
+			strscpy(mstr, "SDSP_TEE_SHAREDMEM (MTEE_TEE)", sizeof(mstr));
 			break;
 		case MTEE_MCHUNKS_SDSP_SHARED_VPU_MTEE_TEE:
-			strncpy(mstr, "SDSP_TEE_SHAREDMEM (VPU_MTEE_TEE)", 33);
+			strscpy(mstr, "SDSP_TEE_SHAREDMEM (VPU_MTEE_TEE)", sizeof(mstr));
 			break;
 		case MTEE_MCHUNKS_SDSP:
-			strncpy(mstr, "SDSP_FIRMWARE", 13);
+			strscpy(mstr, "SDSP_FIRMWARE", sizeof(mstr));
 			break;
 		case MTEE_MCHUNKS_HAPP:
-			strncpy(mstr, "TA_ELF", 6);
+			strscpy(mstr, "TA_ELF", sizeof(mstr));
 			break;
 		case MTEE_MCHUNKS_HAPP_EXTRA:
-			strncpy(mstr, "PROT_SHAREDMEM", 14);
+			strscpy(mstr, "PROT_SHAREDMEM", sizeof(mstr));
 			break;
 #endif
 		default:
-			strncpy(mstr, "non", 3);
+			strscpy(mstr, "non", sizeof(mstr));
 			break;
 		}
 
@@ -260,6 +261,7 @@ static int ssmr_put(u32 feat)
 	return TZ_RESULT_SUCCESS;
 }
 
+TZ_RESULT _get_MCM_from_SSMR(void);
 TZ_RESULT _get_MCM_from_SSMR(void)
 {
 	uint64_t pa = 0x0ULL;
@@ -301,6 +303,7 @@ TZ_RESULT _get_MCM_from_SSMR(void)
 	return TZ_RESULT_SUCCESS;
 }
 
+void _free_MCM_to_SSMR(void);
 void _free_MCM_to_SSMR(void)
 {
 	int i;
@@ -312,6 +315,7 @@ void _free_MCM_to_SSMR(void)
 		ssmr_put(_t_CM_ary[i].feat);
 }
 
+int _set_test_size(uint32_t region_id, uint32_t _test_sz_beg, uint32_t _test_sz_end);
 int _set_test_size(uint32_t region_id, uint32_t _test_sz_beg,
 		   uint32_t _test_sz_end)
 {
@@ -346,6 +350,7 @@ int _set_test_size(uint32_t region_id, uint32_t _test_sz_beg,
 #if common_fun
 /*common function*/
 /*create session*/
+int _create_session(const char *srv_name, KREE_SESSION *sn);
 int _create_session(const char *srv_name, KREE_SESSION *sn)
 {
 	int ret;
@@ -360,6 +365,7 @@ int _create_session(const char *srv_name, KREE_SESSION *sn)
 }
 
 /*close session*/
+int _close_session(KREE_SESSION sn);
 int _close_session(KREE_SESSION sn)
 {
 	int ret;
@@ -374,6 +380,7 @@ int _close_session(KREE_SESSION sn)
 }
 
 /*append multi-chunk memory*/
+int _append_chmem(uint32_t test_type, KREE_SESSION append_sn, KREE_HANDLE *append_hd, uint64_t pa, uint32_t size, uint32_t region_id);
 int _append_chmem(uint32_t test_type, KREE_SESSION append_sn,
 		  KREE_HANDLE *append_hd, uint64_t pa, uint32_t size,
 		  uint32_t region_id)
@@ -403,6 +410,7 @@ int _append_chmem(uint32_t test_type, KREE_SESSION append_sn,
 }
 
 /*release multi-chunk memory*/
+int _release_chmem(uint32_t test_type, KREE_SESSION append_sn, KREE_HANDLE append_hd);
 int _release_chmem(uint32_t test_type, KREE_SESSION append_sn,
 		   KREE_HANDLE append_hd)
 {
@@ -423,6 +431,7 @@ int _release_chmem(uint32_t test_type, KREE_SESSION append_sn,
 }
 
 /*alloc from a chunk memory*/
+int _alloc_chmem(uint32_t test_type, KREE_SESSION alloc_sn, KREE_HANDLE *alloc_hd, KREE_HANDLE append_hd, int alloc_size, int alignment, int flags);
 int _alloc_chmem(uint32_t test_type, KREE_SESSION alloc_sn,
 		 KREE_HANDLE *alloc_hd, KREE_HANDLE append_hd,
 		 int alloc_size, int alignment, int flags)
@@ -460,6 +469,7 @@ int _alloc_chmem(uint32_t test_type, KREE_SESSION alloc_sn,
 }
 
 /*unref from a chunk memory*/
+int _free_chmem(uint32_t test_type, KREE_SESSION alloc_sn, KREE_HANDLE alloc_hd);
 int _free_chmem(uint32_t test_type, KREE_SESSION alloc_sn, KREE_HANDLE alloc_hd)
 {
 	int ret, count;
@@ -480,6 +490,7 @@ int _free_chmem(uint32_t test_type, KREE_SESSION alloc_sn, KREE_HANDLE alloc_hd)
 }
 
 /*reference an allocated chunk memory*/
+int _ref_chmem(uint32_t test_type, KREE_SESSION alloc_sn, KREE_HANDLE alloc_hd);
 int _ref_chmem(uint32_t test_type, KREE_SESSION alloc_sn, KREE_HANDLE alloc_hd)
 {
 	int ret;
@@ -496,6 +507,7 @@ int _ref_chmem(uint32_t test_type, KREE_SESSION alloc_sn, KREE_HANDLE alloc_hd)
 }
 
 /*cmd: echo @ 0x9995*/
+int _query_chmem(uint32_t test_type, KREE_SESSION echo_sn, KREE_HANDLE alloc_hd, uint32_t cmd);
 int _query_chmem(uint32_t test_type, KREE_SESSION echo_sn,
 		 KREE_HANDLE alloc_hd, uint32_t cmd)
 {
@@ -520,6 +532,7 @@ typedef int (*_ut_func_case) (uint32_t test_type, KREE_SESSION alloc_sn,
 			      int alignment, int flags, int _alloc_num,
 			      KREE_HANDLE *alloc_hd);
 
+int _mcm_test_body_saturation(uint32_t test_type, KREE_SESSION alloc_sn, KREE_HANDLE append_hd, int alloc_size, int alignment, int flags, int _alloc_num, KREE_HANDLE *alloc_hd);
 int _mcm_test_body_saturation(uint32_t test_type, KREE_SESSION alloc_sn,
 	KREE_HANDLE append_hd, int alloc_size,
 	int alignment, int flags, int _alloc_num,
@@ -571,6 +584,7 @@ int _mcm_test_body_saturation(uint32_t test_type, KREE_SESSION alloc_sn,
 }
 
 
+int _mcm_test_body_all_funs(uint32_t test_type, KREE_SESSION alloc_sn, KREE_HANDLE append_hd, int alloc_size, int alignment, int flags, int _alloc_num, KREE_HANDLE *alloc_hd);
 int _mcm_test_body_all_funs(uint32_t test_type, KREE_SESSION alloc_sn,
 			    KREE_HANDLE append_hd, int alloc_size,
 			    int alignment, int flags, int _alloc_num,
@@ -645,6 +659,7 @@ int _mcm_test_body_all_funs(uint32_t test_type, KREE_SESSION alloc_sn,
 	return TZ_RESULT_SUCCESS;
 }
 
+int _mcm_test_body_main(_ut_func_case _ut_func, uint32_t test_type, KREE_SESSION alloc_sn, KREE_HANDLE append_hd, int alloc_size, int _alloc_num, KREE_HANDLE *alloc_hd);
 int _mcm_test_body_main(_ut_func_case _ut_func, uint32_t test_type,
 			KREE_SESSION alloc_sn, KREE_HANDLE append_hd,
 			int alloc_size, int _alloc_num, KREE_HANDLE *alloc_hd)
@@ -687,6 +702,7 @@ int _mcm_test_body_main(_ut_func_case _ut_func, uint32_t test_type,
 	return ret;
 }
 
+TZ_RESULT _mcm_test_main(void);
 TZ_RESULT _mcm_test_main(void)
 {
 	TZ_RESULT ret;

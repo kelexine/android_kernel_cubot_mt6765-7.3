@@ -151,6 +151,7 @@ static struct device_attribute device_attrs[] = {
 	__ATTR(conf, 0444, conf_show, NULL),
 };
 
+int tee_init_sysfs(struct tee *tee);
 int tee_init_sysfs(struct tee *tee)
 {
 	int i, error = 0;
@@ -184,6 +185,7 @@ int tee_init_sysfs(struct tee *tee)
 	return error;
 }
 
+void tee_cleanup_sysfs(struct tee *tee);
 void tee_cleanup_sysfs(struct tee *tee)
 {
 	int i;

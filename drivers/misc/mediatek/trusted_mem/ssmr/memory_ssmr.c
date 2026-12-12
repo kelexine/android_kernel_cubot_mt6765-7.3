@@ -468,6 +468,7 @@ static int set_memory_mapping(unsigned long start, phys_addr_t size, int map)
 	pud_t *pud;
 	pmd_t *pmd;
 	pgd_t *pgd;
+	p4d_t *p4d;
 	spinlock_t *plt;
 
 	if ((start != (start & PMD_MASK)) || (size != (size & PMD_MASK))
@@ -483,7 +484,7 @@ static int set_memory_mapping(unsigned long start, phys_addr_t size, int map)
 
 	/* flush dcache when unmap */
 	if (!map)
-		__flush_dcache_area((void *)start, size);
+		dcache_clean_inval_poc(start, start + size);
 
 	while (address < (start + size)) {
 
@@ -494,7 +495,13 @@ static int set_memory_mapping(unsigned long start, phys_addr_t size, int map)
 			goto fail;
 		}
 
-		pud = pud_offset(pgd, address);
+		p4d = p4d_offset(pgd, address);
+		if (p4d_none(*p4d) || p4d_bad(*p4d)) {
+			pr_info("bad p4d break\n");
+			goto fail;
+		}
+
+		pud = pud_offset(p4d, address);
 
 		if (pud_none(*pud) || pud_bad(*pud)) {
 			pr_info("bad pud break\n");
@@ -515,9 +522,9 @@ static int set_memory_mapping(unsigned long start, phys_addr_t size, int map)
 
 		plt = pmd_lock(&init_mm, pmd);
 		if (map)
-			set_pmd(pmd, __pmd(pmd_val(*pmd) | PMD_SECT_VALID));
+			set_pmd(pmd, __pmd(pmd_val(*pmd) | PMD_TYPE_SECT));
 		else
-			set_pmd(pmd, __pmd(pmd_val(*pmd) & ~PMD_SECT_VALID));
+			set_pmd(pmd, __pmd(pmd_val(*pmd) & ~PMD_TYPE_SECT));
 
 		spin_unlock(plt);
 		address += PMD_SIZE;

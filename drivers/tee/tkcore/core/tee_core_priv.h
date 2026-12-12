@@ -6,7 +6,7 @@
 #ifndef __TEE_CORE_PRIV_H__
 #define __TEE_CORE_PRIV_H__
 
-#include "linux/tee_core.h"
+#include "tee_core.h"
 #include "linux/tee_ioc.h"
 
 /* from tee_core_module.c */

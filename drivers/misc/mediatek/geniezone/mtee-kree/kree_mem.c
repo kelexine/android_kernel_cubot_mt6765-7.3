@@ -621,6 +621,7 @@ TZ_RESULT KREE_AllocSecuremem(KREE_SESSION_HANDLE session,
 	return ret;
 }
 
+TZ_RESULT KREE_ZallocSecuremem(KREE_SESSION_HANDLE session, KREE_SECUREMEM_HANDLE *mem_handle, uint32_t alignment, uint32_t size);
 TZ_RESULT KREE_ZallocSecuremem(KREE_SESSION_HANDLE session,
 	KREE_SECUREMEM_HANDLE *mem_handle, uint32_t alignment, uint32_t size)
 {
@@ -964,6 +965,7 @@ TZ_RESULT KREE_UnreferenceSecureMultichunkmem(KREE_SESSION_HANDLE session,
 
 /*for ION */
 /*input mem_handle to get ION_Handle*/
+TZ_RESULT KREE_ION_QueryIONHandle(KREE_SESSION_HANDLE session, KREE_SECUREMEM_HANDLE mem_handle, KREE_ION_HANDLE *IONHandle);
 TZ_RESULT KREE_ION_QueryIONHandle(KREE_SESSION_HANDLE session,
 	KREE_SECUREMEM_HANDLE mem_handle, KREE_ION_HANDLE *IONHandle)
 {
@@ -1299,6 +1301,7 @@ TZ_RESULT KREE_AllocSecurechunkmemWithTag(KREE_SESSION_HANDLE session,
 	return TZ_RESULT_ERROR_NOT_SUPPORTED;
 }
 
+TZ_RESULT KREE_ReferenceSecurechunkmem(KREE_SESSION_HANDLE session, KREE_SECURECM_HANDLE cm_handle);
 TZ_RESULT KREE_ReferenceSecurechunkmem(KREE_SESSION_HANDLE session,
 	KREE_SECURECM_HANDLE cm_handle)
 {
@@ -1306,6 +1309,7 @@ TZ_RESULT KREE_ReferenceSecurechunkmem(KREE_SESSION_HANDLE session,
 	return TZ_RESULT_ERROR_NOT_SUPPORTED;
 }
 
+TZ_RESULT KREE_UnreferenceSecurechunkmem(KREE_SESSION_HANDLE session, KREE_SECURECM_HANDLE cm_handle);
 TZ_RESULT KREE_UnreferenceSecurechunkmem(KREE_SESSION_HANDLE session,
 	KREE_SECURECM_HANDLE cm_handle)
 {
@@ -1313,6 +1317,7 @@ TZ_RESULT KREE_UnreferenceSecurechunkmem(KREE_SESSION_HANDLE session,
 	return TZ_RESULT_ERROR_NOT_SUPPORTED;
 }
 
+TZ_RESULT KREE_ReadSecurechunkmem(KREE_SESSION_HANDLE session, uint32_t offset, uint32_t size, void *buffer);
 TZ_RESULT KREE_ReadSecurechunkmem(KREE_SESSION_HANDLE session,
 	uint32_t offset, uint32_t size, void *buffer)
 {
@@ -1320,6 +1325,7 @@ TZ_RESULT KREE_ReadSecurechunkmem(KREE_SESSION_HANDLE session,
 	return TZ_RESULT_ERROR_NOT_SUPPORTED;
 }
 
+TZ_RESULT KREE_WriteSecurechunkmem(KREE_SESSION_HANDLE session, uint32_t offset, uint32_t size, void *buffer);
 TZ_RESULT KREE_WriteSecurechunkmem(KREE_SESSION_HANDLE session,
 	uint32_t offset, uint32_t size, void *buffer)
 {
@@ -1327,6 +1333,7 @@ TZ_RESULT KREE_WriteSecurechunkmem(KREE_SESSION_HANDLE session,
 	return TZ_RESULT_ERROR_NOT_SUPPORTED;
 }
 
+TZ_RESULT KREE_GetSecurechunkReleaseSize(KREE_SESSION_HANDLE session, uint32_t *size);
 TZ_RESULT KREE_GetSecurechunkReleaseSize(KREE_SESSION_HANDLE session,
 	uint32_t *size)
 {
@@ -1334,6 +1341,7 @@ TZ_RESULT KREE_GetSecurechunkReleaseSize(KREE_SESSION_HANDLE session,
 	return TZ_RESULT_ERROR_NOT_SUPPORTED;
 }
 
+TZ_RESULT KREE_StartSecurechunkmemSvc(KREE_SESSION_HANDLE session, unsigned long start_pa, uint32_t size);
 TZ_RESULT KREE_StartSecurechunkmemSvc(KREE_SESSION_HANDLE session,
 	unsigned long start_pa, uint32_t size)
 {
@@ -1341,6 +1349,7 @@ TZ_RESULT KREE_StartSecurechunkmemSvc(KREE_SESSION_HANDLE session,
 	return TZ_RESULT_ERROR_NOT_SUPPORTED;
 }
 
+TZ_RESULT KREE_StopSecurechunkmemSvc(KREE_SESSION_HANDLE session, unsigned long *cm_pa, uint32_t *size);
 TZ_RESULT KREE_StopSecurechunkmemSvc(KREE_SESSION_HANDLE session,
 	unsigned long *cm_pa, uint32_t *size)
 {
@@ -1348,6 +1357,7 @@ TZ_RESULT KREE_StopSecurechunkmemSvc(KREE_SESSION_HANDLE session,
 	return TZ_RESULT_ERROR_NOT_SUPPORTED;
 }
 
+TZ_RESULT KREE_QuerySecurechunkmem(KREE_SESSION_HANDLE session, unsigned long *cm_pa, uint32_t *size);
 TZ_RESULT KREE_QuerySecurechunkmem(KREE_SESSION_HANDLE session,
 	unsigned long *cm_pa, uint32_t *size)
 {
@@ -1355,6 +1365,7 @@ TZ_RESULT KREE_QuerySecurechunkmem(KREE_SESSION_HANDLE session,
 	return TZ_RESULT_ERROR_NOT_SUPPORTED;
 }
 
+TZ_RESULT KREE_GetTEETotalSize(KREE_SESSION_HANDLE session, uint32_t *size);
 TZ_RESULT KREE_GetTEETotalSize(KREE_SESSION_HANDLE session, uint32_t *size)
 {
 	KREE_DEBUG("[%s] not support!\n", __func__);

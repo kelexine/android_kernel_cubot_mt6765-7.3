@@ -657,14 +657,13 @@ int tipc_chan_connect(struct tipc_chan *chan, const char *name)
 	msg->type = TIPC_CTRL_MSGTYPE_CONN_REQ;
 	msg->body_len = sizeof(*body);
 
-	strncpy(body->name, name, sizeof(body->name));
-	body->name[sizeof(body->name) - 1] = '\0';
+	strscpy(body->name, name, sizeof(body->name));
 
 	mutex_lock(&chan->lock);
 	switch (chan->state) {
 	case TIPC_DISCONNECTED:
 		/* save service name we are connecting to */
-		strncpy(chan->srv_name, body->name, sizeof(body->name) - 1);
+		strscpy(chan->srv_name, body->name, sizeof(chan->srv_name));
 
 		fill_msg_hdr(txbuf, chan->local, TIPC_CTRL_ADDR);
 		err = vds_queue_txbuf(chan->vds, txbuf);
@@ -800,6 +799,7 @@ static int dn_wait_for_reply(struct tipc_dn_chan *dn, int timeout)
 	return ret;
 }
 
+struct tipc_msg_buf *dn_handle_msg(void *data, struct tipc_msg_buf *rxbuf);
 struct tipc_msg_buf *dn_handle_msg(void *data, struct tipc_msg_buf *rxbuf)
 {
 	struct tipc_dn_chan *dn = data;
@@ -1209,8 +1209,7 @@ static char *strdup_s(const char *str)
 	if (!tmp)
 		return ERR_PTR(-ENOMEM);
 
-	strncpy(tmp, str, lens);
-	tmp[lens] = '\0';
+	strscpy(tmp, str, lens + 1);
 	return tmp;
 }
 
@@ -1910,11 +1909,16 @@ static int tipc_virtio_probe(struct virtio_device *vdev)
 	snprintf(vds->txvq_name, MAX_DEV_NAME_LEN, "%s-txvq",
 		 config.dev_name.tee_name);
 
-	vq_names[0] = vds->rxvq_name;
-	vq_names[1] = vds->txvq_name;
 	/* find tx virtqueues (rx and tx and in this order) */
-	err = vdev->config->find_vqs(vdev, 2, vqs, vq_cbs,
-				     (const char **)vq_names, NULL, NULL);
+	{
+		struct virtqueue_info vqs_info[2] = {
+			{ .name = vds->rxvq_name, .callback = vq_cbs[0] },
+			{ .name = vds->txvq_name, .callback = vq_cbs[1] },
+		};
+
+		(void)vq_names;
+		err = virtio_find_vqs(vdev, 2, vqs, vqs_info, NULL);
+	}
 
 	if (err)
 		goto err_find_vqs;
@@ -2030,7 +2034,7 @@ static int __init tipc_init(void)
 	}
 
 	tipc_major = MAJOR(dev);
-	tipc_class = class_create(THIS_MODULE, KBUILD_MODNAME);
+	tipc_class = class_create(KBUILD_MODNAME);
 	if (IS_ERR(tipc_class)) {
 		ret = PTR_ERR(tipc_class);
 		pr_info("%s: class_create failed: %d\n", __func__, ret);

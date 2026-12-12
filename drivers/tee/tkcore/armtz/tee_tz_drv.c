@@ -15,7 +15,7 @@
 #include <linux/version.h>
 #include <linux/init.h>
 
-#include <linux/tee_core.h>
+#include "tee_core.h"
 #include <linux/tee_ioc.h>
 
 #include <tee_shm.h>
@@ -144,7 +144,7 @@ static void handle_rpc_func_cmd_to_supplicant(struct tee_tz *ptee,
 		case TEESMC_ATTR_TYPE_VALUE_INPUT:
 		case TEESMC_ATTR_TYPE_VALUE_INOUT:
 			inv.cmds[n].fd = (int)params[n].u.value.a;
-		/* Fall through */
+			fallthrough;
 		case TEESMC_ATTR_TYPE_VALUE_OUTPUT:
 			inv.cmds[n].type = TEE_RPC_VALUE;
 			break;
@@ -1108,7 +1108,7 @@ static int configure_shm(struct tee_tz *ptee)
 	if (ptee->shm_cached)
 		ptee->shm_vaddr = tee_map_cached_shm(ptee->shm_paddr, shm_size);
 	else
-		ptee->shm_vaddr = ioremap_nocache(ptee->shm_paddr, shm_size);
+		ptee->shm_vaddr = ioremap(ptee->shm_paddr, shm_size);
 
 	if (ptee->shm_vaddr == NULL) {
 		pr_err("shm ioremap failed\n");
@@ -1301,13 +1301,12 @@ bail0:
 	return ret;
 }
 
-static int tz_tee_remove(struct platform_device *pdev)
+static void tz_tee_remove(struct platform_device *pdev)
 {
 	struct tee *tee = platform_get_drvdata(pdev);
 
 	tz_tee_deinit(pdev);
 	tee_core_del(tee);
-	return 0;
 }
 
 static const struct of_device_id tz_tee_match[] = {
@@ -1390,6 +1389,5 @@ module_exit(tee_tz_exit);
 
 MODULE_AUTHOR("TrustKernel");
 MODULE_DESCRIPTION("TrustKernel TKCore TZ driver");
-MODULE_SUPPORTED_DEVICE("");
 MODULE_LICENSE("GPL");
 MODULE_VERSION("1.0");

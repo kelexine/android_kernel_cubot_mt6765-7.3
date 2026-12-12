@@ -1,18 +1,13 @@
 # SPDX-License-Identifier: GPL-2.0
 # Copyright (c) 2015-2019 TrustKernel Incorporated
 
-ifneq ($(strip $(M)),)
-	obj-m += tkcore.o
-else
-	obj-y += tkcore.o
-endif
+obj-y += tkcore.o
 
-M ?=$(srctree)/drivers/tee/tkcore
+TKCORE_DIR := $(srctree)/drivers/tee/tkcore
 
-#ccflags-y+=-Werror
-ccflags-y += -I$(M)/include/linux
-ccflags-y += -I$(M)/include
-ccflags-y += -I$(M)
+ccflags-y += -I$(TKCORE_DIR)/include/linux
+ccflags-y += -I$(TKCORE_DIR)/include
+ccflags-y += -I$(TKCORE_DIR)
 
 tkcore-objs:= \
 		tee_core.o \

@@ -10,7 +10,7 @@
 #include <linux/vmalloc.h>
 
 #include "linux/tee_kernel_api.h"
-#include "linux/tee_core.h"
+#include "tee_core.h"
 #include "linux/tee_ioc.h"
 
 #include "tee_core_priv.h"
@@ -44,10 +44,10 @@ TEEC_Result TEEC_InitializeContext(const char *name,
 	context->fd = 0;
 
 	if (name == NULL)
-		strncpy(context->devname, TEE_TZ_DEVICE_NAME,
+		strscpy(context->devname, TEE_TZ_DEVICE_NAME,
 			sizeof(context->devname));
 	else
-		strncpy(context->devname, name, sizeof(context->devname));
+		strscpy(context->devname, name, sizeof(context->devname));
 
 	tee = tee_get_tee(context->devname);
 	if (!tee) {

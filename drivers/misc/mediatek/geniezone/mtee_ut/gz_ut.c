@@ -114,6 +114,7 @@ int dma_test(void *args)
 	return 0;
 }
 
+int tipc_test_send(struct tipc_k_handle *handle, void *param, int param_size);
 int tipc_test_send(struct tipc_k_handle *handle, void *param, int param_size)
 {
 	ssize_t rc;
@@ -130,6 +131,7 @@ int tipc_test_send(struct tipc_k_handle *handle, void *param, int param_size)
 	return rc;
 }
 
+int tipc_test_rcv(struct tipc_k_handle *handle, void *data, size_t len);
 int tipc_test_rcv(struct tipc_k_handle *handle, void *data, size_t len)
 {
 	ssize_t rc;
@@ -187,6 +189,7 @@ int gz_tipc_test(void *args)
 }
 
 
+int check_gp_inout_mem(char *buffer);
 int check_gp_inout_mem(char *buffer)
 {
 	int i;
@@ -203,6 +206,7 @@ int check_gp_inout_mem(char *buffer)
 	return 0;
 }
 
+void test_gz_syscall(void);
 void test_gz_syscall(void)
 {
 	int i, tmp;
@@ -267,6 +271,7 @@ void test_gz_syscall(void)
 }
 
 
+void test_gz_mem_api(void);
 void test_gz_mem_api(void)
 {
 	TZ_RESULT ret;
@@ -317,6 +322,7 @@ void test_gz_mem_api(void)
 	TEST_END;
 }
 
+void test_hw_cnt(void);
 void test_hw_cnt(void)
 {
 	u32 f;

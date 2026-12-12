@@ -207,6 +207,7 @@ int _vreg_test_basic(void)
  *     the ipa type needs to update back to vm_ram_rw before
  *     freeing the test buffer. (Or data abort will occur)
  */
+int _vreg_test_dyn_ipa_mmu_basic(void);
 int _vreg_test_dyn_ipa_mmu_basic(void)
 {
 	int i;
@@ -319,6 +320,7 @@ int vreg_test(void *args)
 	return TZ_RESULT_SUCCESS;
 }
 
+int _thread_mmu_gzdriver_body(uint64_t pa, int size, enum s1_attrs_t type);
 int _thread_mmu_gzdriver_body(uint64_t pa, int size, enum s1_attrs_t type)
 {
 	uint32_t pa_high, pa_low;

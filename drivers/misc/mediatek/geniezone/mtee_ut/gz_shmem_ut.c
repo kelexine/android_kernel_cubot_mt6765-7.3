@@ -78,6 +78,7 @@ int _pg_one_Group = 4;		/*can update */
 
 
 /*UT fun*/
+int _shmem_reg(KREE_SESSION_HANDLE mem_sn, KREE_SECUREMEM_HANDLE *mem_hd, KREE_SHAREDMEM_PARAM *shm_param);
 int _shmem_reg(KREE_SESSION_HANDLE mem_sn,
 	       KREE_SECUREMEM_HANDLE *mem_hd, KREE_SHAREDMEM_PARAM *shm_param)
 {
@@ -95,6 +96,7 @@ int _shmem_reg(KREE_SESSION_HANDLE mem_sn,
 }
 
 /*update shmem data in GZ*/
+int _shmem_upt_data(KREE_SECUREMEM_HANDLE mem_hd, int shm_size, int numOfPA);
 int _shmem_upt_data(KREE_SECUREMEM_HANDLE mem_hd, int shm_size, int numOfPA)
 {
 	union MTEEC_PARAM param[4];
@@ -132,6 +134,7 @@ int _shmem_upt_data(KREE_SECUREMEM_HANDLE mem_hd, int shm_size, int numOfPA)
 	return TZ_RESULT_SUCCESS;
 }
 
+int _shmem_verify_data_detail(char *buf, int size, char ch);
 int _shmem_verify_data_detail(char *buf, int size, char ch)
 {
 	int i;
@@ -150,6 +153,7 @@ int _shmem_verify_data_detail(char *buf, int size, char ch)
 	return TZ_RESULT_SUCCESS;
 }
 
+int _shmem_verify_data(int test_case, char ch);
 int _shmem_verify_data(int test_case, char ch)
 {
 	int m, ret;
@@ -175,6 +179,7 @@ int _shmem_verify_data(int test_case, char ch)
 	return TZ_RESULT_SUCCESS;
 }
 
+int _shmem_unreg(KREE_SESSION_HANDLE mem_sn, KREE_SECUREMEM_HANDLE mem_hd);
 int _shmem_unreg(KREE_SESSION_HANDLE mem_sn, KREE_SECUREMEM_HANDLE mem_hd)
 {
 	int ret;
@@ -190,6 +195,7 @@ int _shmem_unreg(KREE_SESSION_HANDLE mem_sn, KREE_SECUREMEM_HANDLE mem_hd)
 }
 
 
+TZ_RESULT _get_region_continuous(KREE_SHAREDMEM_PARAM *shm_param, int *_shm_size, int *_num_PA);
 TZ_RESULT _get_region_continuous(KREE_SHAREDMEM_PARAM *shm_param,
 				 int *_shm_size, int *_num_PA)
 {
@@ -226,6 +232,7 @@ TZ_RESULT _get_region_continuous(KREE_SHAREDMEM_PARAM *shm_param,
 
 }
 
+TZ_RESULT _get_region_discontinuous(KREE_SHAREDMEM_PARAM *shm_param, int *_shm_size, int *_num_PA);
 TZ_RESULT _get_region_discontinuous(KREE_SHAREDMEM_PARAM *shm_param,
 				    int *_shm_size, int *_num_PA)
 {
@@ -296,6 +303,7 @@ malloc_fail_out:
 	return TZ_RESULT_ERROR_OUT_OF_MEMORY;
 }
 
+TZ_RESULT _get_region(int test_case, KREE_SHAREDMEM_PARAM *shm_param, int *_shm_size, int *_num_PA);
 TZ_RESULT _get_region(int test_case, KREE_SHAREDMEM_PARAM *shm_param,
 		      int *_shm_size, int *_num_PA)
 {
@@ -313,6 +321,7 @@ TZ_RESULT _get_region(int test_case, KREE_SHAREDMEM_PARAM *shm_param,
 }
 
 
+TZ_RESULT _free_region_continuous(void);
 TZ_RESULT _free_region_continuous(void)
 {
 	if (!con_buf)
@@ -320,6 +329,7 @@ TZ_RESULT _free_region_continuous(void)
 	return TZ_RESULT_SUCCESS;
 }
 
+TZ_RESULT _free_region_discontinuous(void);
 TZ_RESULT _free_region_discontinuous(void)
 {
 	int n;
@@ -332,6 +342,7 @@ TZ_RESULT _free_region_discontinuous(void)
 	return TZ_RESULT_SUCCESS;
 }
 
+TZ_RESULT _free_region(int test_case);
 TZ_RESULT _free_region(int test_case)
 {
 	/*prepare test shmem region */
@@ -347,6 +358,7 @@ TZ_RESULT _free_region(int test_case)
 	return TZ_RESULT_SUCCESS;
 }
 
+TZ_RESULT _shmem_test_main(int test_case);
 TZ_RESULT _shmem_test_main(int test_case)
 {
 	TZ_RESULT ret;

@@ -70,31 +70,6 @@ static const struct proc_ops ddr_info_proc_fops = {
 	.proc_release = single_release,
 };
 
-static DEFINE_SPINLOCK(emidbg_lock);
-
-void mtk_emidbg_dump(void)
-{
-	unsigned long flags;
-	struct arm_smccc_res smc_res;
-
-	spin_lock_irqsave(&emidbg_lock, flags);
-
-	arm_smccc_smc(MTK_SIP_EMIMPU_CONTROL, MTK_EMIDBG_DUMP,
-		      0, 0, 0, 0, 0, 0, &smc_res);
-	while ((long)smc_res.a0 > 0) {
-		arm_smccc_smc(MTK_SIP_EMIMPU_CONTROL, MTK_EMIDBG_MSG,
-			      0, 0, 0, 0, 0, 0, &smc_res);
-		pr_info("%s: %d, 0x%x, 0x%x, 0x%x\n", __func__,
-			(int)smc_res.a0,
-			(unsigned int)smc_res.a1,
-			(unsigned int)smc_res.a2,
-			(unsigned int)smc_res.a3);
-	}
-
-	spin_unlock_irqrestore(&emidbg_lock, flags);
-}
-EXPORT_SYMBOL(mtk_emidbg_dump);
-
 static void emi_remove(struct platform_device *dev)
 {
 }
