@@ -360,7 +360,7 @@ static uint16_t scanCalculateScoreByClientCnt(struct BSS_DESC *prBssDesc,
 }
 
 #if CFG_SUPPORT_802_11V_BSS_TRANSITION_MGT
-struct NEIGHBOR_AP_T *scanGetNeighborAPEntry(struct LINK *prNeighborApLink,
+static struct NEIGHBOR_AP_T *scanGetNeighborAPEntry(struct LINK *prNeighborApLink,
 					     uint8_t *pucBssid)
 {
 	struct NEIGHBOR_AP_T *prNeighborAP = NULL;
@@ -374,7 +374,7 @@ struct NEIGHBOR_AP_T *scanGetNeighborAPEntry(struct LINK *prNeighborApLink,
 	return NULL;
 }
 
-u_int8_t scanPreferenceIsZero(struct ADAPTER *prAdapter, uint8_t *pucBssid,
+static u_int8_t scanPreferenceIsZero(struct ADAPTER *prAdapter, uint8_t *pucBssid,
 	uint8_t ucBssIndex)
 {
 	struct LINK *prNeighborAPLink =
@@ -768,7 +768,7 @@ u_int8_t scanApOverload(uint16_t status, uint16_t reason)
 	return FALSE;
 }
 
-uint16_t scanCalculateScoreByBlackList(struct ADAPTER *prAdapter,
+static uint16_t scanCalculateScoreByBlackList(struct ADAPTER *prAdapter,
 	    struct BSS_DESC *prBssDesc, enum ROAM_TYPE eRoamType)
 {
 	uint16_t u2Score = 0;
@@ -785,7 +785,7 @@ uint16_t scanCalculateScoreByBlackList(struct ADAPTER *prAdapter,
 	return u2Score * gasMtkWeightConfig[eRoamType].ucBlackListWeight;
 }
 
-uint16_t scanCalculateTotalScore(struct ADAPTER *prAdapter,
+static uint16_t scanCalculateTotalScore(struct ADAPTER *prAdapter,
 	struct BSS_DESC *prBssDesc, enum ROAM_TYPE eRoamType,
 	uint8_t ucBssIndex)
 {
@@ -1052,7 +1052,7 @@ try_again:
 	return NULL;
 }
 
-uint8_t scanUpdateChannelList(uint8_t channel,
+static uint8_t scanUpdateChannelList(uint8_t channel,
 	uint8_t *bitmap, uint8_t *count, struct ESS_CHNL_INFO *info)
 {
 	uint8_t byteNum = 0;
@@ -1247,7 +1247,7 @@ updated:
 		prCurEssLink->u4NumElem);
 }
 
-uint8_t scanInDecidingRoaming(struct ADAPTER *prAdapter, uint8_t ucBssIndex)
+static uint8_t scanInDecidingRoaming(struct ADAPTER *prAdapter, uint8_t ucBssIndex)
 {
 	struct ROAMING_INFO *roam;
 	enum ENUM_PARAM_CONNECTION_POLICY policy;

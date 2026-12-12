@@ -453,7 +453,7 @@ uint32_t wlanDownloadEMISection(IN struct ADAPTER
 	request_mem_region(gConEmiPhyBaseFinal, gConEmiSizeFinal, "WIFI-EMI");
 	kalSetEmiMpuProtection(gConEmiPhyBaseFinal, false);
 	pucEmiBaseAddr =
-		ioremap_nocache(gConEmiPhyBaseFinal, gConEmiSizeFinal);
+		ioremap(gConEmiPhyBaseFinal, gConEmiSizeFinal);
 	DBGLOG_LIMITED(INIT, INFO,
 	       "EmiPhyBase:0x%llx offset:0x%x, ioremap region 0x%lX @ 0x%lX\n",
 	       (uint64_t)gConEmiPhyBaseFinal, u4Offset, gConEmiSizeFinal,
@@ -721,7 +721,7 @@ uint32_t wlanImageSectionDownloadStage(
  *         WLAN_STATUS_FAILURE
  */
 /*----------------------------------------------------------------------------*/
-uint32_t wlanPatchRecvSemaResp(IN struct ADAPTER *prAdapter,
+static uint32_t wlanPatchRecvSemaResp(IN struct ADAPTER *prAdapter,
 	IN uint8_t ucCmdSeqNum, OUT uint8_t *pucPatchStatus)
 {
 	struct mt66xx_chip_info *prChipInfo;
@@ -794,7 +794,7 @@ uint32_t wlanPatchRecvSemaResp(IN struct ADAPTER *prAdapter,
  * @return (none)
  */
 /*----------------------------------------------------------------------------*/
-uint32_t wlanPatchSendSemaControl(IN struct ADAPTER
+static uint32_t wlanPatchSendSemaControl(IN struct ADAPTER
 				  *prAdapter, OUT uint8_t *pucSeqNum)
 {
 	struct mt66xx_chip_info *prChipInfo;
@@ -2099,7 +2099,7 @@ uint32_t wlanGetConnacTailerInfo(IN struct ADAPTER
  */
 /*----------------------------------------------------------------------------*/
 
-uint32_t wlanDetectRamEntry(IN struct WIFI_VER_INFO
+static uint32_t wlanDetectRamEntry(IN struct WIFI_VER_INFO
 			    *prVerInfo)
 {
 	uint32_t addr = 0;
@@ -2348,7 +2348,6 @@ uint32_t wlanDownloadPatch(IN struct ADAPTER *prAdapter)
 	}
 
 #if (CFG_ROM_PATCH_NO_SEM_CTRL == 0)
-#pragma message("ROM code supports SEM-CTRL for ROM patch download")
 	if (wlanPatchIsDownloaded(prAdapter)) {
 		kalFirmwareImageUnmapping(prAdapter->prGlueInfo, NULL,
 					  prFwBuffer);

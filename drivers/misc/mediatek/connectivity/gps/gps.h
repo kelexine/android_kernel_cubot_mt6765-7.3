@@ -73,6 +73,7 @@ extern phys_addr_t gConEmiPhyBase;
 
 extern int mtk_wcn_stpgps_drv_init(void);
 extern void mtk_wcn_stpgps_drv_exit(void);
+extern bool rtc_GPS_low_power_detected(void);
 #ifdef CONFIG_MTK_GPS_EMI
 extern int mtk_gps_emi_init(void);
 extern void mtk_gps_emi_exit(void);

@@ -294,7 +294,7 @@ static VOID wmt_plat_bgf_eirq_cb(VOID)
 }
 #endif
 
-irqreturn_t wmt_plat_bgf_irq_isr(INT32 irq, PVOID arg)
+static irqreturn_t wmt_plat_bgf_irq_isr(INT32 irq, PVOID arg)
 {
 #if CFG_WMT_PS_SUPPORT
 	wmt_plat_eirq_ctrl(PIN_BGF_EINT, PIN_STA_EINT_DIS);
@@ -426,7 +426,7 @@ INT32 wmt_plat_sdio_ctrl(WMT_SDIO_SLOT_NUM sdioPortType, ENUM_FUNC_STATE on)
 	return board_sdio_ctrl(sdioPortType, (on == FUNC_OFF) ? 0 : 1);
 }
 
-INT32 wmt_plat_irq_ctrl(ENUM_FUNC_STATE state)
+static INT32 __maybe_unused wmt_plat_irq_ctrl(ENUM_FUNC_STATE state)
 {
 	return -1;
 }
@@ -600,7 +600,7 @@ INT32 wmt_plat_pwr_ctrl(ENUM_FUNC_STATE state)
 	return ret;
 }
 
-INT32 wmt_plat_ps_ctrl(ENUM_FUNC_STATE state)
+static INT32 __maybe_unused wmt_plat_ps_ctrl(ENUM_FUNC_STATE state)
 {
 	return -1;
 }

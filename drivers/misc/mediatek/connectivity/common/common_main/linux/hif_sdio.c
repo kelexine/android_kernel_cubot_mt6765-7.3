@@ -254,7 +254,7 @@ INT32 __weak mtk_wcn_sdio_irq_flag_set(INT32 falg)
 }
 #endif
 
-INT32 mtk_wcn_hif_sdio_irq_flag_set(INT32 flag)
+static INT32 mtk_wcn_hif_sdio_irq_flag_set(INT32 flag)
 {
 
 	if (flag == 0) {

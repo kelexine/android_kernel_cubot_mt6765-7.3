@@ -804,7 +804,7 @@ exit:
 	return ret;
 }
 
-static int mtk_axi_remove(IN struct platform_device *pdev)
+static void mtk_axi_remove(IN struct platform_device *pdev)
 {
 	axiCsrIounmap(pdev);
 
@@ -822,7 +822,6 @@ static int mtk_axi_remove(IN struct platform_device *pdev)
 	hifAxiRemove();
 #endif
 	platform_set_drvdata(pdev, NULL);
-	return 0;
 }
 
 static int mtk_axi_suspend(IN struct platform_device *pdev,
@@ -831,7 +830,7 @@ static int mtk_axi_suspend(IN struct platform_device *pdev,
 	return 0;
 }
 
-int mtk_axi_resume(IN struct platform_device *pdev)
+static int mtk_axi_resume(IN struct platform_device *pdev)
 {
 	return 0;
 }

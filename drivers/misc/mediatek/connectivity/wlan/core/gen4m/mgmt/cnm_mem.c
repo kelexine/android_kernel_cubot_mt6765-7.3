@@ -1029,7 +1029,7 @@ void cnmStaSendUpdateCmd(struct ADAPTER *prAdapter, struct STA_RECORD *prStaRec,
 	kalMemZero(prCmdContent, sizeof(struct CMD_UPDATE_STA_RECORD));
 
 	if (prTxBfPfmuStaInfo) {
-		memcpy(&prCmdContent->u2PfmuId, prTxBfPfmuStaInfo,
+		memcpy(&prCmdContent->rTxBfPfmuStaInfo, prTxBfPfmuStaInfo,
 			sizeof(struct TXBF_PFMU_STA_INFO));
 	}
 
@@ -1263,7 +1263,7 @@ cnmStaSendRemoveCmd(struct ADAPTER *prAdapter,
 	}
 }
 
-uint8_t *cnmStaRecGetTypeString(enum ENUM_STA_TYPE eStaType)
+static uint8_t *cnmStaRecGetTypeString(enum ENUM_STA_TYPE eStaType)
 {
 	uint8_t *pucTypeString = NULL;
 
@@ -1277,7 +1277,7 @@ uint8_t *cnmStaRecGetTypeString(enum ENUM_STA_TYPE eStaType)
 	return pucTypeString;
 }
 
-uint8_t *cnmStaRecGetRoleString(enum ENUM_STA_TYPE eStaType)
+static uint8_t *cnmStaRecGetRoleString(enum ENUM_STA_TYPE eStaType)
 {
 	uint8_t *pucRoleString = NULL;
 

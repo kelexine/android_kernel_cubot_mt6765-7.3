@@ -1730,4 +1730,7 @@ s_int32 net_ad_get_speidx(
 	struct test_wlan_info *winfos,
 	u_int16 ant_sel,
 	u_int8 *spe_idx);
+struct service_test *net_ad_wrap_service(void *adapter);
+void net_ad_thread_proceed_tx(struct test_wlan_info *winfos, u_char band_idx);
+void net_ad_thread_stop_tx(struct test_wlan_info *winfos);
 #endif /* __NET_ADAPTION_H__ */

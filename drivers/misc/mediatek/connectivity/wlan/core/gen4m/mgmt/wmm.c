@@ -172,7 +172,7 @@ void wmmFillTsinfo(struct PARAM_QOS_TSINFO *prTsInfo, uint8_t *pucTsInfo)
 	pucTsInfo[2] = (u4TsInfoValue >> 16) & 0xff;
 }
 
-void wmmComposeTspecIE(IN struct ADAPTER *prAdapter,
+static void wmmComposeTspecIE(IN struct ADAPTER *prAdapter,
 		       IN struct MSDU_INFO *prMsduInfo,
 		       struct PARAM_QOS_TSPEC *prParamQosTspec)
 {
@@ -673,7 +673,7 @@ static uint32_t wmmRunEventActionTxDone(struct ADAPTER *prAdapter,
 	return WLAN_STATUS_SUCCESS;
 }
 
-void DumpData(uint8_t *prAddr, uint8_t uLen, char *tag)
+static __maybe_unused void DumpData(uint8_t *prAddr, uint8_t uLen, char *tag)
 {
 	uint16_t k = 0;
 	char buf[16 * 3 + 1];

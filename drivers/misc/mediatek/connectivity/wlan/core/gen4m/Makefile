@@ -8,10 +8,6 @@ ifeq ($(os),)
 os=linux
 endif
 
-ccflags-y += -Wno-unused-value
-ccflags-y += -Wno-unused-result
-ccflags-y += -Wno-format
-ccflags-y += -Wno-parentheses
 
 ifeq ($(os), none)
 ccflags-y += -I/usr/include/
@@ -52,7 +48,6 @@ endif
 ifeq ($(KBUILD_EXTRA_SYMBOLS),)
     KBUILD_EXTRA_SYMBOLS := $(abspath $(CONN_DIR)/common/Module.symvers) $(abspath $(CONN_DIR)/wlan/adaptor/Module.symvers)
 endif
-ccflags-y += -Wno-error -Wno-error=strict-prototypes -Wno-strict-prototypes
 
 ifeq ($(KBUILD_MODPOST_FAIL_ON_WARNINGS),)
     # Force build fail on modpost warning
@@ -94,7 +89,6 @@ ccflags-y += -DWLAN_INCLUDE_PROC
 ccflags-y += -DCFG_SUPPORT_AGPS_ASSIST=0
 ccflags-y += -DCFG_SUPPORT_TSF_USING_BOOTTIME=1
 ccflags-y += -DARP_MONITER_ENABLE=1
-ccflags-y += -Wno-error
 #ccflags-y:=$(filter-out -U$(WLAN_CHIP_ID),$(ccflags-y))
 #ccflags-y += -DLINUX -D$(WLAN_CHIP_ID)
 #workaround: also needed for none LINUX system

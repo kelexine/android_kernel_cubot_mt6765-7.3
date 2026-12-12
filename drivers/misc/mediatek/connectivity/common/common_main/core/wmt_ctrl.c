@@ -430,7 +430,7 @@ INT32 wmt_ctrl_hw_pwr_on(P_WMT_CTRL_DATA pWmtCtrlData)
 	return iret;
 }
 
-INT32 wmt_ctrl_ul_cmd(P_DEV_WMT pWmtDev, const PUINT8 pCmdStr)
+static INT32 wmt_ctrl_ul_cmd(P_DEV_WMT pWmtDev, const PUINT8 pCmdStr)
 {
 	INT32 waitRet = -1;
 	P_OSAL_SIGNAL pCmdSignal;
@@ -445,7 +445,7 @@ INT32 wmt_ctrl_ul_cmd(P_DEV_WMT pWmtDev, const PUINT8 pCmdStr)
 #if 0
 	INIT_COMPLETION(pWmtDev->cmd_comp);
 	pWmtDev->cmd_result = -1;
-	strncpy(pWmtDev->cCmd, pCmdStr, NAME_MAX);
+	strscpy(pWmtDev->cCmd, pCmdStr, NAME_MAX);
 	pWmtDev->cCmd[NAME_MAX] = '\0';
 	wake_up_interruptible(&pWmtDev->cmd_wq);
 #endif

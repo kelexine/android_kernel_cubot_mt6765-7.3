@@ -16,6 +16,9 @@
 #define _FW_LOG_WIFI_H_
 
 #ifdef CONFIG_MTK_CONNSYS_DEDICATED_LOG_PATH
+typedef void (*wifi_fwlog_event_func_cb)(int, int);
+void wifi_fwlog_event_func_register(wifi_fwlog_event_func_cb func);
+int wifi_fwlog_onoff_status(void);
 int fw_log_wifi_init(void);
 int fw_log_wifi_deinit(void);
 #endif /* CONFIG_MTK_CONNSYS_DEDICATED_LOG_PATH */

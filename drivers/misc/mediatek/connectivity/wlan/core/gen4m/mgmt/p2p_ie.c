@@ -177,7 +177,7 @@ void p2pGenerate_IEForAssocReq(IN struct ADAPTER *prAdapter,
 
 }				/* p2pGenerate_IEForAssocReq */
 
-uint32_t
+static __maybe_unused uint32_t
 wfdFuncAppendAttriDevInfo(IN struct ADAPTER *prAdapter,
 		IN u_int8_t fgIsAssocFrame,
 		IN uint16_t *pu2Offset,

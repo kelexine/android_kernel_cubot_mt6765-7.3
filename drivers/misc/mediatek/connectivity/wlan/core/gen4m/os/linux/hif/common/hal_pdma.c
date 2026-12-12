@@ -957,8 +957,8 @@ void halReturnTimeoutMsduToken(struct ADAPTER *prAdapter)
 {
 	struct MSDU_TOKEN_INFO *prTokenInfo;
 	struct MSDU_TOKEN_ENTRY *prToken;
-	struct timeval rNowTs, rTime;
-	struct timeval rTimeout;
+	struct timespec64 rNowTs, rTime;
+	struct timespec64 rTimeout;
 	uint32_t u4Idx = 0;
 
 	ASSERT(prAdapter);
@@ -967,7 +967,7 @@ void halReturnTimeoutMsduToken(struct ADAPTER *prAdapter)
 	prTokenInfo = &prAdapter->prGlueInfo->rHifInfo.rTokenInfo;
 
 	rTimeout.tv_sec = HIF_MSDU_REPORT_RETURN_TIMEOUT;
-	rTimeout.tv_usec = 0;
+	rTimeout.tv_nsec = 0;
 	do_gettimeofday(&rNowTs);
 
 	for (u4Idx = 0; u4Idx < HIF_TX_MSDU_TOKEN_NUM; u4Idx++) {
@@ -979,19 +979,14 @@ void halReturnTimeoutMsduToken(struct ADAPTER *prAdapter)
 		if (halTimeCompare(&rNowTs, &prToken->rTs) < 0)
 			continue;
 
-		rTime.tv_sec = rNowTs.tv_sec - prToken->rTs.tv_sec;
-		rTime.tv_usec = rNowTs.tv_usec;
-		if (prToken->rTs.tv_usec > rNowTs.tv_usec) {
-			rTime.tv_sec -= 1;
-			rTime.tv_usec += SEC_TO_USEC(1);
-		}
-		rTime.tv_usec -= prToken->rTs.tv_usec;
+		rTime = timespec64_sub(rNowTs, prToken->rTs);
 
 		/* Return token to free stack */
 		if (halTimeCompare(&rTime, &rTimeout) >= 0) {
 			DBGLOG(HAL, INFO,
-			       "Free TokenId[%u] timeout[sec:%ld, usec:%ld]\n",
-			       u4Idx, rTime.tv_sec, rTime.tv_usec);
+			       "Free TokenId[%u] timeout[sec:%lld, usec:%ld]\n",
+			       u4Idx, (long long)rTime.tv_sec,
+			       rTime.tv_nsec / NSEC_PER_USEC);
 			halReturnMsduToken(prAdapter, u4Idx);
 		}
 	}
@@ -1058,7 +1053,7 @@ void halHifSwInfoUnInit(IN struct GLUE_INFO *prGlueInfo)
 	struct TX_CMD_REQ *prTxCmdReq;
 	struct TX_DATA_REQ *prTxDataReq;
 
-	del_timer_sync(&prHifInfo->rSerTimer);
+	timer_delete_sync(&prHifInfo->rSerTimer);
 
 	halUninitMsduTokenInfo(prGlueInfo->prAdapter);
 	halWpdmaFreeRing(prGlueInfo);
@@ -1437,7 +1432,7 @@ static int32_t halWpdmaFreeRingDesc(struct GLUE_INFO *prGlueInfo,
 	return TRUE;
 }
 
-bool halWpdmaAllocTxRing(struct GLUE_INFO *prGlueInfo, uint32_t u4Num,
+static bool halWpdmaAllocTxRing(struct GLUE_INFO *prGlueInfo, uint32_t u4Num,
 			 uint32_t u4Size, uint32_t u4DescSize, bool fgAllocMem)
 {
 	struct GL_HIF_INFO *prHifInfo;
@@ -2727,7 +2722,7 @@ void halHwRecoveryTimeout(unsigned long arg)
 #endif
 {
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 15, 0))
-	struct GL_HIF_INFO *prHif = from_timer(prHif, timer, rSerTimer);
+	struct GL_HIF_INFO *prHif = timer_container_of(prHif, timer, rSerTimer);
 	struct GLUE_INFO *prGlueInfo = (struct GLUE_INFO *)prHif->rSerTimerData;
 #else
 	struct GLUE_INFO *prGlueInfo = (struct GLUE_INFO *)arg;
@@ -2902,7 +2897,7 @@ void halHwRecoveryFromError(IN struct ADAPTER *prAdapter)
 
 	case ERR_RECOV_WAIT_MCU_NORMAL:
 		if (u4Status & ERROR_DETECT_MCU_NORMAL_STATE) {
-			del_timer_sync(&prHifInfo->rSerTimer);
+			timer_delete_sync(&prHifInfo->rSerTimer);
 
 			/* update Beacon frame if operating in AP mode. */
 			DBGLOG(HAL, INFO, "SER(T) Host re-initialize BCN\n");

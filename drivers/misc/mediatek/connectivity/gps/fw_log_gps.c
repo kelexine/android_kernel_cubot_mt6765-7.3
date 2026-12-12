@@ -74,7 +74,7 @@ bool fgGps_fw_log_ON;
 /*---------------------------------------------------------------------------*/
 static void log_event_cb(void);
 
-long fw_log_gps_unlocked_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+static long fw_log_gps_unlocked_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 {
 	long retval = 0;
 
@@ -98,7 +98,7 @@ long fw_log_gps_unlocked_ioctl(struct file *filp, unsigned int cmd, unsigned lon
 	return retval;
 }
 
-long fw_log_gps_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+static long fw_log_gps_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 {
 	return fw_log_gps_unlocked_ioctl(filp, cmd, arg);
 }
@@ -162,7 +162,7 @@ void log_event_cb(void)
 	wake_up_interruptible(&GPS_log_wq);
 }
 
-static int __init gps_fw_log_init(void)
+static int gps_fw_log_init(void)
 {
 	int ret = 0;
 	int err = 0;
@@ -191,7 +191,7 @@ static int __init gps_fw_log_init(void)
 		pr_err("cdev_add fail: %d\n", err);
 		goto err_out;
 	}
-	logdevobj->cls = class_create(THIS_MODULE, "gpsfwlog");
+	logdevobj->cls = class_create("gpsfwlog");
 	if (IS_ERR(logdevobj->cls)) {
 		pr_err("Unable to create class, err = %d\n", (int)PTR_ERR(logdevobj->cls));
 	goto err_out;
@@ -217,7 +217,7 @@ err_out:
 }
 
 /*****************************************************************************/
-static void __exit gps_fw_log_exit(void)
+static void gps_fw_log_exit(void)
 {
 	if (!logdevobj) {
 		pr_err("null pointer: %p\n", logdevobj);

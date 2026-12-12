@@ -120,12 +120,14 @@ INT32 osal_strncmp(const PINT8 dst, const PINT8 src, UINT32 len)
 
 PINT8 osal_strcpy(PINT8 dst, const PINT8 src)
 {
-	return strncpy(dst, src, strlen(src)+1);
+	return strcpy(dst, src);
 }
 
 PINT8 osal_strncpy(PINT8 dst, const PINT8 src, UINT32 len)
 {
-	return strncpy(dst, src, len);
+	if (len)
+		strscpy(dst, src, len);
+	return dst;
 }
 
 PINT8 osal_strcat(PINT8 dst, const PINT8 src)
@@ -460,8 +462,8 @@ static INT32 osal_thread_sched_retrieve(P_OSAL_THREAD pThread, P_OSAL_THREAD_SCH
 
 	sched->time = sec*1000 + usec/1000;
 	sched->exec = se.sum_exec_runtime;
-	sched->runnable = se.statistics.wait_sum;
-	sched->iowait = se.statistics.iowait_sum;
+	sched->runnable = pThread->pThread->stats.wait_sum;
+	sched->iowait = pThread->pThread->stats.iowait_sum;
 
 	return 0;
 #else
@@ -852,7 +854,7 @@ INT32 osal_timer_stop(P_OSAL_TIMER pTimer)
 {
 	struct timer_list *timer = &pTimer->timer;
 
-	del_timer(timer);
+	timer_delete(timer);
 	return 0;
 }
 
@@ -860,7 +862,7 @@ INT32 osal_timer_stop_sync(P_OSAL_TIMER pTimer)
 {
 	struct timer_list *timer = &pTimer->timer;
 
-	del_timer_sync(timer);
+	timer_delete_sync(timer);
 	return 0;
 }
 
@@ -871,7 +873,7 @@ INT32 osal_timer_modify(P_OSAL_TIMER pTimer, UINT32 ms)
 	return 0;
 }
 
-INT32 _osal_fifo_init(OSAL_FIFO *pFifo, PUINT8 buf, UINT32 size)
+static INT32 _osal_fifo_init(OSAL_FIFO *pFifo, PUINT8 buf, UINT32 size)
 {
 	struct kfifo *fifo = NULL;
 	INT32 ret = -1;
@@ -904,7 +906,7 @@ INT32 _osal_fifo_init(OSAL_FIFO *pFifo, PUINT8 buf, UINT32 size)
 	return (ret < 0) ? (-1) : (0);
 }
 
-INT32 _osal_fifo_deinit(OSAL_FIFO *pFifo)
+static INT32 _osal_fifo_deinit(OSAL_FIFO *pFifo)
 {
 	struct kfifo *fifo = NULL;
 
@@ -921,7 +923,7 @@ INT32 _osal_fifo_deinit(OSAL_FIFO *pFifo)
 	return 0;
 }
 
-INT32 _osal_fifo_size(OSAL_FIFO *pFifo)
+static INT32 _osal_fifo_size(OSAL_FIFO *pFifo)
 {
 	struct kfifo *fifo = NULL;
 	INT32 ret = 0;
@@ -940,7 +942,7 @@ INT32 _osal_fifo_size(OSAL_FIFO *pFifo)
 }
 
 /*returns unused bytes in fifo*/
-INT32 _osal_fifo_avail_size(OSAL_FIFO *pFifo)
+static INT32 _osal_fifo_avail_size(OSAL_FIFO *pFifo)
 {
 	struct kfifo *fifo = NULL;
 	INT32 ret = 0;
@@ -959,7 +961,7 @@ INT32 _osal_fifo_avail_size(OSAL_FIFO *pFifo)
 }
 
 /*returns used bytes in fifo*/
-INT32 _osal_fifo_len(OSAL_FIFO *pFifo)
+static INT32 _osal_fifo_len(OSAL_FIFO *pFifo)
 {
 	struct kfifo *fifo = NULL;
 	INT32 ret = 0;
@@ -977,7 +979,7 @@ INT32 _osal_fifo_len(OSAL_FIFO *pFifo)
 	return ret;
 }
 
-INT32 _osal_fifo_is_empty(OSAL_FIFO *pFifo)
+static INT32 _osal_fifo_is_empty(OSAL_FIFO *pFifo)
 {
 	struct kfifo *fifo = NULL;
 	INT32 ret = 0;
@@ -995,7 +997,7 @@ INT32 _osal_fifo_is_empty(OSAL_FIFO *pFifo)
 	return ret;
 }
 
-INT32 _osal_fifo_is_full(OSAL_FIFO *pFifo)
+static INT32 _osal_fifo_is_full(OSAL_FIFO *pFifo)
 {
 	struct kfifo *fifo = NULL;
 	INT32 ret = 0;
@@ -1013,7 +1015,7 @@ INT32 _osal_fifo_is_full(OSAL_FIFO *pFifo)
 	return ret;
 }
 
-INT32 _osal_fifo_data_in(OSAL_FIFO *pFifo, const PVOID buf, UINT32 len)
+static INT32 _osal_fifo_data_in(OSAL_FIFO *pFifo, const PVOID buf, UINT32 len)
 {
 	struct kfifo *fifo = NULL;
 	INT32 ret = 0;
@@ -1037,7 +1039,7 @@ INT32 _osal_fifo_data_in(OSAL_FIFO *pFifo, const PVOID buf, UINT32 len)
 	return ret;
 }
 
-INT32 _osal_fifo_data_out(OSAL_FIFO *pFifo, PVOID buf, UINT32 len)
+static INT32 _osal_fifo_data_out(OSAL_FIFO *pFifo, PVOID buf, UINT32 len)
 {
 	struct kfifo *fifo = NULL;
 	INT32 ret = 0;
@@ -1061,7 +1063,7 @@ INT32 _osal_fifo_data_out(OSAL_FIFO *pFifo, PVOID buf, UINT32 len)
 	return ret;
 }
 
-INT32 _osal_fifo_reset(OSAL_FIFO *pFifo)
+static INT32 _osal_fifo_reset(OSAL_FIFO *pFifo)
 {
 	struct kfifo *fifo = NULL;
 
@@ -1402,30 +1404,26 @@ INT32 osal_usleep_range(ULONG min, ULONG max)
 INT32 osal_gettimeofday(PINT32 sec, PINT32 usec)
 {
 	INT32 ret = 0;
-	struct timeval now;
+	struct timespec64 now;
 
 	osal_do_gettimeofday(&now);
 
 	if (sec != NULL)
-		*sec = now.tv_sec;
+		*sec = (INT32)now.tv_sec;
 	else
 		ret = -1;
 
 	if (usec != NULL)
-		*usec = now.tv_usec;
+		*usec = (INT32)(now.tv_nsec / NSEC_PER_USEC);
 	else
 		ret = -1;
 
 	return ret;
 }
 
-void osal_do_gettimeofday(struct timeval *tv)
+void osal_do_gettimeofday(struct timespec64 *ts)
 {
-	struct timespec64 now;
-
-	ktime_get_real_ts64(&now);
-	tv->tv_sec = now.tv_sec;
-	tv->tv_usec = now.tv_nsec / NSEC_PER_USEC;
+	ktime_get_real_ts64(ts);
 }
 
 INT32 osal_printtimeofday(const PUINT8 prefix)

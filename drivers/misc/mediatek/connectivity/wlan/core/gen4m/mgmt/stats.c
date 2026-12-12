@@ -138,7 +138,7 @@ void StatsEnvRxTime2Host(IN struct ADAPTER *prAdapter,
 	uint64_t u8IntTime = 0;
 	uint64_t u8RxTime = 0;
 	uint32_t u4Delay = 0;
-	struct timeval tval;
+	struct timespec64 tval;
 	struct rtc_time tm;
 
 	u2EthType = (pucEth[ETH_TYPE_LEN_OFFSET] << 8)
@@ -166,7 +166,7 @@ void StatsEnvRxTime2Host(IN struct ADAPTER *prAdapter,
 	u4Delay = ((uint32_t)(sched_clock() - u8IntTime))/NSEC_PER_USEC;
 	u8RxTime = GLUE_RX_GET_PKT_RX_TIME(prSkb);
 	do_gettimeofday(&tval);
-	rtc_time_to_tm(tval.tv_sec, &tm);
+	rtc_time64_to_tm(tval.tv_sec, &tm);
 
 	switch (ucIpProto) {
 	case IP_PRO_TCP:
@@ -175,6 +175,7 @@ void StatsEnvRxTime2Host(IN struct ADAPTER *prAdapter,
 		u2UdpDstPort = (pucEth[22] << 8) | pucEth[23];
 		if (g_u2RxUdpPort && (u2UdpSrcPort != g_u2RxUdpPort))
 			break;
+		fallthrough;
 	case IP_PRO_ICMP:
 		u4TotalRx++;
 		if (g_u4RxDelayThreshold && (u4Delay <= g_u4RxDelayThreshold)) {
@@ -188,7 +189,8 @@ void StatsEnvRxTime2Host(IN struct ADAPTER *prAdapter,
 			u4Delay,
 			((uint32_t)(u8RxTime - u8IntTime))/NSEC_PER_USEC,
 			u8IntTime, u4NoDelayRx, u4TotalRx,
-			tm.tm_hour, tm.tm_min, tm.tm_sec, tval.tv_usec);
+			tm.tm_hour, tm.tm_min, tm.tm_sec,
+			(long)(tval.tv_nsec / NSEC_PER_USEC));
 		break;
 	default:
 		break;
@@ -271,6 +273,7 @@ void StatsEnvTxTime2Hif(IN struct ADAPTER *prAdapter,
 		u2UdpSrcPort = (pucEthBody[20] << 8) | pucEthBody[21];
 		if (g_u2TxUdpPort && (u2UdpDstPort != g_u2TxUdpPort))
 			break;
+		fallthrough;
 	case IP_PRO_ICMP:
 		u4TotalTx++;
 		if (g_u4TxDelayThreshold
@@ -289,7 +292,7 @@ void StatsEnvTxTime2Hif(IN struct ADAPTER *prAdapter,
 		break;
 	}
 }
-
+static 
 void statsParseARPInfo(struct sk_buff *skb,
 		uint8_t *pucEthBody, uint8_t eventType)
 {
@@ -323,7 +326,7 @@ void statsParseARPInfo(struct sk_buff *skb,
 		break;
 	}
 }
-
+static 
 void statsParseUDPInfo(struct sk_buff *skb, uint8_t *pucEthBody,
 		uint8_t eventType, uint16_t u2IpId)
 {
@@ -431,7 +434,7 @@ void statsParseUDPInfo(struct sk_buff *skb, uint8_t *pucEthBody,
 		}
 	}
 }
-
+static 
 void statsParseIPV4Info(struct sk_buff *skb,
 		uint8_t *pucEthBody, uint8_t eventType)
 {
@@ -480,7 +483,7 @@ void statsParseIPV4Info(struct sk_buff *skb,
 		statsParseUDPInfo(skb, pucEthBody, eventType, u2IpId);
 	}
 }
-
+static 
 void statsLogData(uint8_t eventType, enum WAKE_DATA_TYPE wakeType)
 {
 	if (eventType == EVENT_TX)

@@ -275,7 +275,7 @@ void nic_txd_v1_fill_by_pkt_option(
 
 }
 
-void nic_txd_v1_fill_by_pkt_ctrl(
+static void nic_txd_v1_fill_by_pkt_ctrl(
 	struct MSDU_INFO *prMsduInfo,
 	void *prTxD)
 {

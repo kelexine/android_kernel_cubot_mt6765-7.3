@@ -153,7 +153,7 @@ void scnInit(IN struct ADAPTER *prAdapter)
 	prScanInfo->u4ScanUpdateIdx = 0;
 }	/* end of scnInit() */
 
-void scnFreeAllPendingScanRquests(IN struct ADAPTER *prAdapter)
+static void scnFreeAllPendingScanRquests(IN struct ADAPTER *prAdapter)
 {
 	struct SCAN_INFO *prScanInfo;
 	struct MSG_HDR *prMsgHdr;
@@ -246,7 +246,7 @@ struct BSS_DESC *scanSearchBssDescByBssid(IN struct ADAPTER *prAdapter,
  * @return   TRUE if the bit of the given bitmap is set, FALSE otherwise
  */
 /*----------------------------------------------------------------------------*/
-u_int8_t scanIsBitSet(IN uint32_t bit, IN uint32_t bitMap[],
+static u_int8_t scanIsBitSet(IN uint32_t bit, IN uint32_t bitMap[],
 		IN uint32_t bitMapSize)
 {
 	if (bit >= bitMapSize * BITS_OF_BYTE) {
@@ -272,7 +272,7 @@ u_int8_t scanIsBitSet(IN uint32_t bit, IN uint32_t bitMap[],
  * @return   void
  */
 /*----------------------------------------------------------------------------*/
-void scanSetBit(IN uint32_t bit, OUT uint32_t bitMap[], IN uint32_t bitMapSize)
+static void scanSetBit(IN uint32_t bit, OUT uint32_t bitMap[], IN uint32_t bitMapSize)
 {
 	if (bit >= bitMapSize * BITS_OF_BYTE) {
 		log_dbg(SCN, WARN, "set bit %u to array(%u bits) failed\n",
@@ -664,9 +664,9 @@ scanSearchExistingBssDescWithSsid(IN struct ADAPTER *prAdapter,
 	switch (eBSSType) {
 	case BSS_TYPE_P2P_DEVICE:
 		fgCheckSsid = FALSE;
-		/* fall through */
+		fallthrough;
 	case BSS_TYPE_INFRASTRUCTURE:
-		/* fall through */
+		fallthrough;
 	case BSS_TYPE_BOW_DEVICE:
 		prBssDesc = scanSearchBssDescByBssidAndSsid(prAdapter,
 			aucBSSID, fgCheckSsid, prSsid);
@@ -2567,7 +2567,7 @@ uint32_t scanAddScanResult(IN struct ADAPTER *prAdapter,
 
 }	/* end of scanAddScanResult() */
 
-u_int8_t scanCheckBssIsLegal(IN struct ADAPTER *prAdapter,
+static u_int8_t scanCheckBssIsLegal(IN struct ADAPTER *prAdapter,
 			     struct BSS_DESC *prBssDesc)
 {
 	u_int8_t fgAddToScanResult = FALSE;

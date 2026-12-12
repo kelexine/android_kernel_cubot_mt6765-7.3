@@ -1625,8 +1625,7 @@ kalP2PGOStationUpdate(IN struct GLUE_INFO *prGlueInfo,
 			rStationInfo.assoc_req_ies_len =
 				prCliStaRec->u2AssocReqIeLen;
 
-			cfg80211_new_sta(prP2pGlueInfo->aprRoleHandler,
-				/* struct net_device * dev, */
+			cfg80211_new_sta(prP2pGlueInfo->aprRoleHandler->ieee80211_ptr,
 				prCliStaRec->aucMacAddr,
 				&rStationInfo, GFP_KERNEL);
 		} else {
@@ -1639,8 +1638,7 @@ kalP2PGOStationUpdate(IN struct GLUE_INFO *prGlueInfo,
 				if (prCliStaRec->fgIsConnected == FALSE)
 					break;
 				prCliStaRec->fgIsConnected = FALSE;
-				cfg80211_del_sta(prP2pGlueInfo->aprRoleHandler,
-					/* struct net_device * dev, */
+				cfg80211_del_sta(prP2pGlueInfo->aprRoleHandler->ieee80211_ptr,
 					prCliStaRec->aucMacAddr, GFP_KERNEL);
 			}
 		}
@@ -1683,7 +1681,7 @@ void kalP2PRddDetectUpdate(IN struct GLUE_INFO *prGlueInfo,
 		/* cac start disable for next cac slot
 		 * if enable in dfs channel
 		 */
-		prGlueP2pInfo->prWdev->cac_started = FALSE;
+		prGlueP2pInfo->prWdev->links[0].cac_started = FALSE;
 		DBGLOG(INIT, INFO,
 			"kalP2PRddDetectUpdate: Update to OS\n");
 		cfg80211_radar_event(
@@ -1745,7 +1743,7 @@ void kalP2PCacFinishedUpdate(IN struct GLUE_INFO *prGlueInfo,
 		cfg80211_cac_event(
 			prNetdevice,
 			prGlueP2pInfo->chandef,
-			NL80211_RADAR_CAC_FINISHED, GFP_KERNEL);
+			NL80211_RADAR_CAC_FINISHED, GFP_KERNEL, 0);
 #else
 		cfg80211_cac_event(
 			prNetdevice,
@@ -2379,5 +2377,5 @@ void kalP2pIndicateChnlSwitch(IN struct ADAPTER *prAdapter,
 	/* Ch notify */
 	cfg80211_ch_switch_notify(
 		prNetdevice,
-		prP2PInfo->chandef);
+		prP2PInfo->chandef, 0);
 }

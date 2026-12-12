@@ -453,7 +453,7 @@ static __KAL_INLINE__ void assocBuildReAssocReqFrameCommonIEs(
  * @return (none)
  */
 /*----------------------------------------------------------------------------*/
-void
+static void
 assocComposeReAssocReqFrameHeaderAndFF(IN struct ADAPTER *prAdapter,
 				       IN struct STA_RECORD *prStaRec,
 				       IN uint8_t *pucBuffer,

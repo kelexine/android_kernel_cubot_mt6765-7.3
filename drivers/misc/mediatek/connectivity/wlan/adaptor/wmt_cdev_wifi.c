@@ -37,6 +37,7 @@
 #include "stp_exp.h"
 #endif
 MODULE_LICENSE("Dual BSD/GPL");
+MODULE_DESCRIPTION("MediaTek WMT Wi-Fi Character Device Driver");
 
 #define WIFI_DRIVER_NAME "mtk_wmt_wifi_chrdev"
 #define WIFI_DEV_MAJOR 0
@@ -127,6 +128,12 @@ struct PARAM_CUSTOM_P2P_SET_STRUCT {
 };
 typedef int32_t(*set_p2p_mode) (struct net_device *netdev, struct PARAM_CUSTOM_P2P_SET_STRUCT p2pmode);
 
+void register_set_p2p_mode_handler(set_p2p_mode handler);
+void update_driver_loaded_status(uint8_t loaded);
+uint32_t get_low_latency_mode(void);
+int32_t wifi_reset_start(void);
+int32_t wifi_reset_end(enum ENUM_RESET_STATUS status);
+
 static set_p2p_mode pf_set_p2p_mode;
 void register_set_p2p_mode_handler(set_p2p_mode handler)
 {
@@ -163,7 +170,7 @@ static int atoh(const char *str, uint32_t *hval)
 	return 0;
 }
 
-void set_low_latency_mode(const char *mode)
+static void set_low_latency_mode(const char *mode)
 {
 	atoh(mode, &low_latency_mode);
 	WIFI_INFO_FUNC("LLM : %d\n", low_latency_mode);
@@ -217,6 +224,7 @@ enum ENUM_WLAN_DRV_BUF_TYPE_T {
 };
 
 typedef uint8_t(*file_buf_handler)(void *ctx, const char __user *buf, uint16_t length);
+void register_file_buf_handler(file_buf_handler handler, void *handler_ctx, uint8_t ucType);
 static file_buf_handler buf_handler[BUF_TYPE_NUM];
 static void *buf_handler_ctx[BUF_TYPE_NUM];
 void register_file_buf_handler(file_buf_handler handler, void *handler_ctx, uint8_t ucType)
@@ -387,7 +395,7 @@ static int WIFI_close(struct inode *inode, struct file *file)
 	return 0;
 }
 
-ssize_t WIFI_write(struct file *filp, const char __user *buf, size_t count, loff_t *f_pos)
+static ssize_t WIFI_write(struct file *filp, const char __user *buf, size_t count, loff_t *f_pos)
 {
 	int32_t retval = -EIO;
 	int8_t local[20] = { 0 };
@@ -727,7 +735,7 @@ static int WIFI_init(void)
 		goto error;
 
 #if CREATE_NODE_DYNAMIC	/* mknod replace */
-	wmtwifi_class = class_create(THIS_MODULE, "wmtWifi");
+	wmtwifi_class = class_create("wmtWifi");
 	if (IS_ERR(wmtwifi_class))
 		goto error;
 	wmtwifi_dev = device_create(wmtwifi_class, NULL, wifi_devno, NULL,

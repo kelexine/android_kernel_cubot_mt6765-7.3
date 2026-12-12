@@ -34,9 +34,9 @@
 #include "wmt_exp.h"
 #include "stp_exp.h"
 #include "connsys_debug_utility.h"
+#include "fw_log_wifi.h"
 
 #if (CFG_ANDORID_CONNINFRA_SUPPORT == 1)
-#include "fw_log_wifi.h"
 #include "conninfra.h"
 #endif
 
@@ -88,7 +88,6 @@ uint32_t fwDbgLevel = WIFI_FW_LOG_DBG;
 #define CONNLOG_TYPE_WIFI 0 /* CONN_DEBUG_TYPE_WIFI */
 #endif
 
-typedef void (*wifi_fwlog_event_func_cb)(int, int);
 wifi_fwlog_event_func_cb pfFwEventFuncCB;
 static wait_queue_head_t wq;
 
@@ -322,7 +321,7 @@ int fw_log_wifi_init(void)
 	if (result < 0)
 		return result;
 
-	fw_log_wifi_dev->driver_class = class_create(THIS_MODULE, FW_LOG_WIFI_DRIVER_NAME);
+	fw_log_wifi_dev->driver_class = class_create(FW_LOG_WIFI_DRIVER_NAME);
 
 	if (IS_ERR(fw_log_wifi_dev->driver_class)) {
 		result = -ENOMEM;

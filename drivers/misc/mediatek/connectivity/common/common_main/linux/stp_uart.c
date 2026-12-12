@@ -44,8 +44,12 @@
 
 #define HCIUARTSETPROTO        _IOW('U', 200, int)
 
+#ifndef MAX
 #define MAX(a, b)        ((a) > (b) ? (a) : (b))
+#endif
+#ifndef MIN
 #define MIN(a, b)        ((a) < (b) ? (a) : (b))
+#endif
 
 #define PFX                         "[UART] "
 #define UART_LOG_LOUD                 4
@@ -204,7 +208,6 @@ static INT32 stp_uart_tty_open(struct tty_struct *tty)
 	UART_PR_DBG("stp_uart_tty_opentty: %p\n", tty);
 
 	tty->receive_room = 65536;
-	tty->port->low_latency = 1;
 
 	/* Flush any pending characters in the driver and line discipline. */
 
@@ -339,7 +342,7 @@ static VOID stp_uart_rx_handling(ULONG func_data)
 		UART_PR_INFO("finish, fifolen(%d)\n", kfifo_len(g_stp_uart_rx_fifo));
 }
 
-static VOID stp_uart_tty_receive(struct tty_struct *tty, const unsigned char *data, PINT8 flags, INT32 count)
+static VOID stp_uart_tty_receive(struct tty_struct *tty, const u8 *data, const u8 *flags, size_t count)
 {
 	UINT32 fifo_avail_len = LDISC_RX_FIFO_SIZE - kfifo_len(g_stp_uart_rx_fifo);
 	UINT32 how_much_put = 0;
@@ -355,12 +358,12 @@ static VOID stp_uart_tty_receive(struct tty_struct *tty, const unsigned char *da
 /* write_lock(&g_stp_uart_rx_handling_lock); */
 	if (count > 2000) {
 		/*this is abnormal */
-		UART_PR_ERR("abnormal: buffer count = %d\n", count);
+		UART_PR_ERR("abnormal: buffer count = %zu\n", count);
 	}
 	/*How much empty seat? */
 	if (fifo_avail_len > 0) {
 		/* UART_PR_INFO ("fifo left(%d), count(%d)\n", fifo_avail_len, count); */
-		how_much_put = kfifo_in(g_stp_uart_rx_fifo, (PUINT8) data, count);
+		how_much_put = kfifo_in(g_stp_uart_rx_fifo, data, count);
 
 		/*schedule it! */
 		tasklet_schedule(&g_stp_uart_rx_fifo_tasklet);
@@ -487,13 +490,13 @@ static VOID stp_uart_rx_worker(struct work_struct *work)
  *
  * Return Value:    None
  */
-static VOID stp_uart_tty_receive(struct tty_struct *tty, const PUINT8 data, PINT8 flags, INT32 count)
+static VOID stp_uart_tty_receive(struct tty_struct *tty, const u8 *data, const u8 *flags, size_t count)
 {
 	UINT32 written;
 
 	/* UART_LOUD_FUNC("URX:%d\n", count); */
 	if (unlikely(count > 2000))
-		UART_PR_WARN("abnormal: buffer count = %d\n", count);
+		UART_PR_WARN("abnormal: buffer count = %zu\n", count);
 
 	if (unlikely(!g_stp_uart_rx_fifo || !g_stp_uart_rx_work || !g_stp_uart_rx_wq)) {
 		UART_PR_ERR
@@ -506,18 +509,18 @@ static VOID stp_uart_tty_receive(struct tty_struct *tty, const PUINT8 data, PINT
 
 	/* need to lock fifo? skip for single writer single reader! */
 
-	written = kfifo_in(g_stp_uart_rx_fifo, (PUINT8) data, count);
+	written = kfifo_in(g_stp_uart_rx_fifo, data, count);
 	/* pr_debug("uart_rx:%d,wr:%d\n\r",count,written); */
 
 	queue_work(g_stp_uart_rx_wq, g_stp_uart_rx_work);
 
 	if (unlikely(written != count))
-		UART_PR_ERR("c(%d),w(%d) bytes dropped\n", count, written);
+		UART_PR_ERR("c(%zu),w(%u) bytes dropped\n", count, written);
 }
 
 #else
 
-static VOID stp_uart_tty_receive(struct tty_struct *tty, const PUINT8 data, PINT8 flags, INT32 count)
+static VOID stp_uart_tty_receive(struct tty_struct *tty, const u8 *data, const u8 *flags, size_t count)
 {
 
 #if 0
@@ -526,7 +529,7 @@ static VOID stp_uart_tty_receive(struct tty_struct *tty, const PUINT8 data, PINT
 
 	if (count > 2000) {
 		/*this is abnormal */
-		UART_PR_ERR("stp_uart_tty_receive buffer count = %d\n", count);
+		UART_PR_ERR("stp_uart_tty_receive buffer count = %zu\n", count);
 	}
 #if 0
 	{
@@ -570,19 +573,17 @@ static VOID stp_uart_tty_receive(struct tty_struct *tty, const PUINT8 data, PINT
  *
  * Return Value:    Command dependent
  */
-static INT32 stp_uart_tty_ioctl(struct tty_struct *tty, struct file *file, UINT32 cmd, ULONG arg)
+static INT32 stp_uart_tty_ioctl(struct tty_struct *tty, UINT32 cmd, ULONG arg)
 {
 	INT32 err = 0;
 
 	switch (cmd) {
 	case HCIUARTSETPROTO:
-		UART_PR_DBG("<!!> Set low_latency to TRUE <!!>\n");
-		tty->port->low_latency = 1;
-
+		UART_PR_DBG("<!!> HCIUARTSETPROTO <!!>\n");
 		break;
 	default:
 		UART_PR_DBG("<!!> n_tty_ioctl_helper <!!>\n");
-		err = n_tty_ioctl_helper(tty, file, cmd, arg);
+		err = n_tty_ioctl_helper(tty, cmd, arg);
 		break;
 	};
 
@@ -593,7 +594,8 @@ static INT32 stp_uart_tty_ioctl(struct tty_struct *tty, struct file *file, UINT3
  * We don't provide read/write/poll interface for user space.
  */
 static ssize_t stp_uart_tty_read(struct tty_struct *tty, struct file *file,
-				 unsigned char __user *buf, size_t nr)
+				 u8 *buf, size_t nr, void **cookie,
+				 unsigned long offset)
 {
 	return 0;
 }
@@ -704,9 +706,10 @@ INT32 mtk_wcn_uart_tx(const PUINT8 data, const UINT32 size, PUINT32 written_size
 	return 0;
 }
 
+static struct tty_ldisc_ops stp_uart_ldisc;
+
 static INT32 mtk_wcn_stp_uart_init(VOID)
 {
-	static struct tty_ldisc_ops stp_uart_ldisc;
 	INT32 err;
 	INT32 fifo_init_done = 0;
 
@@ -751,7 +754,7 @@ static INT32 mtk_wcn_stp_uart_init(VOID)
 
 	/* Register the tty discipline */
 	memset(&stp_uart_ldisc, 0, sizeof(stp_uart_ldisc));
-	stp_uart_ldisc.magic = TTY_LDISC_MAGIC;
+	stp_uart_ldisc.num = N_MTKSTP;
 	stp_uart_ldisc.name = "n_mtkstp";
 	stp_uart_ldisc.open = stp_uart_tty_open;
 	stp_uart_ldisc.close = stp_uart_tty_close;
@@ -763,7 +766,7 @@ static INT32 mtk_wcn_stp_uart_init(VOID)
 	stp_uart_ldisc.write_wakeup = stp_uart_tty_wakeup;
 	stp_uart_ldisc.owner = THIS_MODULE;
 
-	err = tty_register_ldisc(N_MTKSTP, &stp_uart_ldisc);
+	err = tty_register_ldisc(&stp_uart_ldisc);
 	if (err) {
 		UART_PR_ERR("MTK STP line discipline registration failed. (%d)\n", err);
 		goto init_err;
@@ -800,14 +803,10 @@ init_err:
 
 static VOID mtk_wcn_stp_uart_exit(VOID)
 {
-	INT32 err;
-
 	mtk_wcn_stp_register_if_tx(STP_UART_IF_TX, NULL);	/* unregister if_tx function */
 
 	/* Release tty registration of line discipline */
-	err = tty_unregister_ldisc(N_MTKSTP);
-	if (err)
-		UART_PR_ERR("Can't unregister MTK STP line discipline (%d)\n", err);
+	tty_unregister_ldisc(&stp_uart_ldisc);
 
 #if (LDISC_RX == LDISC_RX_TASKLET)
 	tasklet_kill(&g_stp_uart_rx_fifo_tasklet);

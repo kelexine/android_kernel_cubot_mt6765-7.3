@@ -422,7 +422,7 @@ INT32 wmt_core_rx(PUINT8 pBuf, UINT32 bufLen, PUINT32 readSize)
 	return iRet;
 }
 
-INT32 wmt_core_rx_flush(UINT32 type)
+static INT32 wmt_core_rx_flush(UINT32 type)
 {
 	INT32 iRet;
 	WMT_CTRL_DATA ctrlData;

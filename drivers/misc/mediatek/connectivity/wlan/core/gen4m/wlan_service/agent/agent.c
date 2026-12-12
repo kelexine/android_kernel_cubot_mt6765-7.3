@@ -5,7 +5,7 @@
 #include "agent.h"
 
 u_char *agnt_rstrtok;
-u_char *agent_trtok(u_char *s, const u_char *ct)
+static u_char *agent_trtok(u_char *s, const u_char *ct)
 {
 	u_char *sbegin, *send;
 
@@ -139,6 +139,7 @@ textresume:
 					x++;
 					continue;
 				}
+				fallthrough;
 			case '\n':
 				/* \ <lf> -> line continuation */
 				x++;
@@ -4614,7 +4615,7 @@ static struct priv_hqa_cmd_id_mapping priv_hqa_cmd_mapping[] = {
 	{4, 4, 4, 4, 4, 4, 4, 4, 4, 6} },
 };
 
-s_int32 mt_agent_hqa_cmd_string_parser(
+static s_int32 mt_agent_hqa_cmd_string_parser(
 	s_int8 *hqa_frame_string, struct hqa_frame *hqa_frame)
 {
 	s_int8 i = 0, j = 0, pattern_found = 0;
@@ -4901,7 +4902,7 @@ s_int32 mt_agent_cli_set_dw(u_char *name, struct service *serv, u_char *param)
 	return ret;
 }
 
-s_int32 mt_agent_set_bw(struct service_test *serv_test, u_char *arg)
+static s_int32 mt_agent_set_bw(struct service_test *serv_test, u_char *arg)
 {
 	u_int32 ret = 0;
 	u_int32 param[2] = {0};
@@ -4919,7 +4920,9 @@ s_int32 mt_agent_set_bw(struct service_test *serv_test, u_char *arg)
 		value; value = agent_trtok(NULL, ":")) {
 		if (i == 2)
 			break;
-		kstrtol(value, 10, (long *)&param[i++]);
+		if (kstrtol(value, 10, (long *)&param[i]))
+			break;
+		i++;
 	}
 
 	set_param_and_shift_buf(TRUE, sizeof(u_int32),
@@ -4934,7 +4937,7 @@ s_int32 mt_agent_set_bw(struct service_test *serv_test, u_char *arg)
 	return ret;
 }
 
-s_int32 mt_agent_set_ctrl_band(
+static s_int32 mt_agent_set_ctrl_band(
 	struct service_test *serv_test, u_char *arg)
 {
 	s_int32 ret = SERV_STATUS_SUCCESS;
@@ -4950,7 +4953,7 @@ s_int32 mt_agent_set_ctrl_band(
 	return ret;
 }
 
-s_int32 mt_agent_set_pwr(
+static s_int32 mt_agent_set_pwr(
 	struct service_test *serv_test, u_char *arg)
 {
 	s_int32 ret = SERV_STATUS_SUCCESS;
@@ -4991,7 +4994,7 @@ s_int32 mt_agent_set_pwr(
 	return ret;
 }
 
-s_int32 mt_agent_set_channel(
+static s_int32 mt_agent_set_channel(
 	struct service_test *serv_test, u_char *arg)
 {
 	s_int32 ret = SERV_STATUS_SUCCESS;
@@ -5013,7 +5016,9 @@ s_int32 mt_agent_set_channel(
 		if (i == 4)
 			break;
 
-		kstrtol(tok, 10, (long *)&input[i++]);
+		if (kstrtol(tok, 10, (long *)&input[i]))
+			break;
+		i++;
 	}
 
 	/* For backward compatibility */
@@ -5077,7 +5082,7 @@ s_int32 mt_agent_set_channel(
 	return ret;
 }
 
-s_int32 mt_agent_set_ru_cli(struct service_test *serv_test, u_char *arg)
+static s_int32 mt_agent_set_ru_cli(struct service_test *serv_test, u_char *arg)
 {
 	s_int32 ret = SERV_STATUS_AGENT_INVALID_PARAM;
 	s_int32 input_cnt = 0;
@@ -5152,7 +5157,7 @@ err_out:
 	return ret;
 }
 
-s_int32 mt_agent_set_txant(struct service_test *serv_test, u_char *arg)
+static s_int32 mt_agent_set_txant(struct service_test *serv_test, u_char *arg)
 {
 	s_int32 ret = SERV_STATUS_SUCCESS;
 	u_int32 value = 0;
@@ -5181,7 +5186,7 @@ s_int32 mt_agent_set_txant(struct service_test *serv_test, u_char *arg)
 	return ret;
 }
 
-s_int32 mt_agent_set_rxant(struct service_test *serv_test, u_char *arg)
+static s_int32 mt_agent_set_rxant(struct service_test *serv_test, u_char *arg)
 {
 	s_int32 ret = SERV_STATUS_SUCCESS;
 	u_int32 value = 0;

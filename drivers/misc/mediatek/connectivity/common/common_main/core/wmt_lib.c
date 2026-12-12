@@ -1087,13 +1087,13 @@ static INT32 wmt_lib_is_bt_able_to_reset(VOID)
 	if (g_bt_no_acl_link)
 		return 1;
 	else if (g_bt_no_br_acl_link) {
-		struct timeval time;
-		ULONG local_time;
+		struct timespec64 time;
+		time64_t local_time;
 		struct rtc_time tm;
 
 		osal_do_gettimeofday(&time);
-		local_time = (ULONG)(time.tv_sec - (sys_tz.tz_minuteswest * 60));
-		rtc_time_to_tm(local_time, &tm);
+		local_time = time.tv_sec - (sys_tz.tz_minuteswest * 60);
+		rtc_time64_to_tm(local_time, &tm);
 		if (tm.tm_hour == 2)
 			return 1;
 	}
@@ -1181,7 +1181,7 @@ VOID wmt_lib_sdio_reg_rw_cb(PF_WMT_SDIO_DEBUG reg_rw_cb)
 	sdio_reg_rw = reg_rw_cb;
 }
 
-UINT32 wmt_lib_wait_event_checker(P_OSAL_THREAD pThread)
+static UINT32 wmt_lib_wait_event_checker(P_OSAL_THREAD pThread)
 {
 	P_DEV_WMT pDevWmt;
 
@@ -1193,7 +1193,7 @@ UINT32 wmt_lib_wait_event_checker(P_OSAL_THREAD pThread)
 	return 0;
 }
 
-UINT32 wmt_lib_worker_wait_event_checker(P_OSAL_THREAD pThread)
+static UINT32 wmt_lib_worker_wait_event_checker(P_OSAL_THREAD pThread)
 {
 	P_DEV_WMT pDevWmt;
 
@@ -1339,7 +1339,7 @@ static INT32 met_thread(void *pvData)
 	}
 	osal_memset(met_dump_buf, 0, MET_DUMP_SIZE);
 
-	emi_met_base = ioremap_nocache(emi_info->emi_ap_phy_addr + emi_met_offset, emi_met_size);
+	emi_met_base = ioremap(emi_info->emi_ap_phy_addr + emi_met_offset, emi_met_size);
 	if (!emi_met_base) {
 		osal_free(met_dump_buf);
 		WMT_ERR_FUNC("met emi ioremap fail\n");
@@ -1804,7 +1804,7 @@ UINT32 wmt_lib_get_icinfo(ENUM_WMT_CHIPINFO_TYPE_T index)
 }
 
 
-PUINT8 wmt_lib_def_patch_name(VOID)
+static PUINT8 __maybe_unused wmt_lib_def_patch_name(VOID)
 {
 	WMT_INFO_FUNC("wmt-lib: use default patch name (%s)\n", gDevWmt.cPatchName);
 	return gDevWmt.cPatchName;
@@ -2137,7 +2137,7 @@ MTK_WCN_BOOL wmt_lib_btm_cb(MTKSTP_BTM_WMT_OP_T op)
 	return bRet;
 }
 
-MTK_WCN_BOOL wmt_cdev_rstmsg_snd(ENUM_WMTRSTMSG_TYPE_T msg)
+static MTK_WCN_BOOL wmt_cdev_rstmsg_snd(ENUM_WMTRSTMSG_TYPE_T msg)
 {
 
 	INT32 i = 0;
@@ -2167,7 +2167,7 @@ MTK_WCN_BOOL wmt_cdev_rstmsg_snd(ENUM_WMTRSTMSG_TYPE_T msg)
 	return MTK_WCN_BOOL_TRUE;
 }
 
-VOID wmt_lib_state_init(VOID)
+static VOID wmt_lib_state_init(VOID)
 {
 	/* UINT32 i = 0; */
 	P_DEV_WMT pDevWmt = &gDevWmt;

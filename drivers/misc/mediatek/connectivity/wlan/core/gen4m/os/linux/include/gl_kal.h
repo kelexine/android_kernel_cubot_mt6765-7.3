@@ -866,7 +866,17 @@ static inline void kalCfg80211ScanDone(struct cfg80211_scan_request *request,
 
 /* string operation */
 #define kalStrCpy(dest, src)               strcpy(dest, src)
-#define kalStrnCpy(dest, src, n)           strncpy(dest, src, n)
+static inline char *kal_strncpy(char *dest, const char *src, size_t n)
+{
+	size_t i;
+
+	for (i = 0; i < n && src[i] != '\0'; i++)
+		dest[i] = src[i];
+	for (; i < n; i++)
+		dest[i] = '\0';
+	return dest;
+}
+#define kalStrnCpy(dest, src, n)           kal_strncpy(dest, src, n)
 #define kalStrCmp(ct, cs)                  strcmp(ct, cs)
 #define kalStrnCmp(ct, cs, n)              strncmp(ct, cs, n)
 #define kalStrChr(s, c)                    strchr(s, c)
@@ -1017,12 +1027,12 @@ do { \
 #define kal_access_ok(type, addr, size) access_ok(type, addr, size)
 #endif
 
-#define KAL_TIME_INTERVAL_DECLARATION()     struct timeval __rTs, __rTe
+#define KAL_TIME_INTERVAL_DECLARATION()     struct timespec64 __rTs, __rTe
 #define KAL_REC_TIME_START()                do_gettimeofday(&__rTs)
 #define KAL_REC_TIME_END()                  do_gettimeofday(&__rTe)
 #define KAL_GET_TIME_INTERVAL() \
-	((SEC_TO_USEC(__rTe.tv_sec) + __rTe.tv_usec) - \
-	(SEC_TO_USEC(__rTs.tv_sec) + __rTs.tv_usec))
+	((SEC_TO_USEC(__rTe.tv_sec) + (__rTe.tv_nsec / NSEC_PER_USEC)) - \
+	(SEC_TO_USEC(__rTs.tv_sec) + (__rTs.tv_nsec / NSEC_PER_USEC)))
 #define KAL_ADD_TIME_INTERVAL(_Interval) \
 	{ \
 		(_Interval) += KAL_GET_TIME_INTERVAL(); \
@@ -1842,11 +1852,24 @@ void tracing_mark_write(const char *fmt, ...);
 #endif
 
 #if KERNEL_VERSION(5, 4, 0) <= LINUX_VERSION_CODE
-void kal_do_gettimeofday(struct timeval *tv);
+void kal_do_gettimeofday(struct timespec64 *ts);
 #endif
 
 uint32_t kalSetSuspendFlagToEMI(IN struct ADAPTER
 	*prAdapter, IN u_int8_t fgSuspend);
+
+uint32_t kalFirmwareOpen(IN struct GLUE_INFO *prGlueInfo,
+			 IN uint8_t **apucNameTable);
+uint32_t kalFirmwareClose(IN struct GLUE_INFO *prGlueInfo);
+uint32_t kalFirmwareLoad(IN struct GLUE_INFO *prGlueInfo,
+			 OUT void *prBuf, IN uint32_t u4Offset,
+			 OUT uint32_t *pu4Size);
+uint32_t kalFirmwareSize(IN struct GLUE_INFO *prGlueInfo,
+			 OUT uint32_t *pu4Size);
+void kalConstructDefaultFirmwarePrio(struct GLUE_INFO *prGlueInfo,
+				     uint8_t **apucNameTable,
+				     uint8_t **apucName, uint8_t *pucNameIdx,
+				     uint8_t ucMaxNameIdx);
 
 #endif /* _GL_KAL_H */
 

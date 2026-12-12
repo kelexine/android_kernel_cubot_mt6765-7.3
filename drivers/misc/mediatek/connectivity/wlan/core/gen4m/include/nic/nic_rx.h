@@ -869,7 +869,7 @@ struct HW_MAC_RX_RPT_BLK {
 struct HW_MAC_RX_REPORT {
 	uint32_t u4Header[RX_RPT_HDR_LEN];
 	uint32_t u4UserInfo[RX_RPT_USER_INFO_LEN];
-	struct HW_MAC_RX_RPT_BLK rRxvBlk[0];
+	struct HW_MAC_RX_RPT_BLK rRxvBlk[];
 };
 
 struct SW_RFB {

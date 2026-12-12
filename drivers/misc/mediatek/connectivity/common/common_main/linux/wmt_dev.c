@@ -438,7 +438,7 @@ VOID wmt_dev_patch_info_free(VOID)
 	wmt_lib_set_patch_info(NULL);
 }
 
-MTK_WCN_BOOL wmt_dev_is_file_exist(PUINT8 pFileName)
+static MTK_WCN_BOOL __maybe_unused wmt_dev_is_file_exist(PUINT8 pFileName)
 {
 	INT32 iRet = 0;
 	osal_firmware *fw = NULL;
@@ -476,7 +476,7 @@ static INT32 wmt_dev_tra_sdio_update(VOID)
 	return 0;
 }
 
-extern INT32 wmt_dev_tra_bitf_update(VOID)
+static INT32 __maybe_unused wmt_dev_tra_bitf_update(VOID)
 {
 	count_last_access_btif += 1;
 	/* WMT_INFO_FUNC("jiffies_last_access_btif: jiffies = %ul\n", jiffies); */
@@ -484,7 +484,7 @@ extern INT32 wmt_dev_tra_bitf_update(VOID)
 	return 0;
 }
 
-extern INT32 wmt_dev_tra_uart_update(VOID)
+static INT32 __maybe_unused wmt_dev_tra_uart_update(VOID)
 {
 	count_last_access_uart += 1;
 	/* WMT_INFO_FUNC("jiffies_last_access_btif: jiffies = %ul\n", jiffies); */
@@ -570,14 +570,14 @@ LONG wmt_dev_tm_temp_query(VOID)
 
 	static INT32 s_temp_table[HISTORY_NUM] = { 99 };	/* not query yet. */
 	static INT32 s_idx_temp_table;
-	static struct timeval s_query_time;
-	static struct timeval sync_log_last_time = {0, 0};
+	static struct timespec64 s_query_time;
+	static struct timespec64 sync_log_last_time = {0, 0};
 
 	INT32 temp_table[HISTORY_NUM];
 	INT32 idx_temp_table;
-	struct timeval query_time;
+	struct timespec64 query_time;
 
-	struct timeval now_time;
+	struct timespec64 now_time;
 	INT32 current_temp = 0;
 	INT32 index = 0;
 	LONG return_temp = 0;
@@ -586,7 +586,7 @@ LONG wmt_dev_tm_temp_query(VOID)
 	/* Let us work on the copied version of function static variables */
 	osal_lock_unsleepable_lock(&g_temp_query_spinlock);
 	osal_memcpy(temp_table, s_temp_table, sizeof(s_temp_table));
-	osal_memcpy(&query_time, &s_query_time, sizeof(struct timeval));
+	osal_memcpy(&query_time, &s_query_time, sizeof(struct timespec64));
 	idx_temp_table = s_idx_temp_table;
 	osal_unlock_unsleepable_lock(&g_temp_query_spinlock);
 
@@ -640,8 +640,8 @@ LONG wmt_dev_tm_temp_query(VOID)
 			query_cond = 1;
 
 			WMT_INFO_FUNC
-				("It is long time (prev(%lu), now(%lu), > %d sec) not to query, query temp again..\n",
-				 query_time.tv_sec, now_time.tv_sec, REFRESH_TIME);
+				("It is long time (prev(%lld), now(%lld), > %d sec) not to query, query temp again..\n",
+				 (long long)query_time.tv_sec, (long long)now_time.tv_sec, REFRESH_TIME);
 			for (index = 0; index < HISTORY_NUM; index++)
 				temp_table[index] = 99;
 
@@ -709,8 +709,8 @@ LONG wmt_dev_tm_temp_query(VOID)
 		osal_lock_unsleepable_lock(&g_temp_query_spinlock);
 		WMT_INFO_FUNC("[Thermal] s_idx_temp_table = %d, idx_temp_table = %d\n",
 			s_idx_temp_table, idx_temp_table);
-		WMT_INFO_FUNC("[Thermal] now.time = %lu, s_query.time = %lu, query.time = %lu, REFRESH_TIME = %d\n",
-			now_time.tv_sec, s_query_time.tv_sec, query_time.tv_sec, REFRESH_TIME);
+		WMT_INFO_FUNC("[Thermal] now.time = %lld, s_query.time = %lld, query.time = %lld, REFRESH_TIME = %d\n",
+			(long long)now_time.tv_sec, (long long)s_query_time.tv_sec, (long long)query_time.tv_sec, REFRESH_TIME);
 
 		WMT_INFO_FUNC("[0] = %d, [1] = %d, [2] = %d\n----\n",
 			s_temp_table[0], s_temp_table[1], s_temp_table[2]);
@@ -730,7 +730,7 @@ LONG wmt_dev_tm_temp_query(VOID)
 	return return_temp;
 }
 
-ssize_t WMT_write(struct file *filp, const char __user *buf, size_t count, loff_t *f_pos)
+static ssize_t WMT_write(struct file *filp, const char __user *buf, size_t count, loff_t *f_pos)
 {
 	INT32 iRet = 0;
 	UINT8 wrBuf[NAME_MAX + 1] = { 0 };
@@ -762,7 +762,7 @@ write_done:
 	return iRet;
 }
 
-ssize_t WMT_read(struct file *filp, char __user *buf, size_t count, loff_t *f_pos)
+static ssize_t WMT_read(struct file *filp, char __user *buf, size_t count, loff_t *f_pos)
 {
 	INT32 iRet = 0;
 	PUINT8 pCmd = NULL;
@@ -795,7 +795,7 @@ ssize_t WMT_read(struct file *filp, char __user *buf, size_t count, loff_t *f_po
 	return iRet;
 }
 
-UINT32 WMT_poll(struct file *filp, poll_table *wait)
+static UINT32 WMT_poll(struct file *filp, poll_table *wait)
 {
 	UINT32 mask = 0;
 	P_OSAL_EVENT pEvent = wmt_lib_get_cmd_event();
@@ -814,7 +814,7 @@ UINT32 WMT_poll(struct file *filp, poll_table *wait)
 }
 
 /* INT32 WMT_ioctl(struct inode *inode, struct file *filp, UINT32 cmd, unsigned long arg) */
-LONG WMT_unlocked_ioctl(struct file *filp, UINT32 cmd, ULONG arg)
+static LONG WMT_unlocked_ioctl(struct file *filp, UINT32 cmd, ULONG arg)
 {
 	INT32 iRet = 0;
 	UINT8 *pBuffer = NULL;
@@ -1431,7 +1431,7 @@ LONG WMT_unlocked_ioctl(struct file *filp, UINT32 cmd, ULONG arg)
 }
 
 #ifdef CONFIG_COMPAT
-LONG WMT_compat_ioctl(struct file *filp, UINT32 cmd, ULONG arg)
+static LONG WMT_compat_ioctl(struct file *filp, UINT32 cmd, ULONG arg)
 {
 	LONG ret;
 
@@ -1510,7 +1510,7 @@ static INT32 WMT_mmap(struct file *pFile, struct vm_area_struct *pVma)
 	unsigned long bufId = pVma->vm_pgoff;
 	P_CONSYS_EMI_ADDR_INFO emiInfo = mtk_wcn_consys_soc_get_emi_phy_add();
 
-	pVma->vm_flags &= ~(VM_WRITE | VM_MAYWRITE);
+	vm_flags_clear(pVma, VM_WRITE | VM_MAYWRITE);
 	WMT_INFO_FUNC("WMT_mmap start:%lu end:%lu size: %lu buffer id=%lu\n",
 		pVma->vm_start, pVma->vm_end,
 		pVma->vm_end - pVma->vm_start, bufId);
@@ -1556,12 +1556,12 @@ const struct file_operations gWmtFops = {
 	.mmap = WMT_mmap,
 };
 
-VOID wmt_dev_bgw_desense_init(VOID)
+static VOID wmt_dev_bgw_desense_init(VOID)
 {
 	bgw_init_socket();
 }
 
-VOID wmt_dev_bgw_desense_deinit(VOID)
+static VOID wmt_dev_bgw_desense_deinit(VOID)
 {
 	bgw_destroy_netlink_kernel();
 }
@@ -1618,7 +1618,7 @@ static INT32 WMT_init(VOID)
 	WMT_INFO_FUNC("driver(major %d) installed\n", gWmtMajor);
 
 #if WMT_CREATE_NODE_DYNAMIC
-	wmt_class = class_create(THIS_MODULE, "stpwmt");
+	wmt_class = class_create("stpwmt");
 	if (IS_ERR(wmt_class))
 		goto error;
 	wmt_dev = device_create(wmt_class, NULL, devID, NULL, "stpwmt");

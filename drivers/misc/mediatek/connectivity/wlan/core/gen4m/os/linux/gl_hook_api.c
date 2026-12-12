@@ -63,6 +63,7 @@
  *******************************************************************************
  */
 #include "precomp.h"
+#include "gl_hook_api.h"
 #if CFG_SUPPORT_QA_TOOL
 #include "gl_wext.h"
 #include "gl_cfg80211.h"
@@ -4113,7 +4114,7 @@ int32_t TxBfPfmuMemRelease(struct net_device *prNetDev,
 	return i4Status;
 }
 
-int32_t TxBfBssInfoUpdate(struct net_device *prNetDev,
+static __maybe_unused int32_t TxBfBssInfoUpdate(struct net_device *prNetDev,
 			  uint8_t ucOwnMacIdx, uint8_t ucBssIdx,
 			  uint8_t ucBssId[MAC_ADDR_LEN])
 {
@@ -4282,7 +4283,7 @@ int32_t TxBfPseudoTagUpdate(struct net_device *prNetDev,
 #endif
 #endif /*CFG_SUPPORT_QA_TOOL */
 #if (CONFIG_WLAN_SERVICE == 1)
-uint32_t ServiceRfTestInit(void *winfos)
+static uint32_t ServiceRfTestInit(void *winfos)
 {
 
 	uint32_t u4SetInfoLen = 0;
@@ -4323,7 +4324,7 @@ uint32_t ServiceRfTestInit(void *winfos)
 	return rStatus;
 
 }
-uint32_t ServiceIcapInit(struct ADAPTER *prAdapter)
+static uint32_t ServiceIcapInit(struct ADAPTER *prAdapter)
 {
 	struct mt66xx_chip_info *prChipInfo = NULL;
 	struct ATE_OPS_T *prAteOps = NULL;
@@ -4377,7 +4378,7 @@ uint32_t ServiceIcapInit(struct ADAPTER *prAdapter)
 
 	return u4Status;
 }
-uint32_t ServiceIcapDeInit(struct ADAPTER *prAdapter)
+static uint32_t ServiceIcapDeInit(struct ADAPTER *prAdapter)
 {
 	struct mt66xx_chip_info *prChipInfo = NULL;
 	struct ATE_OPS_T *prAteOps = NULL;
@@ -4687,8 +4688,7 @@ uint32_t ServiceWlanOid(void *winfos,
 		(oidType == OP_WLAN_OID_QUERY_RX_STATISTICS)) {
 
 		/* 264 = 66 items * 4 bytes */
-		kalMemCopy(&prStatsData->mac_rx_fcs_err_cnt,
-		&(g_HqaRxStat.MAC_FCS_Err), 264);
+		kalMemCopy(prStatsData, &g_HqaRxStat, 264);
 	}
 
 	return i4Status;

@@ -4887,7 +4887,7 @@ static int32_t HQA_MPSStop(struct net_device *prNetDev,
  * \brief  internal function used by HQA_GetRxStatisticsAllV2.
  */
 /*----------------------------------------------------------------------------*/
-int32_t hqa_genStatBandReport(
+static int32_t hqa_genStatBandReport(
 	u_int8_t band_idx,
 	u_int8_t blk_idx,
 	struct hqa_rx_stat_band_format *rx_st_band)
@@ -5007,7 +5007,7 @@ int32_t hqa_genStatBandReport(
 	return ret;
 }
 
-int32_t hqa_genStatPathReport(
+static int32_t hqa_genStatPathReport(
 	u_int8_t band_idx,
 	u_int8_t blk_idx,
 	struct hqa_rx_stat_path_format *rx_st_path)
@@ -5052,7 +5052,7 @@ int32_t hqa_genStatPathReport(
 	return ret;
 }
 
-int32_t hqa_genStatUserReport(
+static int32_t hqa_genStatUserReport(
 	u_int8_t band_idx,
 	u_int8_t blk_idx,
 	struct hqa_rx_stat_user_format *rx_st_user)
@@ -5072,7 +5072,7 @@ int32_t hqa_genStatUserReport(
 	return ret;
 }
 
-int32_t hqa_genStatCommReport(
+static int32_t hqa_genStatCommReport(
 	u_int8_t band_idx,
 	u_int8_t blk_idx,
 	struct hqa_rx_stat_comm_format *rx_st_comm)
@@ -5102,7 +5102,7 @@ int32_t hqa_genStatCommReport(
 }
 
 
-int32_t hqa_getRxStatisticsByType(
+static int32_t hqa_getRxStatisticsByType(
 	struct GLUE_INFO *prGlueInfo,
 	u_int8_t band_idx,
 	u_int8_t blk_idx,
@@ -7522,12 +7522,19 @@ static int32_t HQA_MUSetMUTable(struct net_device *prNetDev,
 	uint8_t *prTable;
 	uint16_t u2Len = 0;
 	uint32_t u4SuMu = 0;
-
-	prTable = kmalloc_array(u2Len, sizeof(uint8_t), GFP_KERNEL);
+	uint32_t u4FrameLen;
 
 	DBGLOG(RFTEST, INFO, "QA_AGENT HQA_MUSetMUTable\n");
 
-	u2Len = ntohl(HqaCmdFrame->Length) - sizeof(u4SuMu);
+	u4FrameLen = ntohl(HqaCmdFrame->Length);
+	if (u4FrameLen <= sizeof(u4SuMu) ||
+	    u4FrameLen > sizeof(HqaCmdFrame->Data))
+		return -EINVAL;
+	u2Len = u4FrameLen - sizeof(u4SuMu);
+
+	prTable = kmalloc_array(u2Len, sizeof(uint8_t), GFP_KERNEL);
+	if (!prTable)
+		return -ENOMEM;
 
 	memcpy(&u4SuMu, HqaCmdFrame->Data + 4 * 0, 4);
 	u4SuMu = ntohl(u4SuMu);
@@ -7535,6 +7542,7 @@ static int32_t HQA_MUSetMUTable(struct net_device *prNetDev,
 	memcpy(prTable, HqaCmdFrame->Data + 4, u2Len);
 
 	i4Ret = Set_MUSetMUTable(prNetDev, prTable);
+	kfree(prTable);
 
 	ResponseToQA(HqaCmdFrame, prIwReqData, 2, i4Ret);
 

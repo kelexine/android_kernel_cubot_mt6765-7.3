@@ -108,7 +108,7 @@ void bt_state_notify(UINT32 on_off)
 	}
 }
 
-long fw_log_bt_unlocked_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+static long fw_log_bt_unlocked_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 {
 	long retval = 0;
 	unsigned char log_tmp = OFF;
@@ -157,7 +157,7 @@ long fw_log_bt_unlocked_ioctl(struct file *filp, unsigned int cmd, unsigned long
 	return retval;
 }
 
-long fw_log_bt_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+static long fw_log_bt_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 {
 	return fw_log_bt_unlocked_ioctl(filp, cmd, arg);
 }
@@ -292,7 +292,7 @@ int fw_log_bt_init(void)
 		goto error;
 
 #if CREATE_NODE_DYNAMIC /* mknod replace */
-	log_class = class_create(THIS_MODULE, BT_LOG_NODE_NAME);
+	log_class = class_create(BT_LOG_NODE_NAME);
 	if (IS_ERR(log_class))
 		goto error;
 

@@ -178,15 +178,15 @@ UINT32 g_stp_sdio_host_count;
 static struct proc_dir_entry *gStpSdioRxDbgEntry;
 static INT32 stp_sdio_rxdbg_cnt;
 static struct stp_sdio_rxdbg stp_sdio_rxdbg_buffer[STP_SDIO_RXDBG_COUNT];
-static struct timeval old = {0};
+static struct timespec64 old = {0};
 #define TX_NO_ACK_TIMEOUT_ASSERT 5 /* tx no ack timeout assert, unit:second*/
 
 static ssize_t stp_sdio_rxdbg_read(struct file *filp, char __user *buf, size_t count, loff_t *f_pos);
 static ssize_t stp_sdio_rxdbg_write(struct file *filp, const char __user *buf, size_t count,
 			     loff_t *f_pos);
-static const struct file_operations stp_sdio_rxdbg_fops = {
-	.read = stp_sdio_rxdbg_read,
-	.write = stp_sdio_rxdbg_write,
+static const struct proc_ops stp_sdio_rxdbg_fops = {
+	.proc_read = stp_sdio_rxdbg_read,
+	.proc_write = stp_sdio_rxdbg_write,
 };
 
 #endif
@@ -197,9 +197,9 @@ static struct proc_dir_entry *gStpSdioOwnEntry;
 static ssize_t stp_sdio_own_read(struct file *filp, char __user *buf, size_t count, loff_t *f_pos);
 static ssize_t stp_sdio_own_write(struct file *filp, const char __user *buf, size_t count,
 			   loff_t *f_pos);
-static const struct file_operations stp_sdio_own_fops = {
-	.read = stp_sdio_own_read,
-	.write = stp_sdio_own_write,
+static const struct proc_ops stp_sdio_own_fops = {
+	.proc_read = stp_sdio_own_read,
+	.proc_write = stp_sdio_own_write,
 };
 
 #endif
@@ -211,9 +211,9 @@ static struct proc_dir_entry *gStpSdioTxDbgEntry;
 static ssize_t stp_sdio_txdbg_read(struct file *filp, char __user *buf, size_t count, loff_t *f_pos);
 static ssize_t stp_sdio_txdbg_write(struct file *filp, const char __user *buf, size_t count,
 			     loff_t *f_pos);
-static const struct file_operations stp_sdio_txdbg_fops = {
-	.read = stp_sdio_txdbg_read,
-	.write = stp_sdio_txdbg_write,
+static const struct proc_ops stp_sdio_txdbg_fops = {
+	.proc_read = stp_sdio_txdbg_read,
+	.proc_write = stp_sdio_txdbg_write,
 };
 
 #if STP_SDIO_TXDBG
@@ -642,7 +642,7 @@ out:
  * \retval 0 success
  * \retval !=0 fail
  */
-INT32 stp_sdio_own_ctrl(SDIO_PS_OP op)
+static INT32 stp_sdio_own_ctrl(SDIO_PS_OP op)
 {
 	INT32 ret = -1;
 	P_OSAL_SIGNAL pOsalSignal = NULL;
@@ -1260,7 +1260,7 @@ INT32 stp_sdio_tx(const PUINT8 data, const UINT32 size, PUINT32 written_size)
 }
 
 #else
-INT32 stp_sdio_tx(const PUINT8 data, const UINT32 size, PUINT32 written_size)
+static INT32 stp_sdio_tx(const PUINT8 data, const UINT32 size, PUINT32 written_size)
 {
 	PUINT8 pkt_bufp;
 	UINT32 prev_wr_idx;
@@ -1744,7 +1744,7 @@ static VOID stp_sdio_tx_wkr(struct work_struct *work)
 	INT32 ret;
 	UINT32 idx;
 	MTK_WCN_STP_SDIO_PKT_BUF *pb;
-	struct timeval now;
+	struct timespec64 now;
 	UINT64 ts;
 	ULONG nsec;
 
@@ -1948,7 +1948,7 @@ static VOID stp_sdio_tx_wkr(struct work_struct *work)
 	INT32 ret;
 	UINT32 idx;
 	MTK_WCN_STP_SDIO_PKT_BUF *pb;
-	struct timeval now;
+	struct timespec64 now;
 	UINT64 ts;
 	ULONG nsec;
 
@@ -2802,7 +2802,8 @@ static INT32 stp_sdio_remove(const MTK_WCN_HIF_SDIO_CLTCTX clt_ctx)
 	osal_signal_deinit(&g_stp_sdio_host_info.isr_check_complete);
 	STPSDIO_PR_DBG("destroy STP-SDIO tx_rx_thread\n");
 #else
-	flush_scheduled_work();
+	flush_work(&g_stp_sdio_host_info.tx_work);
+	flush_work(&g_stp_sdio_host_info.rx_work);
 	STPSDIO_PR_INFO("flush scheduled work end\n");
 #endif
 
@@ -2973,7 +2974,7 @@ ssize_t stp_sdio_rxdbg_write(struct file *filp, const char __user *buf, size_t c
  *
  * \retval 0 success
  */
-INT32 stp_sdio_rxdbg_setup(VOID)
+static INT32 stp_sdio_rxdbg_setup(VOID)
 {
 	stp_sdio_rxdbg_cnt = 0;
 
@@ -2993,7 +2994,7 @@ INT32 stp_sdio_rxdbg_setup(VOID)
  *
  * \retval 0 success
  */
-INT32 stp_sdio_rxdbg_remove(VOID)
+static INT32 stp_sdio_rxdbg_remove(VOID)
 {
 	if (gStpSdioRxDbgEntry != NULL)
 		proc_remove(gStpSdioRxDbgEntry);
@@ -3280,7 +3281,7 @@ ssize_t stp_sdio_own_write(struct file *filp, const char __user *buffer, size_t 
  *
  * \retval 0 success
  */
-INT32 stp_sdio_txdbg_setup(VOID)
+static INT32 stp_sdio_txdbg_setup(VOID)
 {
 	gStpSdioTxDbgEntry = proc_create(STP_SDIO_TXDBG_PROCNAME, 0644, NULL, &stp_sdio_txdbg_fops);
 	if (gStpSdioTxDbgEntry == NULL) {
@@ -3313,7 +3314,7 @@ INT32 stp_sdio_txdbg_setup(VOID)
  *
  * \retval 0 success
  */
-INT32 stp_sdio_txdbg_remove(VOID)
+static INT32 stp_sdio_txdbg_remove(VOID)
 {
 	if (gStpSdioTxDbgEntry != NULL)
 		proc_remove(gStpSdioTxDbgEntry);
@@ -3332,7 +3333,7 @@ INT32 stp_sdio_txdbg_remove(VOID)
  *
  * \retval 0 success
  */
-INT32 stp_sdio_owndbg_setup(VOID)
+static INT32 stp_sdio_owndbg_setup(VOID)
 {
 	gStpSdioOwnEntry = proc_create(STP_SDIO_OWNDBG_PROCNAME, 0644, NULL, &stp_sdio_own_fops);
 	if (gStpSdioOwnEntry == NULL) {
@@ -3352,7 +3353,7 @@ INT32 stp_sdio_owndbg_setup(VOID)
  *
  * \retval 0 success
  */
-INT32 stp_sdio_owndbg_remove(VOID)
+static INT32 stp_sdio_owndbg_remove(VOID)
 {
 	if (gStpSdioOwnEntry != NULL)
 		proc_remove(gStpSdioOwnEntry);
@@ -3557,7 +3558,8 @@ static VOID stp_sdio_exit(VOID)
 	mtk_wcn_hif_sdio_client_unreg(&g_stp_sdio_cltinfo);
 
 	/* 4 <1.2> stop Tx tasklet/Rx work queue of the host */
-	flush_scheduled_work();
+	flush_work(&g_stp_sdio_host_info.tx_work);
+	flush_work(&g_stp_sdio_host_info.rx_work);
 	STPSDIO_PR_DBG("flush scheduled work end\n");
 
 	/* 4 <1.3> return ownership to firmware of the host */

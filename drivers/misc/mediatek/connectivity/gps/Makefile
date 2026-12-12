@@ -34,7 +34,7 @@ endif
 ifeq ($(KBUILD_EXTRA_SYMBOLS),)
     KBUILD_EXTRA_SYMBOLS := $(abspath $(CONN_DIR)/common/Module.symvers)
 endif
-ccflags-y += -Wno-error -Wno-error=strict-prototypes -Wno-strict-prototypes
+# Warning flags inherited from kernel Kbuild
 ifeq ($(TARGET_BUILD_VARIANT),$(filter $(TARGET_BUILD_VARIANT),userdebug user))
     ldflags-y += -s
 endif

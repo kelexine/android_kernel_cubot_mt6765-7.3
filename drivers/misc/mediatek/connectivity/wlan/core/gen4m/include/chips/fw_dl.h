@@ -413,5 +413,7 @@ void fwDlGetReleaseManifest(struct ADAPTER *prAdapter,
 extern void conninfra_get_phy_addr(unsigned int *addr, unsigned int *size);
 #endif
 
+u_int8_t wlanPatchIsDownloaded(IN struct ADAPTER *prAdapter);
+
 #endif /* _FW_DL_H */
 

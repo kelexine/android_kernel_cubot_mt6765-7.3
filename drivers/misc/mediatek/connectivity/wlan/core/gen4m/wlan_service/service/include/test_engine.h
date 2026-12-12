@@ -94,5 +94,7 @@ s_int32 mt_engine_stop_rx(
 	struct test_configuration *configs,
 	struct test_operation *ops,
 	u_char band_idx);
+s_int32 mt_engine_calc_phy(struct test_ru_info *ru_info, u_int32 apep_length,
+			   u_int8 stbc, u_int8 ltf_gi, u_int8 max_tpe);
 
 #endif /* __TEST_ENGINE_H__ */

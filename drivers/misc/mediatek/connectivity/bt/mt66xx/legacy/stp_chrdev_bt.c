@@ -21,6 +21,7 @@
 #include <linux/suspend.h>
 
 MODULE_LICENSE("Dual BSD/GPL");
+MODULE_DESCRIPTION("MediaTek STP Bluetooth Character Device Driver");
 
 /*******************************************************************************
 *                                 M A C R O S
@@ -136,7 +137,7 @@ static size_t bt_report_hw_error(char *buf, size_t count, loff_t *f_pos)
 static uint32_t inline bt_read_cr(unsigned char *cr_name, uint32_t addr)
 {
 	uint32_t value = 0;
-	uint8_t *base = ioremap_nocache(addr, 0x10);
+	uint8_t *base = ioremap(addr, 0x10);
 
 	if (base == NULL) {
 		BT_LOG_PRT_WARN("remapping 0x%08x fail\n", addr);
@@ -152,7 +153,7 @@ static uint32_t inline bt_audio_cr_dbug(void)
 {
 	uint32_t addr = 0x1800700C;
 	uint32_t value = 0;
-	uint8_t *base = ioremap_nocache(addr, 0x10);
+	uint8_t *base = ioremap(addr, 0x10);
 
 	if (base == NULL) {
 		BT_LOG_PRT_WARN("remapping 0x%08x fail\n", addr);
@@ -349,7 +350,7 @@ static VOID BT_event_cb(VOID)
 	ftrace_print("%s wake_up triggered", __func__);
 }
 
-unsigned int BT_poll(struct file *filp, poll_table *wait)
+static unsigned int BT_poll(struct file *filp, poll_table *wait)
 {
 	UINT32 mask = 0;
 
@@ -424,7 +425,7 @@ ssize_t send_hci_frame(const PUINT8 buff, size_t count)
 	return retval;
 }
 
-ssize_t BT_write_iter(struct kiocb *iocb, struct iov_iter *from)
+static ssize_t BT_write_iter(struct kiocb *iocb, struct iov_iter *from)
 {
 	INT32 retval = 0;
 	size_t count = iov_iter_count(from);
@@ -452,7 +453,7 @@ ssize_t BT_write_iter(struct kiocb *iocb, struct iov_iter *from)
 			goto OUT;
 		}
 
-		BT_LOG_PRT_DBG_RAW(o_buf, count, "%s: len[%d], TX: ", __func__, count);
+		BT_LOG_PRT_DBG_RAW(o_buf, count, "%s: len[%zu], TX: ", __func__, count);
 		retval = __bt_write(o_buf, count);
 	}
 
@@ -461,7 +462,7 @@ OUT:
 	return retval;
 }
 
-ssize_t BT_write(struct file *filp, const char __user *buf, size_t count, loff_t *f_pos)
+static ssize_t BT_write(struct file *filp, const char __user *buf, size_t count, loff_t *f_pos)
 {
 	INT32 retval = 0;
 
@@ -488,7 +489,7 @@ ssize_t BT_write(struct file *filp, const char __user *buf, size_t count, loff_t
 			goto OUT;
 		}
 
-		BT_LOG_PRT_DBG_RAW(o_buf, count, "%s: len[%d], TX: ", __func__, count);
+		BT_LOG_PRT_DBG_RAW(o_buf, count, "%s: len[%zu], TX: ", __func__, count);
 		retval = __bt_write(o_buf, count);
 	}
 
@@ -497,7 +498,7 @@ OUT:
 	return retval;
 }
 
-ssize_t BT_read(struct file *filp, char __user *buf, size_t count, loff_t *f_pos)
+static ssize_t BT_read(struct file *filp, char __user *buf, size_t count, loff_t *f_pos)
 {
 	INT32 retval = 0;
 
@@ -601,7 +602,7 @@ OUT:
 }
 
 /* int BT_ioctl(struct inode *inode, struct file *filp, unsigned int cmd, unsigned long arg) */
-long BT_unlocked_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+static long BT_unlocked_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 {
 	INT32 retval = 0;
 	UINT32 reason;
@@ -653,7 +654,7 @@ long BT_unlocked_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 	return retval;
 }
 
-long BT_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+static long BT_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 {
 	return BT_unlocked_ioctl(filp, cmd, arg);
 }
@@ -817,7 +818,7 @@ static int BT_init(void)
 		goto error;
 
 #if CREATE_NODE_DYNAMIC /* mknod replace */
-	stpbt_class = class_create(THIS_MODULE, "stpbt");
+	stpbt_class = class_create("stpbt");
 	if (IS_ERR(stpbt_class))
 		goto error;
 	stpbt_dev = device_create(stpbt_class, NULL, dev, NULL, "stpbt");

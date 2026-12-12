@@ -542,7 +542,7 @@ wlanoidSetRemoveP2PKey(IN struct ADAPTER *prAdapter,
  * \return WLAN_STATUS_INVALID_LENGTH
  */
 /*----------------------------------------------------------------------------*/
-uint32_t
+static __maybe_unused uint32_t
 wlanoidSetP2pNetworkAddress(IN struct ADAPTER *prAdapter,
 		IN void *pvSetBuffer,
 		IN uint32_t u4SetBufferLen,

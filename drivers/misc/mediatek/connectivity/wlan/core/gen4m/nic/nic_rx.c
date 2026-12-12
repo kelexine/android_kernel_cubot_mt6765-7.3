@@ -1388,7 +1388,7 @@ void nicRxProcessGOBroadcastPkt(IN struct ADAPTER
 }
 
 #if CFG_SUPPORT_SNIFFER
-void nicRxFillRadiotapMCS(IN OUT struct MONITOR_RADIOTAP
+static void nicRxFillRadiotapMCS(IN OUT struct MONITOR_RADIOTAP
 			  *prMonitorRadiotap,
 			  IN struct HW_MAC_RX_STS_GROUP_3 *prRxStatusGroup3)
 {
@@ -1426,7 +1426,7 @@ void nicRxFillRadiotapMCS(IN OUT struct MONITOR_RADIOTAP
 		prRxStatusGroup3)->u4RxVector[0] & RX_VT_RX_RATE_MASK);
 }
 
-void nicRxFillRadiotapVHT(IN OUT struct MONITOR_RADIOTAP
+static void nicRxFillRadiotapVHT(IN OUT struct MONITOR_RADIOTAP
 			  *prMonitorRadiotap,
 			  IN struct HW_MAC_RX_STS_GROUP_3 *prRxStatusGroup3)
 {
@@ -4417,7 +4417,7 @@ uint32_t nicRxFlush(IN struct ADAPTER *prAdapter)
 	return WLAN_STATUS_SUCCESS;
 }
 
-uint8_t nicIsActionFrameValid(IN struct SW_RFB *prSwRfb)
+static uint8_t nicIsActionFrameValid(IN struct SW_RFB *prSwRfb)
 {
 	struct WLAN_ACTION_FRAME *prActFrame;
 	uint16_t u2ActionIndex = 0, u2ExpectedLen = 0;

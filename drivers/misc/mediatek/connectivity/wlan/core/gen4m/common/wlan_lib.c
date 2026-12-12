@@ -931,7 +931,7 @@ void wlanNchoInit(IN struct ADAPTER *prAdapter, IN uint8_t fgFwSync)
 
 #endif
 
-void wlanOnPostFirmwareReady(IN struct ADAPTER *prAdapter,
+static void wlanOnPostFirmwareReady(IN struct ADAPTER *prAdapter,
 		IN struct REG_INFO *prRegInfo)
 {
 	DBGLOG(INIT, TRACE, "start.\n");
@@ -1412,9 +1412,9 @@ uint32_t wlanAdapterStart(IN struct ADAPTER *prAdapter,
 				nicTxRelease(prAdapter, FALSE);
 				/* System Service Uninitialization */
 				nicUninitSystemService(prAdapter);
-			/* fallthrough */
+				fallthrough;
 			case INIT_ADAPTER_FAIL:
-			/* fallthrough */
+				fallthrough;
 			case DRIVER_OWN_FAIL:
 				nicReleaseAdapterMemory(prAdapter);
 				break;
@@ -2112,7 +2112,7 @@ uint32_t wlanSendCommandMthread(IN struct ADAPTER
 	return rStatus;
 }				/* end of wlanSendCommandMthread() */
 
-void wlanTxCmdDoneCb(IN struct ADAPTER *prAdapter,
+static void wlanTxCmdDoneCb(IN struct ADAPTER *prAdapter,
 		     IN struct CMD_INFO *prCmdInfo)
 {
 	KAL_SPIN_LOCK_DECLARATION();
@@ -2324,7 +2324,7 @@ void wlanClearTxCommandQueue(IN struct ADAPTER *prAdapter)
  * \retval none
  */
 /*----------------------------------------------------------------------------*/
-void wlanClearTxOidCommand(IN struct ADAPTER *prAdapter)
+static void wlanClearTxOidCommand(IN struct ADAPTER *prAdapter)
 {
 	struct QUE rTempCmdQue;
 	struct QUE *prTempCmdQue = &rTempCmdQue;
@@ -6088,7 +6088,7 @@ void wlanDumpBssStatistics(IN struct ADAPTER *prAdapter,
 	}
 }
 
-void wlanDumpAllBssStatistics(IN struct ADAPTER *prAdapter)
+static void wlanDumpAllBssStatistics(IN struct ADAPTER *prAdapter)
 {
 	struct BSS_INFO *prBssInfo;
 	/* ENUM_WMM_ACI_T eAci; */
@@ -6635,7 +6635,7 @@ uint32_t wlanQueryNicCapabilityV2(IN struct ADAPTER *prAdapter)
 	return WLAN_STATUS_SUCCESS;
 }
 
-void wlanSetNicResourceParameters(IN struct ADAPTER
+static void wlanSetNicResourceParameters(IN struct ADAPTER
 				  *prAdapter)
 {
 	uint8_t string[128], idx;
@@ -8178,7 +8178,7 @@ uint32_t wlanCfgGet(IN struct ADAPTER *prAdapter,
 
 }
 
-void wlanCfgRecordValue(IN struct ADAPTER *prAdapter,
+static void wlanCfgRecordValue(IN struct ADAPTER *prAdapter,
 			const int8_t *pucKey, uint32_t u4Value)
 {
 	struct WLAN_CFG_ENTRY *prWlanCfgEntry;
@@ -8432,7 +8432,7 @@ struct WLAN_CFG_PARSE_STATE_S {
 	uint32_t maxSize;
 };
 
-int32_t wlanCfgFindNextToken(struct WLAN_CFG_PARSE_STATE_S
+static int32_t wlanCfgFindNextToken(struct WLAN_CFG_PARSE_STATE_S
 			     *state)
 {
 	int8_t *x = state->ptr;
@@ -8537,6 +8537,7 @@ textresume:
 					x++;
 					continue;
 				}
+				fallthrough;
 			case '\n':
 				/* \ <lf> -> line continuation */
 				x++;
@@ -8649,7 +8650,7 @@ exit:
 }
 #endif
 
-uint32_t
+static uint32_t
 wlanCfgParseAddEntry(IN struct ADAPTER *prAdapter,
 		     uint8_t *pucKeyHead, uint8_t *pucKeyTail,
 		     uint8_t *pucValueHead, uint8_t *pucValueTail)
@@ -8705,7 +8706,7 @@ enum {
 
 #if CFG_SUPPORT_EASY_DEBUG
 
-uint32_t wlanCfgParseToFW(int8_t **args, int8_t *args_size,
+static uint32_t wlanCfgParseToFW(int8_t **args, int8_t *args_size,
 			  uint8_t nargs, int8_t *buffer, uint8_t times)
 {
 	uint8_t *data = NULL;
@@ -8732,8 +8733,8 @@ uint32_t wlanCfgParseToFW(int8_t **args, int8_t *args_size,
 	}
 
 	cmd_v1.itemStringLength = args_size[ED_STRING_SITE];
-	strncpy(cmd_v1.itemString, args[ED_STRING_SITE],
-		cmd_v1.itemStringLength);
+	kalStrnCpy(cmd_v1.itemString, args[ED_STRING_SITE],
+		   cmd_v1.itemStringLength);
 	DBGLOG(INIT, INFO, "itemString:");
 	for (i = 0; i <  cmd_v1.itemStringLength; i++)
 		DBGLOG(INIT, INFO, "%c", cmd_v1.itemString[i]);
@@ -8789,8 +8790,8 @@ uint32_t wlanCfgParseToFW(int8_t **args, int8_t *args_size,
 		cmd_v1.itemValueLength = bufferindex;
 	} else if (cmd_v1.itemType == ITEM_TYPE_STR) {
 		cmd_v1.itemValueLength = args_size[ED_VALUE_SITE];
-		strncpy(cmd_v1.itemValue, args[ED_VALUE_SITE],
-			cmd_v1.itemValueLength);
+		kalStrnCpy(cmd_v1.itemValue, args[ED_VALUE_SITE],
+			   cmd_v1.itemValueLength);
 	}
 
 	DBGLOG(INIT, INFO, "Length = %d itemValue:",
@@ -9670,7 +9671,7 @@ void wlanChipRstPreAct(IN struct ADAPTER *prAdapter)
 }
 
 #if CFG_ENABLE_PER_STA_STATISTICS
-void wlanTxLifetimeUpdateStaStats(IN struct ADAPTER
+static void wlanTxLifetimeUpdateStaStats(IN struct ADAPTER
 				  *prAdapter, IN struct MSDU_INFO *prMsduInfo)
 {
 	struct STA_RECORD *prStaRec;
@@ -9730,7 +9731,7 @@ void wlanTxLifetimeUpdateStaStats(IN struct ADAPTER
 }
 #endif
 
-u_int8_t wlanTxLifetimeIsProfilingEnabled(
+static u_int8_t wlanTxLifetimeIsProfilingEnabled(
 	IN struct ADAPTER *prAdapter)
 {
 	u_int8_t fgEnabled = TRUE;
@@ -9748,7 +9749,7 @@ u_int8_t wlanTxLifetimeIsProfilingEnabled(
 	return fgEnabled;
 }
 
-u_int8_t wlanTxLifetimeIsTargetMsdu(IN struct ADAPTER
+static u_int8_t wlanTxLifetimeIsTargetMsdu(IN struct ADAPTER
 				    *prAdapter, IN struct MSDU_INFO *prMsduInfo)
 {
 	u_int8_t fgResult = TRUE;
@@ -10958,7 +10959,7 @@ wlanGetAntPathType(IN struct ADAPTER *prAdapter,
 	return ucFianlWfPathType;
 }
 
-uint8_t
+static uint8_t
 wlanAntPathFavorSelect(IN struct ADAPTER *prAdapter,
 		       IN enum ENUM_WF_PATH_FAVOR_T eWfPathFavor)
 {
@@ -11457,7 +11458,7 @@ uint32_t wlanSetLowLatencyMode(
 
 #if CFG_SUPPORT_EASY_DEBUG
 
-void wlanCfgFwSetParam(uint8_t *fwBuffer, char *cmdStr, char *value, int num,
+static void wlanCfgFwSetParam(uint8_t *fwBuffer, char *cmdStr, char *value, int num,
 		       int type)
 {
 	struct CMD_FORMAT_V1 *cmd = (struct CMD_FORMAT_V1 *)fwBuffer + num;
@@ -11480,7 +11481,7 @@ void wlanCfgFwSetParam(uint8_t *fwBuffer, char *cmdStr, char *value, int num,
 	kalMemCopy(cmd->itemValue, value, cmd->itemValueLength);
 }
 
-uint32_t wlanCfgSetGetFw(IN struct ADAPTER *prAdapter, const char *fwBuffer,
+static uint32_t wlanCfgSetGetFw(IN struct ADAPTER *prAdapter, const char *fwBuffer,
 			 int cmdNum, enum CMD_TYPE cmdType)
 {
 	struct CMD_HEADER *pcmdV1Header = NULL;

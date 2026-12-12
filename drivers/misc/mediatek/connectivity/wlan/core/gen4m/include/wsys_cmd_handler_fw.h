@@ -913,34 +913,36 @@ struct CMD_UPDATE_STA_RECORD {
 		struct CMD_HE_BA_SIZE rHeBaSize;
 	} rBaSize;
 
-	uint16_t   u2PfmuId;   /* 0xFFFF means no access right for PFMU*/
-	uint8_t   fgSU_MU;    /* 0 : SU, 1 : MU*/
-	uint8_t   fgETxBfCap; /* 0 : ITxBf, 1 : ETxBf*/
-	uint8_t    ucSoundingPhy;
-	uint8_t    ucNdpaRate;
-	uint8_t    ucNdpRate;
-	uint8_t    ucReptPollRate;
-	uint8_t    ucTxMode;
-	uint8_t    ucNc;
-	uint8_t    ucNr;
-	uint8_t    ucCBW;      /* 0 : 20M, 1 : 40M, 2 : 80M, 3 : 80 + 80M*/
-	uint8_t    ucTotMemRequire;
-	uint8_t    ucMemRequire20M;
-	uint8_t    ucMemRow0;
-	uint8_t    ucMemCol0;
-	uint8_t    ucMemRow1;
-	uint8_t    ucMemCol1;
-	uint8_t    ucMemRow2;
-	uint8_t    ucMemCol2;
-	uint8_t    ucMemRow3;
-	uint8_t    ucMemCol3;
-	uint16_t   u2SmartAnt;
-	uint8_t    ucSEIdx;
-	uint8_t    uciBfTimeOut;
-	uint8_t    uciBfDBW;
-	uint8_t    uciBfNcol;
-	uint8_t    uciBfNrow;
-	uint8_t    aucPadding1[3];
+	struct_group(rTxBfPfmuStaInfo,
+		uint16_t   u2PfmuId;   /* 0xFFFF means no access right for PFMU*/
+		uint8_t   fgSU_MU;    /* 0 : SU, 1 : MU*/
+		uint8_t   fgETxBfCap; /* 0 : ITxBf, 1 : ETxBf*/
+		uint8_t    ucSoundingPhy;
+		uint8_t    ucNdpaRate;
+		uint8_t    ucNdpRate;
+		uint8_t    ucReptPollRate;
+		uint8_t    ucTxMode;
+		uint8_t    ucNc;
+		uint8_t    ucNr;
+		uint8_t    ucCBW;      /* 0 : 20M, 1 : 40M, 2 : 80M, 3 : 80 + 80M*/
+		uint8_t    ucTotMemRequire;
+		uint8_t    ucMemRequire20M;
+		uint8_t    ucMemRow0;
+		uint8_t    ucMemCol0;
+		uint8_t    ucMemRow1;
+		uint8_t    ucMemCol1;
+		uint8_t    ucMemRow2;
+		uint8_t    ucMemCol2;
+		uint8_t    ucMemRow3;
+		uint8_t    ucMemCol3;
+		uint16_t   u2SmartAnt;
+		uint8_t    ucSEIdx;
+		uint8_t    uciBfTimeOut;
+		uint8_t    uciBfDBW;
+		uint8_t    uciBfNcol;
+		uint8_t    uciBfNrow;
+		uint8_t    aucPadding1[3];
+	);
 
 	uint8_t ucTxAmsduInAmpdu;
 	uint8_t ucRxAmsduInAmpdu;
@@ -1930,7 +1932,7 @@ struct CMD_SET_TXPOWER_COUNTRY_TX_POWER_LIMIT_PER_RATE {
 	uint8_t aucPadding2[32];
 
 	/* DWORD_11 ~ - Tx power limit values*/
-	struct CMD_TXPOWER_CHANNEL_POWER_LIMIT_PER_RATE rChannelPowerLimit[0];
+	struct CMD_TXPOWER_CHANNEL_POWER_LIMIT_PER_RATE rChannelPowerLimit[];
 };
 
 #define POWER_LIMIT_TXBF_BACKOFF_PARAM_NUM 6

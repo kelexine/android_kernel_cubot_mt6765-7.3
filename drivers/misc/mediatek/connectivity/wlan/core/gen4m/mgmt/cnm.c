@@ -1111,7 +1111,7 @@ void cnmCsaDoneEvent(IN struct ADAPTER *prAdapter,
 #define CFG_SUPPORT_IDC_CROSS_BAND_SWITCH   1
 
 #if CFG_SUPPORT_IDC_CH_SWITCH
-uint8_t cnmDecideSapNewChannel(
+static uint8_t cnmDecideSapNewChannel(
 	IN struct GLUE_INFO *prGlueInfo,
 	IN struct BSS_INFO *prBssInfo)
 {
@@ -3719,7 +3719,7 @@ void cnmFreeWmmIndex(
 	prBssInfo->fgIsWmmInited = FALSE;
 }
 
-enum ENUM_CNM_OPMODE_REQ_T
+static enum ENUM_CNM_OPMODE_REQ_T
 cnmOpModeMapEvtReason(
 	enum ENUM_EVENT_OPMODE_CHANGE_REASON eEvt
 )
@@ -3752,7 +3752,7 @@ cnmOpModeMapEvtReason(
 	return eReqIdx;
 }
 
-void cnmOpModeDump(
+static void cnmOpModeDump(
 	IN struct ADAPTER *prAdapter,
 	IN uint8_t ucBssIndex
 )
@@ -3771,7 +3771,7 @@ void cnmOpModeDump(
 			prBssInfo->ucOpChangeRxNss : 0xFF);
 }
 
-void cnmOpModeCallbackDispatcher(
+static void cnmOpModeCallbackDispatcher(
 	IN struct ADAPTER *prAdapter,
 	IN uint8_t ucBssIndex,
 	IN bool fgSuccess)
@@ -4186,7 +4186,7 @@ void cnmOpmodeEventHandler(
 	}
 }
 
-enum ENUM_CNM_WMM_QUOTA_REQ_T
+static enum ENUM_CNM_WMM_QUOTA_REQ_T
 cnmWmmQuotaReqDispatcher(
 	struct CNM_WMM_QUOTA_CONTROL_T *prWmmQuotaCtrl
 )

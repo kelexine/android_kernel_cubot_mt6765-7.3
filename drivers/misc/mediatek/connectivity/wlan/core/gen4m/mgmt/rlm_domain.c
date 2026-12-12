@@ -1186,7 +1186,7 @@ struct DOMAIN_INFO_ENTRY *rlmDomainGetDomainInfo(struct ADAPTER *prAdapter)
  * \return none
  */
 /*----------------------------------------------------------------------------*/
-void
+static void
 rlmDomainGetChnlList_V2(struct ADAPTER *prAdapter,
 			enum ENUM_BAND eSpecificBand, u_int8_t fgNoDfs,
 			uint8_t ucMaxChannelNum, uint8_t *pucNumOfChannel,
@@ -1466,7 +1466,7 @@ void rlmDomainSendCmd(struct ADAPTER *prAdapter)
  * @return (none)
  */
 /*----------------------------------------------------------------------------*/
-void rlmDomainSendDomainInfoCmd_V2(struct ADAPTER *prAdapter)
+static void rlmDomainSendDomainInfoCmd_V2(struct ADAPTER *prAdapter)
 {
 #if (CFG_SUPPORT_SINGLE_SKU == 1)
 	u8 max_channel_count = 0;
@@ -1716,7 +1716,7 @@ void rlmDomainSendPassiveScanInfoCmd(struct ADAPTER *prAdapter)
  *         FALSE Illegal channel for current regulatory domain
  */
 /*----------------------------------------------------------------------------*/
-u_int8_t rlmDomainIsLegalChannel_V2(struct ADAPTER *prAdapter,
+static u_int8_t rlmDomainIsLegalChannel_V2(struct ADAPTER *prAdapter,
 				    enum ENUM_BAND eBand,
 				    uint8_t ucChannel)
 {
@@ -2088,7 +2088,7 @@ rlmDomainIsValidRfSetting(struct ADAPTER *prAdapter,
  * This function coverts country code from alphabet chars to u32,
  * the caller need to pass country code chars and do size check
  */
-uint32_t rlmDomainAlpha2ToU32(uint8_t *pcAlpha2, uint8_t ucAlpha2Size)
+static uint32_t rlmDomainAlpha2ToU32(uint8_t *pcAlpha2, uint8_t ucAlpha2Size)
 {
 	uint8_t ucIdx;
 	uint32_t u4CountryCode = 0;
@@ -2105,7 +2105,7 @@ uint32_t rlmDomainAlpha2ToU32(uint8_t *pcAlpha2, uint8_t ucAlpha2Size)
 	return u4CountryCode;
 }
 
-uint8_t rlmDomainTxPwrLimitGetTableVersion(
+static uint8_t rlmDomainTxPwrLimitGetTableVersion(
 	uint8_t *pucBuf, uint32_t u4BufLen)
 {
 #define TX_PWR_LIMIT_VERSION_STR_LEN 7
@@ -2147,7 +2147,7 @@ uint8_t rlmDomainTxPwrLimitGetTableVersion(
  * \retval FALSE Failure.
  */
 /*----------------------------------------------------------------------------*/
-u_int8_t rlmDomainTxPwrLimitGetCountryRange(
+static u_int8_t rlmDomainTxPwrLimitGetCountryRange(
 	uint32_t u4CountryCode, uint8_t *pucBuf, uint32_t u4BufLen,
 	uint32_t *pu4CountryStart, uint32_t *pu4CountryEnd)
 {
@@ -2194,7 +2194,7 @@ u_int8_t rlmDomainTxPwrLimitGetCountryRange(
 	return TRUE;
 }
 
-u_int8_t rlmDomainTxPwrLimitSearchSection(const char *pSectionName,
+static u_int8_t rlmDomainTxPwrLimitSearchSection(const char *pSectionName,
 	uint8_t *pucBuf, uint32_t *pu4Pos, uint32_t u4BufEnd)
 {
 	uint32_t u4TmpPos = *pu4Pos;
@@ -2226,7 +2226,7 @@ u_int8_t rlmDomainTxPwrLimitSearchSection(const char *pSectionName,
 	return TRUE;
 }
 
-u_int8_t rlmDomainTxPwrLimitSectionEnd(uint8_t *pucBuf,
+static u_int8_t rlmDomainTxPwrLimitSectionEnd(uint8_t *pucBuf,
 	const char *pSectionName, uint32_t *pu4Pos, uint32_t u4BufEnd)
 {
 	uint32_t u4TmpPos = *pu4Pos;
@@ -2269,7 +2269,7 @@ u_int8_t rlmDomainTxPwrLimitSectionEnd(uint8_t *pucBuf,
 	return TRUE;
 }
 
-int8_t rlmDomainTxPwrLimitGetChIdx(
+static int8_t rlmDomainTxPwrLimitGetChIdx(
 	struct TX_PWR_LIMIT_DATA *pTxPwrLimit, uint8_t ucChannel)
 {
 	int8_t cIdx = 0;
@@ -2286,7 +2286,7 @@ int8_t rlmDomainTxPwrLimitGetChIdx(
 	return -1;
 }
 
-u_int8_t rlmDomainTxPwrLimitIsTxBfBackoffSection(
+static u_int8_t rlmDomainTxPwrLimitIsTxBfBackoffSection(
 	uint8_t ucVersion, uint8_t ucSectionIdx)
 {
 	if (ucVersion == 1 && ucSectionIdx == 8)
@@ -2294,7 +2294,7 @@ u_int8_t rlmDomainTxPwrLimitIsTxBfBackoffSection(
 
 	return FALSE;
 }
-u_int8_t rlmDomainTxPwrLimitLoadChannelSetting(
+static u_int8_t rlmDomainTxPwrLimitLoadChannelSetting(
 	uint8_t ucVersion, uint8_t *pucBuf, uint32_t *pu4Pos, uint32_t u4BufEnd,
 	struct TX_PWR_LIMIT_DATA *pTxPwrLimit, uint8_t ucSectionIdx)
 {
@@ -2441,7 +2441,7 @@ u_int8_t rlmDomainTxPwrLimitLoadChannelSetting(
 	return TRUE;
 }
 
-void rlmDomainTxPwrLimitRemoveComments(
+static void rlmDomainTxPwrLimitRemoveComments(
 	uint8_t *pucBuf, uint32_t u4BufLen)
 {
 	uint32_t u4TmpPos = 0;
@@ -2465,7 +2465,7 @@ void rlmDomainTxPwrLimitRemoveComments(
 	}
 }
 
-u_int8_t rlmDomainTxPwrLimitLoad(
+static u_int8_t rlmDomainTxPwrLimitLoad(
 	struct ADAPTER *prAdapter, uint8_t *pucBuf, uint32_t u4BufLen,
 	uint8_t ucVersion, uint32_t u4CountryCode,
 	struct TX_PWR_LIMIT_DATA *pTxPwrLimitData)
@@ -2521,7 +2521,7 @@ u_int8_t rlmDomainTxPwrLimitLoad(
 	return TRUE;
 }
 
-void rlmDomainTxPwrLimitSetChValues(
+static void rlmDomainTxPwrLimitSetChValues(
 	uint8_t ucVersion,
 	struct CMD_CHANNEL_POWER_LIMIT_V2 *pCmd,
 	struct CHANNEL_TX_PWR_LIMIT *pChTxPwrLimit)
@@ -2602,7 +2602,7 @@ void rlmDomainTxPwrLimitSetChValues(
 	}
 }
 
-void rlmDomainTxPwrLimitPerRateSetChValues(
+static void rlmDomainTxPwrLimitPerRateSetChValues(
 	uint8_t ucVersion,
 	struct CMD_TXPOWER_CHANNEL_POWER_LIMIT_PER_RATE *pCmd,
 	struct CHANNEL_TX_PWR_LIMIT *pChTxPwrLimit)
@@ -2639,7 +2639,7 @@ void rlmDomainTxPwrLimitPerRateSetChValues(
 	}
 }
 
-void rlmDomainTxPwrLimitSetValues(
+static void rlmDomainTxPwrLimitSetValues(
 	uint8_t ucVersion,
 	struct CMD_SET_COUNTRY_CHANNEL_POWER_LIMIT_V2 *pSetCmd,
 	struct TX_PWR_LIMIT_DATA *pTxPwrLimit)
@@ -2668,7 +2668,7 @@ void rlmDomainTxPwrLimitSetValues(
 	}
 }
 
-void rlmDomainTxPwrLimitPerRateSetValues(
+static void rlmDomainTxPwrLimitPerRateSetValues(
 	uint8_t ucVersion,
 	struct CMD_SET_TXPOWER_COUNTRY_TX_POWER_LIMIT_PER_RATE *pSetCmd,
 	struct TX_PWR_LIMIT_DATA *pTxPwrLimit)
@@ -2697,7 +2697,7 @@ void rlmDomainTxPwrLimitPerRateSetValues(
 	}
 }
 
-u_int8_t rlmDomainTxPwrLimitLoadFromFile(
+static u_int8_t rlmDomainTxPwrLimitLoadFromFile(
 	struct ADAPTER *prAdapter,
 	uint8_t *pucConfigBuf, uint32_t *pu4ConfigReadLen)
 {
@@ -2761,7 +2761,7 @@ error:
 	return bRet;
 }
 
-u_int8_t rlmDomainGetTxPwrLimit(
+static u_int8_t rlmDomainGetTxPwrLimit(
 	uint32_t country_code,
 	uint8_t *pucVersion,
 	struct GLUE_INFO *prGlueInfo,
@@ -3017,7 +3017,7 @@ uint16_t rlmDomainPwrLimitDefaultTableDecision(struct ADAPTER *prAdapter,
  * @return (none)
  */
 /*----------------------------------------------------------------------------*/
-void
+static void
 rlmDomainBuildCmdByDefaultTable(struct CMD_SET_COUNTRY_CHANNEL_POWER_LIMIT
 				*prCmd,
 				uint16_t u2DefaultTableIndex)
@@ -3067,11 +3067,11 @@ rlmDomainBuildCmdByDefaultTable(struct CMD_SET_COUNTRY_CHANNEL_POWER_LIMIT
 						& BIT(i)) == 0) {
 
 				if (eType == PWR_LIMIT_TYPE_COMP_11AX)
-					kalMemSet(&prPwrLmtHE->cPwrLimitRU26L,
+					kalMemSet(&prPwrLmtHE->rPwrLimitsHE,
 						cLmtBand,
 						PWR_LIMIT_HE_NUM);
 				else
-					kalMemSet(&prPwrLimit->cPwrLimitCCK,
+					kalMemSet(&prPwrLimit->rPwrLimits,
 					cLmtBand,
 					PWR_LIMIT_NUM);
 			} else {
@@ -3178,7 +3178,7 @@ rlmDomainBuildCmdByDefaultTable(struct CMD_SET_COUNTRY_CHANNEL_POWER_LIMIT
 
 }
 
-void rlmDomainCopyFromConfigTable(struct CMD_CHANNEL_POWER_LIMIT *prCmdPwrLimit,
+static void rlmDomainCopyFromConfigTable(struct CMD_CHANNEL_POWER_LIMIT *prCmdPwrLimit,
 	struct COUNTRY_POWER_LIMIT_TABLE_CONFIGURATION *prPwrLimitConfig)
 {
 
@@ -3191,11 +3191,11 @@ void rlmDomainCopyFromConfigTable(struct CMD_CHANNEL_POWER_LIMIT *prCmdPwrLimit,
 				prPwrLimitConfig->aucPwrLimit[PWR_LIMIT_OFDM_L];
 	prCmdPwrLimit->cPwrLimitOFDM_H =
 				prPwrLimitConfig->aucPwrLimit[PWR_LIMIT_OFDM_H];
-	kalMemCopy(&prCmdPwrLimit->cPwrLimit20L,
+	kalMemCopy(&prCmdPwrLimit->rPwrLimits20,
 		   &prPwrLimitConfig->aucPwrLimit[PWR_LIMIT_OFDM_L],
 		   PWR_LIMIT_NUM - 5);
 #else
-	kalMemCopy(&prCmdPwrLimit->cPwrLimitCCK,
+	kalMemCopy(&prCmdPwrLimit->rPwrLimits,
 		   &prPwrLimitConfig->aucPwrLimit[0],
 		   PWR_LIMIT_NUM);
 #endif /* CFG_SUPPORT_DYNA_TX_PWR_CTRL_OFDM_SETTING */
@@ -3212,7 +3212,7 @@ void rlmDomainCopyFromConfigTable(struct CMD_CHANNEL_POWER_LIMIT *prCmdPwrLimit,
  * @return (none)
  */
 /*----------------------------------------------------------------------------*/
-void rlmDomainBuildCmdByConfigTable(struct ADAPTER *prAdapter,
+static void rlmDomainBuildCmdByConfigTable(struct ADAPTER *prAdapter,
 			struct CMD_SET_COUNTRY_CHANNEL_POWER_LIMIT *prCmd)
 {
 #define PwrLmtConfHE g_rRlmPowerLimitConfigurationHE
@@ -3289,7 +3289,7 @@ void rlmDomainBuildCmdByConfigTable(struct ADAPTER *prAdapter,
 				 * Cmd final setting --> ch1 =
 				 *      22dBm, ch2~14 = 20dBm
 				 */
-				kalMemCopy(&prCmdPwrLimtHE->cPwrLimitRU26L,
+				kalMemCopy(&prCmdPwrLimtHE->rPwrLimitsHE,
 					   &PwrLmtConfHE[i].aucPwrLimit,
 					   PWR_LIMIT_HE_NUM);
 			}
@@ -3342,7 +3342,7 @@ void rlmDomainBuildCmdByConfigTable(struct ADAPTER *prAdapter,
 
 }
 
-struct TX_PWR_LIMIT_DATA *
+static struct TX_PWR_LIMIT_DATA *
 rlmDomainInitTxPwrLimitData(struct ADAPTER *prAdapter)
 {
 	uint8_t ch_cnt = 0;
@@ -3415,7 +3415,7 @@ rlmDomainInitTxPwrLimitData(struct ADAPTER *prAdapter)
 	return pTxPwrLimitData;
 }
 
-void
+static void
 rlmDomainSendTxPwrLimitCmd(struct ADAPTER *prAdapter,
 	uint8_t ucVersion,
 	struct TX_PWR_LIMIT_DATA *pTxPwrLimitData)
@@ -3558,7 +3558,7 @@ error:
 	}
 }
 
-u_int32_t rlmDomainInitTxPwrLimitPerRateCmd(
+static u_int32_t rlmDomainInitTxPwrLimitPerRateCmd(
 	struct ADAPTER *prAdapter,
 	struct wiphy *prWiphy,
 	struct CMD_SET_TXPOWER_COUNTRY_TX_POWER_LIMIT_PER_RATE *prCmd[])
@@ -3624,7 +3624,7 @@ u_int32_t rlmDomainInitTxPwrLimitPerRateCmd(
 	return WLAN_STATUS_SUCCESS;
 }
 
-void rlmDomainTxPwrLimitSendPerRateCmd(
+static void rlmDomainTxPwrLimitSendPerRateCmd(
 	struct ADAPTER *prAdapter,
 	struct CMD_SET_TXPOWER_COUNTRY_TX_POWER_LIMIT_PER_RATE *prCmd[]
 )
@@ -3712,7 +3712,7 @@ void rlmDomainTxPwrLimitSendPerRateCmd(
 	}
 }
 
-u_int32_t rlmDomainInitTxBfBackoffCmd(
+static u_int32_t rlmDomainInitTxBfBackoffCmd(
 	struct ADAPTER *prAdapter,
 	struct wiphy *prWiphy,
 	struct CMD_TXPWR_TXBF_SET_BACKOFF **prCmd
@@ -3768,7 +3768,7 @@ u_int32_t rlmDomainInitTxBfBackoffCmd(
 	return WLAN_STATUS_SUCCESS;
 }
 
-void rlmDomainTxPwrTxBfBackoffSetValues(
+static void rlmDomainTxPwrTxBfBackoffSetValues(
 	uint8_t ucVersion,
 	struct CMD_TXPWR_TXBF_SET_BACKOFF *prTxBfBackoffCmd,
 	struct TX_PWR_LIMIT_DATA *pTxPwrLimitData)
@@ -3813,7 +3813,7 @@ void rlmDomainTxPwrTxBfBackoffSetValues(
 
 }
 
-void rlmDomainTxPwrSendTxBfBackoffCmd(
+static void rlmDomainTxPwrSendTxBfBackoffCmd(
 	struct ADAPTER *prAdapter,
 	struct CMD_TXPWR_TXBF_SET_BACKOFF *prCmd)
 {
@@ -3837,7 +3837,7 @@ void rlmDomainTxPwrSendTxBfBackoffCmd(
 
 }
 
-void
+static void
 rlmDomainSendTxPwrLimitPerRateCmd(struct ADAPTER *prAdapter,
 	uint8_t ucVersion,
 	struct TX_PWR_LIMIT_DATA *pTxPwrLimitData)
@@ -3865,7 +3865,7 @@ error:
 			cnmMemFree(prAdapter, prTxPwrLimitPerRateCmd[band_idx]);
 }
 
-void
+static void
 rlmDomainSendTxBfBackoffCmd(struct ADAPTER *prAdapter,
 	uint8_t ucVersion,
 	struct TX_PWR_LIMIT_DATA *pTxPwrLimitData)
@@ -3891,7 +3891,7 @@ error:
 		cnmMemFree(prAdapter, prTxBfBackoffCmd);
 }
 
-void rlmDomainSendPwrLimitCmd_V2(struct ADAPTER *prAdapter)
+static void rlmDomainSendPwrLimitCmd_V2(struct ADAPTER *prAdapter)
 {
 #if (CFG_SUPPORT_SINGLE_SKU == 1)
 	uint8_t ucVersion = 0;
@@ -3945,7 +3945,7 @@ error:
 
 #if CFG_SUPPORT_DYNAMIC_PWR_LIMIT
 /* dynamic tx power control: begin ********************************************/
-uint32_t txPwrParseNumber(char **pcContent, char *delim, uint8_t *op,
+static uint32_t txPwrParseNumber(char **pcContent, char *delim, uint8_t *op,
 			  int8_t *value) {
 	u_int8_t fgIsNegtive = FALSE;
 	char *pcTmp = NULL;
@@ -3984,7 +3984,7 @@ uint32_t txPwrParseNumber(char **pcContent, char *delim, uint8_t *op,
 	return 0;
 }
 
-void txPwrOperate(enum ENUM_TX_POWER_CTRL_TYPE eCtrlType,
+static void txPwrOperate(enum ENUM_TX_POWER_CTRL_TYPE eCtrlType,
 		  int8_t *operand1, int8_t *operand2)
 {
 	switch (eCtrlType) {
@@ -4007,7 +4007,7 @@ void txPwrOperate(enum ENUM_TX_POWER_CTRL_TYPE eCtrlType,
 		*operand1 = MIN_TX_POWER;
 }
 
-uint32_t txPwrArbitrator(enum ENUM_TX_POWER_CTRL_TYPE eCtrlType,
+static uint32_t txPwrArbitrator(enum ENUM_TX_POWER_CTRL_TYPE eCtrlType,
 			 void *pvBuf,
 			 struct TX_PWR_CTRL_CHANNEL_SETTING *prChlSetting,
 			 enum ENUM_PWR_LIMIT_TYPE eType)
@@ -4050,7 +4050,7 @@ uint32_t txPwrArbitrator(enum ENUM_TX_POWER_CTRL_TYPE eCtrlType,
 	return 0;
 }
 
-uint32_t txPwrApplyOneSetting(struct CMD_SET_COUNTRY_CHANNEL_POWER_LIMIT *prCmd,
+static uint32_t txPwrApplyOneSetting(struct CMD_SET_COUNTRY_CHANNEL_POWER_LIMIT *prCmd,
 			      struct TX_PWR_CTRL_ELEMENT *prCurElement,
 			      uint8_t *bandedgeParam)
 {
@@ -4162,7 +4162,7 @@ uint32_t txPwrApplyOneSetting(struct CMD_SET_COUNTRY_CHANNEL_POWER_LIMIT *prCmd,
 	return 0;
 }
 
-uint32_t txPwrCtrlApplySettings(struct ADAPTER *prAdapter,
+static uint32_t txPwrCtrlApplySettings(struct ADAPTER *prAdapter,
 			struct CMD_SET_COUNTRY_CHANNEL_POWER_LIMIT *prCmd,
 			uint8_t *bandedgeParam)
 {
@@ -4190,7 +4190,7 @@ uint32_t txPwrCtrlApplySettings(struct ADAPTER *prAdapter,
 	return 0;
 }
 
-char *txPwrGetString(char **pcContent, char *delim)
+static char *txPwrGetString(char **pcContent, char *delim)
 {
 	char *result = NULL;
 
@@ -4614,7 +4614,7 @@ clearLabel:
 }
 
 /* filterType: 0:no filter, 1:fgEnable is TRUE */
-int txPwrCtrlListSize(struct ADAPTER *prAdapter, uint8_t filterType)
+static int txPwrCtrlListSize(struct ADAPTER *prAdapter, uint8_t filterType)
 {
 	struct LINK_ENTRY *prCur, *prNext;
 	struct TX_PWR_CTRL_ELEMENT *prCurElement = NULL;
@@ -4763,7 +4763,7 @@ void txPwrCtrlShowList(struct ADAPTER *prAdapter, uint8_t filterType,
  * if index is 0, deletion only according name
  * if index >= 1, deletion according name and index
  */
-void _txPwrCtrlDeleteElement(struct ADAPTER *prAdapter,
+static void _txPwrCtrlDeleteElement(struct ADAPTER *prAdapter,
 			     uint8_t *name,
 			     uint32_t index,
 			     struct LINK *prTxPwrCtrlList)
@@ -4818,7 +4818,7 @@ void txPwrCtrlDeleteElement(struct ADAPTER *prAdapter,
 					&prAdapter->rTxPwr_DynamicList);
 }
 
-struct TX_PWR_CTRL_ELEMENT *_txPwrCtrlFindElement(struct ADAPTER *prAdapter,
+static struct TX_PWR_CTRL_ELEMENT *_txPwrCtrlFindElement(struct ADAPTER *prAdapter,
 				 uint8_t *name, uint32_t index,
 				 u_int8_t fgCheckIsApplied,
 				 struct LINK *prTxPwrCtrlList)
@@ -4887,7 +4887,7 @@ void txPwrCtrlAddElement(struct ADAPTER *prAdapter,
 	}
 }
 
-void txPwrCtrlFileBufToList(struct ADAPTER *prAdapter, uint8_t *pucFileBuf)
+static void txPwrCtrlFileBufToList(struct ADAPTER *prAdapter, uint8_t *pucFileBuf)
 {
 	struct TX_PWR_CTRL_ELEMENT *prNewElement;
 	char *oneLine;
@@ -4919,7 +4919,7 @@ void txPwrCtrlFileBufToList(struct ADAPTER *prAdapter, uint8_t *pucFileBuf)
 	txPwrCtrlShowList(prAdapter, 0, "config list, after loading cfg file");
 }
 
-void txPwrCtrlGlobalVariableToList(struct ADAPTER *prAdapter)
+static void txPwrCtrlGlobalVariableToList(struct ADAPTER *prAdapter)
 {
 	struct TX_PWR_CTRL_ELEMENT *pcElement;
 	char *ptr;
@@ -4957,7 +4957,7 @@ void txPwrCtrlGlobalVariableToList(struct ADAPTER *prAdapter)
 			  "config list, after loadding global variables");
 }
 
-void txPwrCtrlCfgFileToList(struct ADAPTER *prAdapter)
+static void txPwrCtrlCfgFileToList(struct ADAPTER *prAdapter)
 {
 	uint8_t *pucConfigBuf;
 	uint32_t u4ConfigReadLen = 0;
@@ -5063,7 +5063,7 @@ void txPwrCtrlUninit(struct ADAPTER *prAdapter)
 /* dynamic tx power control: end **********************************************/
 #endif /* CFG_SUPPORT_DYNAMIC_PWR_LIMIT */
 
-void rlmDomainShowPwrLimitPerCh(char *message,
+static void rlmDomainShowPwrLimitPerCh(char *message,
 	struct CMD_SET_COUNTRY_CHANNEL_POWER_LIMIT *prCmd)
 {
 	/* for print usage */
@@ -5340,7 +5340,7 @@ enum regd_state rlmDomainGetCtrlState(void)
 }
 
 
-void rlmDomainResetActiveChannel(void)
+static void rlmDomainResetActiveChannel(void)
 {
 	g_mtk_regd_control.n_channel_active_2g = 0;
 	g_mtk_regd_control.n_channel_active_5g = 0;
@@ -5432,7 +5432,7 @@ enum nl80211_dfs_regions rlmDomainGetDfsRegion(void)
 	return g_mtk_regd_control.dfs_region;
 }
 
-void rlmDomainSetTempCountryCode(char *alpha2, u8 size_of_alpha2)
+static void rlmDomainSetTempCountryCode(char *alpha2, u8 size_of_alpha2)
 {
 	u8 idx, max;
 	u8 buf_size;
@@ -5519,7 +5519,7 @@ enum regd_state rlmDomainStateTransition(enum regd_state request_state,
  * @ buf: string buffer to put the transformed string
  * @ buf_size: size of the buf
  **/
-void rlmDomainChannelFlagString(u32 flags, char *buf, size_t buf_size)
+static void rlmDomainChannelFlagString(u32 flags, char *buf, size_t buf_size)
 {
 	int32_t buf_written = 0;
 

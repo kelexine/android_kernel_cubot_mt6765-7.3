@@ -32,7 +32,7 @@
 #endif
 #if defined(CONFIG_MACH_MT6765) || defined(CONFIG_MACH_MT6761)
 
-#include <helio-dvfsrc.h>
+#include <dvfsrc-exp.h>
 
 #endif
 #include <linux/version.h>
@@ -220,7 +220,7 @@ bool rtc_GPS_low_power_detected(void)
 	}
 }
 
-ssize_t GPS_write(struct file *filp, const char __user *buf, size_t count, loff_t *f_pos)
+static ssize_t GPS_write(struct file *filp, const char __user *buf, size_t count, loff_t *f_pos)
 {
 	int retval = 0;
 	int written = 0;
@@ -279,7 +279,7 @@ out:
 	return retval;
 }
 
-ssize_t GPS_read(struct file *filp, char __user *buf, size_t count, loff_t *f_pos)
+static ssize_t GPS_read(struct file *filp, char __user *buf, size_t count, loff_t *f_pos)
 {
 	long val = 0;
 	int retval;
@@ -471,7 +471,7 @@ long GPS_fwctl(struct gps_fwctl_data *user_ptr)
 #define GPS_FWLOG_CTRL_BUF_MAX  (20)
 
 #define GPS_NSEC_IN_MSEC (1000000)
-UINT64 GPS_get_local_clock_ms(void)
+static UINT64 GPS_get_local_clock_ms(void)
 {
 	UINT64 tmp;
 
@@ -484,7 +484,7 @@ UINT64 GPS_get_local_clock_ms(void)
 	return tmp;
 }
 
-void GPS_fwlog_ctrl_inner(bool on)
+static void GPS_fwlog_ctrl_inner(bool on)
 {
 	UINT8 tx_buf[GPS_FWLOG_CTRL_BUF_MAX];
 	UINT8 rx_buf[GPS_FWLOG_CTRL_BUF_MAX];
@@ -495,9 +495,11 @@ void GPS_fwlog_ctrl_inner(bool on)
 	INT32 status;
 	UINT32 fw_tick = 0;
 	UINT32 local_ms0, local_ms1;
-	struct timeval tv;
+	struct timespec64 ts;
+	long tv_usec;
 
-	do_gettimeofday(&tv);
+	ktime_get_real_ts64(&ts);
+	tv_usec = ts.tv_nsec / NSEC_PER_USEC;
 
 	/* 32bit ms overflow almost 4.9 days, it's enough here */
 	local_ms0 = (UINT32)GPS_get_local_clock_ms();
@@ -511,14 +513,14 @@ void GPS_fwlog_ctrl_inner(bool on)
 	tx_buf[6]  = (UINT8)((local_ms0  >>  8) & 0xFF);
 	tx_buf[7]  = (UINT8)((local_ms0  >> 16) & 0xFF);
 	tx_buf[8]  = (UINT8)((local_ms0  >> 24) & 0xFF); /* local time msecs */
-	tx_buf[9]  = (UINT8)((tv.tv_usec >>  0) & 0xFF);
-	tx_buf[10] = (UINT8)((tv.tv_usec >>  8) & 0xFF);
-	tx_buf[11] = (UINT8)((tv.tv_usec >> 16) & 0xFF);
-	tx_buf[12] = (UINT8)((tv.tv_usec >> 24) & 0xFF); /* utc usec */
-	tx_buf[13] = (UINT8)((tv.tv_sec  >>  0) & 0xFF);
-	tx_buf[14] = (UINT8)((tv.tv_sec  >>  8) & 0xFF);
-	tx_buf[15] = (UINT8)((tv.tv_sec  >> 16) & 0xFF);
-	tx_buf[16] = (UINT8)((tv.tv_sec  >> 24) & 0xFF); /* utc sec */
+	tx_buf[9]  = (UINT8)((tv_usec >>  0) & 0xFF);
+	tx_buf[10] = (UINT8)((tv_usec >>  8) & 0xFF);
+	tx_buf[11] = (UINT8)((tv_usec >> 16) & 0xFF);
+	tx_buf[12] = (UINT8)((tv_usec >> 24) & 0xFF); /* utc usec */
+	tx_buf[13] = (UINT8)((ts.tv_sec  >>  0) & 0xFF);
+	tx_buf[14] = (UINT8)((ts.tv_sec  >>  8) & 0xFF);
+	tx_buf[15] = (UINT8)((ts.tv_sec  >> 16) & 0xFF);
+	tx_buf[16] = (UINT8)((ts.tv_sec  >> 24) & 0xFF); /* utc sec */
 	tx_len = 17;
 
 	status = mtk_wmt_gps_mcu_ctrl(&tx_buf[0], tx_len, &rx_buf[0], GPS_FWLOG_CTRL_BUF_MAX, &rx_len);
@@ -559,9 +561,6 @@ static int GPS_hw_suspend_ctrl(bool to_suspend, UINT8 mode)
 	UINT32 rx_len = 0;
 	INT32 wmt_status;
 	UINT32 local_ms0, local_ms1;
-	struct timeval tv;
-
-	do_gettimeofday(&tv);
 
 	/* 32bit ms overflow almost 4.9 days, it's enough here */
 	local_ms0 = (UINT32)GPS_get_local_clock_ms();
@@ -708,7 +707,7 @@ static int GPS_listen_wmt_rst(void)
 }
 
 /* int GPS_ioctl(struct inode *inode, struct file *filp, unsigned int cmd, unsigned long arg) */
-long GPS_unlocked_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+static long GPS_unlocked_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 {
 	int retval = 0;
 	#if 0
@@ -885,7 +884,7 @@ long GPS_unlocked_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 	return retval;
 }
 
-long GPS_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+static long GPS_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 {
 	long ret;
 
@@ -1167,7 +1166,7 @@ static int GPS_init(void)
 		goto error;
 #if WMT_CREATE_NODE_DYNAMIC || REMOVE_MK_NODE
 
-	stpgps_class = class_create(THIS_MODULE, "stpgps");
+	stpgps_class = class_create("stpgps");
 	if (IS_ERR(stpgps_class))
 		goto error;
 	stpgps_dev = device_create(stpgps_class, NULL, dev, NULL, "stpgps");
@@ -1191,7 +1190,7 @@ static int GPS_init(void)
 		goto error;
 #if WMT_CREATE_NODE_DYNAMIC || REMOVE_MK_NODE
 
-	stpgps2_class = class_create(THIS_MODULE, "stpgps2");
+	stpgps2_class = class_create("stpgps2");
 	if (IS_ERR(stpgps2_class))
 		goto error;
 	stpgps2_dev = device_create(stpgps2_class, NULL, dev2, NULL, "stpgps2");

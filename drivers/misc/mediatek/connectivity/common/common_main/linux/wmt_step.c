@@ -307,7 +307,7 @@ static unsigned char __iomem *wmt_step_get_emi_base_address(void)
 {
 	if (g_step_env.emi_base_addr == NULL) {
 		if (gConEmiPhyBase)
-			g_step_env.emi_base_addr = ioremap_nocache(gConEmiPhyBase, gConEmiSize);
+			g_step_env.emi_base_addr = ioremap(gConEmiPhyBase, gConEmiSize);
 	}
 
 	return g_step_env.emi_base_addr;
@@ -1655,7 +1655,7 @@ static int wmt_step_do_write_register_action(struct step_reigster_info *p_reg_in
 			return -1;
 		}
 
-		p_addr = ioremap_nocache(phy_addr, 0x4);
+		p_addr = ioremap(phy_addr, 0x4);
 		if (p_addr) {
 			CONSYS_REG_WRITE_MASK((unsigned int *)p_addr, p_reg_info->value, p_reg_info->mask);
 			WMT_INFO_FUNC(
@@ -1725,7 +1725,7 @@ static int wmt_step_do_read_register_action(struct step_reigster_info *p_reg_inf
 			return -1;
 		}
 
-		p_addr = ioremap_nocache(phy_addr, 0x4);
+		p_addr = ioremap(phy_addr, 0x4);
 		if (p_addr) {
 			if (snprintf(buf, WMT_STEP_REGISTER_ACTION_BUF_LEN,
 				"STEP show: reg read Phy addr(0x%08x): 0x%08x\n",
@@ -1964,7 +1964,7 @@ static bool wmt_step_reg_readable(struct step_reigster_info *p_reg_info)
 	return 1;
 }
 
-int _wmt_step_do_register_action(struct step_reigster_info *p_reg_info, STEP_DO_EXTRA func_do_extra)
+static int _wmt_step_do_register_action(struct step_reigster_info *p_reg_info, STEP_DO_EXTRA func_do_extra)
 {
 	int ret = 0;
 	bool is_wakeup = g_step_env.is_keep_wakeup;
@@ -2002,7 +2002,7 @@ int _wmt_step_do_register_action(struct step_reigster_info *p_reg_info, STEP_DO_
 	return ret;
 }
 
-void wmt_step_setup(void)
+static void wmt_step_setup(void)
 {
 	if (!g_step_env.is_setup) {
 		g_step_env.is_setup = true;

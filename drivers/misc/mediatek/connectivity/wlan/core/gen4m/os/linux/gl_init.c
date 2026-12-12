@@ -130,7 +130,6 @@ struct WLANDEV_INFO {
 
 MODULE_AUTHOR(NIC_AUTHOR);
 MODULE_DESCRIPTION(NIC_DESC);
-MODULE_SUPPORTED_DEVICE(NIC_NAME);
 
 /* MODULE_LICENSE("MTK Propietary"); */
 MODULE_LICENSE("Dual BSD/GPL");
@@ -205,7 +204,7 @@ phys_addr_t gConEmiPhyBaseFinal;
 unsigned long long gConEmiSizeFinal;
 #endif
 
-int CFG80211_Suspend(struct wiphy *wiphy,
+static __maybe_unused int CFG80211_Suspend(struct wiphy *wiphy,
 		     struct cfg80211_wowlan *wow)
 {
 	DBGLOG(INIT, INFO, "CFG80211 suspend CB\n");
@@ -213,7 +212,7 @@ int CFG80211_Suspend(struct wiphy *wiphy,
 	return 0;
 }
 
-int CFG80211_Resume(struct wiphy *wiphy)
+static __maybe_unused int CFG80211_Resume(struct wiphy *wiphy)
 {
 	DBGLOG(INIT, INFO, "CFG80211 resume CB\n");
 
@@ -506,7 +505,7 @@ static struct cfg80211_ops mtk_cfg_ops = {
 	.cancel_remain_on_channel = mtk_cfg_cancel_remain_on_channel,
 	.mgmt_tx = mtk_cfg_mgmt_tx,
 	/* .mgmt_tx_cancel_wait        = mtk_cfg80211_mgmt_tx_cancel_wait, */
-	.mgmt_frame_register = mtk_cfg_mgmt_frame_register,
+	.update_mgmt_frame_registrations = mtk_cfg_mgmt_frame_register,
 
 #ifdef CONFIG_NL80211_TESTMODE
 	.testmode_cmd = mtk_cfg_testmode_cmd,
@@ -1458,7 +1457,7 @@ static void wlanSetMulticastListWorkQueue(
  *           None
  */
 /*----------------------------------------------------------------------------*/
-void wlanSchedScanStoppedWorkQueue(struct work_struct *work)
+static void wlanSchedScanStoppedWorkQueue(struct work_struct *work)
 {
 	struct GLUE_INFO *prGlueInfo = NULL;
 	struct net_device *prDev = gPrDev;
@@ -1691,7 +1690,7 @@ static int wlanInit(struct net_device *prDev)
 		netdev_priv(prDev);
 	spin_lock_init(&prNetDevPrivate->napi_spinlock);
 	prNetDevPrivate->napi.dev = prDev;
-	netif_napi_add(prNetDevPrivate->napi.dev,
+	netif_napi_add_weight(prNetDevPrivate->napi.dev,
 		&prNetDevPrivate->napi, kal_napi_poll, 64);
 	DBGLOG(INIT, INFO,
 		"GRO interface added successfully:%p\n", prDev);
@@ -1762,7 +1761,7 @@ static int wlanSetMacAddress(struct net_device *ndev, void *addr)
 		wlanGetBssIdx(ndev));
 
 	COPY_MAC_ADDR(prAisBssInfo->aucOwnMacAddr, sa->sa_data);
-	COPY_MAC_ADDR(ndev->dev_addr, sa->sa_data);
+	eth_hw_addr_set(ndev, sa->sa_data);
 	DBGLOG(INIT, INFO,
 		"[wlan%d] Set connect random macaddr to " MACSTR ".\n",
 		prAisBssInfo->ucBssIndex,
@@ -1851,7 +1850,7 @@ static const struct net_device_ops wlan_mon_netdev_ops = {
 	.ndo_stop = wlanMonStop,
 };
 
-void wlanMonWorkHandler(struct work_struct *work)
+static void wlanMonWorkHandler(struct work_struct *work)
 {
 	struct GLUE_INFO *prGlueInfo;
 
@@ -3184,7 +3183,7 @@ static void wlan_late_resume(struct early_suspend *h)
 
 #if (CFG_MTK_ANDROID_WMT || WLAN_INCLUDE_PROC)
 
-void reset_p2p_mode(struct GLUE_INFO *prGlueInfo)
+static void reset_p2p_mode(struct GLUE_INFO *prGlueInfo)
 {
 	struct PARAM_CUSTOM_P2P_SET_STRUCT rSetP2P;
 	uint32_t rWlanStatus = WLAN_STATUS_SUCCESS;
@@ -3306,7 +3305,7 @@ int set_p2p_mode_handler(struct net_device *netdev,
  * \retval VOID
  */
 /*----------------------------------------------------------------------------*/
-void wlanGetParseConfig(struct ADAPTER *prAdapter)
+static __maybe_unused void wlanGetParseConfig(struct ADAPTER *prAdapter)
 {
 	uint8_t *pucConfigBuf;
 	uint32_t u4ConfigReadLen;
@@ -3687,7 +3686,7 @@ label_exit:
 	return retWlanStat;
 }
 #if (CONFIG_WLAN_SERVICE == 1)
-uint32_t wlanServiceInit(struct GLUE_INFO *prGlueInfo)
+static uint32_t wlanServiceInit(struct GLUE_INFO *prGlueInfo)
 {
 
 	struct service_test *prServiceTest;
@@ -3775,7 +3774,7 @@ label_exit:
 
 	return WLAN_STATUS_FAILURE;
 }
-uint32_t wlanServiceExit(struct GLUE_INFO *prGlueInfo)
+static uint32_t wlanServiceExit(struct GLUE_INFO *prGlueInfo)
 {
 	uint32_t rStatus = WLAN_STATUS_SUCCESS;
 	struct service_test *prServiceTest;
@@ -3823,7 +3822,7 @@ struct CMD_CONNSYS_FW_LOG {
 	int32_t fgValue;
 };
 
-uint32_t
+static uint32_t
 connsysFwLogControl(struct ADAPTER *prAdapter, void *pvSetBuffer,
 	uint32_t u4SetBufferLen, uint32_t *pu4SetInfoLen)
 {
@@ -4212,8 +4211,8 @@ static int32_t wlanOnPreNetRegister(struct GLUE_INFO *prGlueInfo,
 			DBGLOG(INIT, WARN, "set MAC addr fail 0x%x\n",
 							rStatus);
 		} else {
-			kalMemCopy(prGlueInfo->prDevHandler->dev_addr,
-					&MacAddr.sa_data, ETH_ALEN);
+			eth_hw_addr_set(prGlueInfo->prDevHandler,
+					MacAddr.sa_data);
 			kalMemCopy(prGlueInfo->prDevHandler->perm_addr,
 					prGlueInfo->prDevHandler->dev_addr,
 					ETH_ALEN);
@@ -4228,9 +4227,8 @@ static int32_t wlanOnPreNetRegister(struct GLUE_INFO *prGlueInfo,
 		if (KAL_AIS_NUM > 1) {
 			prDevHandler = wlanGetNetDev(prGlueInfo, 1);
 			if (prDevHandler) {
-				kalMemCopy(prDevHandler->dev_addr,
-					&prAdapter->rWifiVar.aucMacAddress1,
-					ETH_ALEN);
+				eth_hw_addr_set(prDevHandler,
+					prAdapter->rWifiVar.aucMacAddress1);
 				kalMemCopy(prDevHandler->perm_addr,
 					prDevHandler->dev_addr,
 					ETH_ALEN);
@@ -4467,7 +4465,7 @@ int32_t wlanOnWhenProbeSuccess(struct GLUE_INFO *prGlueInfo,
 	return 0;
 }
 
-void wlanOffStopWlanThreads(IN struct GLUE_INFO *prGlueInfo)
+static void wlanOffStopWlanThreads(IN struct GLUE_INFO *prGlueInfo)
 {
 	DBGLOG(INIT, TRACE, "start.\n");
 
@@ -5029,10 +5027,12 @@ static int32_t wlanProbe(void *pvData, void *pvDriverData)
 		case FAIL_BY_RESET:
 		case FAIL_MET_INIT_PROCFS:
 			kalMetRemoveProcfs();
+			fallthrough;
 		case PROC_INIT_FAIL:
 			wlanNetUnregister(prWdev);
 			/* Unregister notifier callback */
 			wlanUnregisterInetAddrNotifier();
+			fallthrough;
 		case NET_REGISTER_FAIL:
 			set_bit(GLUE_FLAG_HALT_BIT, &prGlueInfo->ulFlag);
 #if CFG_SUPPORT_MULTITHREAD
@@ -5049,12 +5049,12 @@ static int32_t wlanProbe(void *pvData, void *pvDriverData)
 			wait_for_completion_interruptible(
 							&prGlueInfo->rHaltComp);
 			wlanAdapterStop(prAdapter, FALSE);
-		/* fallthrough */
+			fallthrough;
 		case ADAPTER_START_FAIL:
 			glBusFreeIrq(prWdev->netdev,
 				*((struct GLUE_INFO **)
 						netdev_priv(prWdev->netdev)));
-		/* fallthrough */
+			fallthrough;
 		case BUS_SET_IRQ_FAIL:
 			wlanWakeLockUninit(prGlueInfo);
 			wlanNetDestroy(prWdev);
@@ -5075,7 +5075,7 @@ static int32_t wlanProbe(void *pvData, void *pvDriverData)
 	return i4Status;
 }				/* end of wlanProbe() */
 
-void
+static void
 wlanOffNotifyCfg80211Disconnect(IN struct GLUE_INFO *prGlueInfo)
 {
 	uint32_t u4Idx = 0;
@@ -5248,8 +5248,8 @@ static void wlanRemove(void)
 
 	if (HAL_IS_TX_DIRECT(prAdapter)) {
 		if (prAdapter->fgTxDirectInited) {
-			del_timer_sync(&prAdapter->rTxDirectSkbTimer);
-			del_timer_sync(&prAdapter->rTxDirectHifTimer);
+			timer_delete_sync(&prAdapter->rTxDirectSkbTimer);
+			timer_delete_sync(&prAdapter->rTxDirectHifTimer);
 		}
 	}
 

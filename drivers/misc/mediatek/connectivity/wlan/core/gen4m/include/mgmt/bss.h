@@ -297,4 +297,7 @@ void bssProcessErTxModeEvent(IN struct ADAPTER *prAdapter,
 	IN struct WIFI_EVENT *prEvent);
 #endif
 
+void bssDetermineStaRecPhyTypeSet(IN struct ADAPTER *prAdapter,
+	IN struct BSS_DESC *prBssDesc, OUT struct STA_RECORD *prStaRec);
+
 #endif /* _BSS_H */

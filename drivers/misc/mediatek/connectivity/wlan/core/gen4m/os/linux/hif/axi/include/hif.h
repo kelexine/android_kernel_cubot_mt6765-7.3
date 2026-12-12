@@ -401,6 +401,8 @@ void glSetPowerState(IN struct GLUE_INFO *prGlueInfo, IN uint32_t ePowerMode);
 void glGetDev(void *ctx, struct device **dev);
 
 void glGetHifDev(struct GL_HIF_INFO *prHif, struct device **dev);
+int hifAxiRemove(void);
+u_int8_t glIsReadClearReg(uint32_t u4Address);
 
 /*******************************************************************************
  *                              F U N C T I O N S

@@ -163,6 +163,7 @@
 
 #include <linux/rtnetlink.h>	/* for rtnl_lock() and rtnl_unlock() */
 #include <linux/kthread.h>	/* kthread_should_stop(), kthread_run() */
+#include <linux/sched/clock.h>	/* sched_clock() */
 #include <linux/uaccess.h>	/* for copy_from_user() */
 #include <linux/fs.h>		/* for firmware download */
 #include <linux/vmalloc.h>
@@ -1420,5 +1421,11 @@ extern const uint8_t *kalFindIeMatchMask(uint8_t eid,
 
 void wlanNvramSetState(enum ENUM_NVRAM_STATE state);
 enum ENUM_NVRAM_STATE wlanNvramGetState(void);
+int wlanDoIOCTL(struct net_device *prDev, struct ifreq *prIfReq, int i4Cmd);
+struct net_device_stats *wlanGetStats(IN struct net_device *prDev);
+void wlanWakeLockInit(struct GLUE_INFO *prGlueInfo);
+void wlanWakeLockUninit(struct GLUE_INFO *prGlueInfo);
+struct wireless_dev *wlanNetCreate(void *pvData, void *pvDriverData);
+void wlanNetDestroy(struct wireless_dev *prWdev);
 
 #endif /* _GL_OS_H */

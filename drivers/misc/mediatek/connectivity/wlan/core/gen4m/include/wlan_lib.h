@@ -1883,3 +1883,8 @@ uint32_t wlanSetRxBaSize(IN struct GLUE_INFO *prGlueInfo,
 	int8_t i4Type, uint16_t u2BaSize);
 uint32_t wlanSetTxBaSize(IN struct GLUE_INFO *prGlueInfo,
 	int8_t i4Type, uint16_t u2BaSize);
+void wlanOnPreAllocAdapterMem(IN struct ADAPTER *prAdapter,
+	IN const u_int8_t bAtResetFlow);
+void wlanOnPostNicInitAdapter(IN struct ADAPTER *prAdapter,
+	IN struct REG_INFO *prRegInfo, IN const u_int8_t bAtResetFlow);
+void nicEventQueryMemDump(IN struct ADAPTER *prAdapter, IN uint8_t *pucEventBuf);

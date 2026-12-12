@@ -208,7 +208,7 @@ enum {
  *******************************************************************************
  */
 
-void dumpQueue(struct ADAPTER *prAdapter)
+static void dumpQueue(struct ADAPTER *prAdapter)
 {
 
 	struct TX_CTRL *prTxCtrl;
@@ -277,7 +277,7 @@ void dumpQueue(struct ADAPTER *prAdapter)
 
 }
 
-void dumpSTA(struct ADAPTER *prAdapter, struct STA_RECORD *prStaRec)
+static void dumpSTA(struct ADAPTER *prAdapter, struct STA_RECORD *prStaRec)
 {
 	uint8_t ucWTEntry;
 	uint32_t i;
@@ -367,7 +367,7 @@ void dumpSTA(struct ADAPTER *prAdapter, struct STA_RECORD *prStaRec)
 
 }
 
-void dumpBss(struct ADAPTER *prAdapter,
+static void dumpBss(struct ADAPTER *prAdapter,
 	     struct BSS_INFO *prBssInfo)
 {
 
@@ -815,7 +815,7 @@ void swCtrlCmdCategory1(struct ADAPTER *prAdapter,
 
 #if TEST_PS
 
-void
+static void
 testPsSendQoSNullFrame(IN struct ADAPTER *prAdapter,
 		       IN struct STA_RECORD *prStaRec,
 		       IN uint8_t ucUP,
@@ -874,7 +874,7 @@ testPsSendQoSNullFrame(IN struct ADAPTER *prAdapter,
 
 }
 
-void testPsSetupBss(IN struct ADAPTER *prAdapter,
+static void testPsSetupBss(IN struct ADAPTER *prAdapter,
 		    IN uint8_t ucBssIndex)
 {
 	struct BSS_INFO *prBssInfo;

@@ -42,8 +42,8 @@ VOID mtk_wcn_common_drv_exit(VOID);
 int mtk_wcn_hif_sdio_drv_init(VOID);
 int mtk_wcn_stp_uart_drv_init(VOID);
 int mtk_wcn_stp_sdio_drv_init(VOID);
-int mtk_wcn_hif_sdio_driver_exit(VOID);
-int mtk_wcn_stp_sdio_drv_exit(VOID);
-int mtk_wcn_stp_uart_drv_exit(VOID);
+VOID mtk_wcn_hif_sdio_driver_exit(VOID);
+VOID mtk_wcn_stp_sdio_drv_exit(VOID);
+VOID mtk_wcn_stp_uart_drv_exit(VOID);
 
 #endif /*_WMT_DEV_H_*/

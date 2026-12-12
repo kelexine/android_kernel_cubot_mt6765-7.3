@@ -168,6 +168,7 @@ extern int mtk_wcn_sdio_irq_flag_set(int falg);
 
 #if MTK_WCN_CMB_FOR_SDIO_1V_AUTOK
 extern int mtk_wcn_cmb_stub_1vautok_for_dvfs(void);
+extern int mtk_wcn_cmb_stub_do_reset(unsigned int type);
 #endif
 
 extern int mtk_wcn_wmt_chipid_query(void);

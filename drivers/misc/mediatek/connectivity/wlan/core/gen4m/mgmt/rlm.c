@@ -1732,7 +1732,7 @@ void rlmFillVhtOpIE(struct ADAPTER *prAdapter, struct BSS_INFO *prBssInfo,
  * \return ucRxNss
  */
 /*----------------------------------------------------------------------------*/
-uint8_t
+static uint8_t
 rlmGetSupportRxNssInVhtCap(struct IE_VHT_CAP *prVhtCap)
 {
 	uint8_t ucRxNss = 1;
@@ -5277,7 +5277,7 @@ uint32_t rlmSendSmPowerSaveFrame(struct ADAPTER *prAdapter,
  * \return none
  */
 /*----------------------------------------------------------------------------*/
-uint32_t rlmSendNotifyChannelWidthFrame(struct ADAPTER *prAdapter,
+static uint32_t rlmSendNotifyChannelWidthFrame(struct ADAPTER *prAdapter,
 				    struct STA_RECORD *prStaRec,
 				    uint8_t ucChannelWidth)
 {
@@ -6508,7 +6508,7 @@ void rlmSetMaxTxPwrLimit(IN struct ADAPTER *prAdapter, int8_t cLimit,
  * \return none
  */
 /*----------------------------------------------------------------------------*/
-uint32_t rlmSendChannelSwitchTxDone(IN struct ADAPTER *prAdapter,
+static uint32_t rlmSendChannelSwitchTxDone(IN struct ADAPTER *prAdapter,
 	IN struct MSDU_INFO *prMsduInfo,
 	IN enum ENUM_TX_RESULT_CODE rTxDoneStatus)
 {

@@ -71,7 +71,7 @@ INT32 wmt_idc_msg_from_lte_handing(conn_md_ipc_ilm_t *ilm)
 	return 0;
 }
 
-VOID wmt_idc_dump_debug_msg(PUINT8 str, PUINT8 p_buf, UINT32 buf_len)
+static VOID wmt_idc_dump_debug_msg(PUINT8 str, PUINT8 p_buf, UINT32 buf_len)
 {
 	UINT32 idx = 0;
 

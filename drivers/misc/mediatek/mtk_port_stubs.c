@@ -10,6 +10,7 @@
 #include <mt-plat/aee.h>
 #include <mt-plat/cpu_ctrl.h>
 #include <mach/mtk_thermal.h>
+#include "performance/include/topo_ctrl.h"
 
 /* Owned by Subsystem 18 (thermal) */
 void __weak get_thermal_slope_intercept(struct TS_PTPOD *ts_info,
@@ -53,3 +54,10 @@ int __weak update_userlimit_cpu_freq(int kicker, int num_cluster,
 	return 0;
 }
 EXPORT_SYMBOL(update_userlimit_cpu_freq);
+
+/* Owned by Subsystem 19 (performance/boost_ctrl/topo_ctrl) */
+int __weak topo_ctrl_get_nr_clusters(void)
+{
+	return 2;
+}
+EXPORT_SYMBOL(topo_ctrl_get_nr_clusters);

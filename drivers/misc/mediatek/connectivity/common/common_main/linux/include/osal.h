@@ -139,7 +139,7 @@ typedef VOID(*P_TIMEOUT_HANDLER) (struct timer_list *t);
 typedef struct timer_list *timer_handler_arg;
 #define GET_HANDLER_DATA(arg, data) \
 do { \
-	P_OSAL_TIMER osal_timer = from_timer(osal_timer, arg, timer); \
+	P_OSAL_TIMER osal_timer = timer_container_of(osal_timer, arg, timer); \
 	data = osal_timer->timeroutHandlerData; \
 } while (0)
 #else
@@ -404,7 +404,7 @@ INT32 osal_test_and_clear_bit(UINT32 bitOffset, P_OSAL_BIT_OP_VAR pData);
 INT32 osal_test_and_set_bit(UINT32 bitOffset, P_OSAL_BIT_OP_VAR pData);
 
 INT32 osal_gettimeofday(PINT32 sec, PINT32 usec);
-void osal_do_gettimeofday(struct timeval *tv);
+void osal_do_gettimeofday(struct timespec64 *ts);
 INT32 osal_printtimeofday(const PUINT8 prefix);
 VOID osal_get_local_time(PUINT64 sec, PULONG nsec);
 UINT64 osal_elapsed_us(UINT64 ts, ULONG usec);

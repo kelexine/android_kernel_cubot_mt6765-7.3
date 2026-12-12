@@ -28,7 +28,7 @@
 #include <linux/uaccess.h>
 #include <linux/printk.h>
 #include <linux/version.h>
-#include <asm/memblock.h>
+#include <linux/memblock.h>
 #include "gps.h"
 
 #ifdef pr_fmt
@@ -140,7 +140,7 @@ struct gps_emi_dev *devobj;
 
 static struct semaphore fw_dl_mtx;
 
-void mtk_wcn_consys_gps_memory_reserve(void)
+static void mtk_wcn_consys_gps_memory_reserve(void)
 {
 #if 0
 #ifdef MTK_WCN_ARM64
@@ -159,7 +159,7 @@ void mtk_wcn_consys_gps_memory_reserve(void)
 		GPS_DBG("memblock fail\n");
 }
 
-INT32 gps_emi_mpu_set_region_protection(INT32 region)
+static INT32 gps_emi_mpu_set_region_protection(INT32 region)
 {
 #if EMI_MPU_PROTECTION_IS_READY
 #if defined(GPS_EMI_NEW_API)
@@ -193,7 +193,7 @@ INT32 gps_emi_mpu_set_region_protection(INT32 region)
 	return 0;
 }
 
-INT32 gps_emi_patch_get(PUINT8 pPatchName, osal_firmware **ppPatch)
+static INT32 __maybe_unused gps_emi_patch_get(PUINT8 pPatchName, osal_firmware **ppPatch)
 {
 	INT32 iRet;
 	osal_firmware *fw;
@@ -218,7 +218,7 @@ INT32 gps_emi_patch_get(PUINT8 pPatchName, osal_firmware **ppPatch)
 	return iRet;
 }
 
-INT32 mtk_wcn_consys_gps_emi_init(void)
+static INT32 mtk_wcn_consys_gps_emi_init(void)
 {
 	INT32 iRet;
 
@@ -247,7 +247,7 @@ INT32 mtk_wcn_consys_gps_emi_init(void)
 			CONSYS_REG_READ(conn_reg.topckgen_base + CONSYS_EMI_MAPPING_OFFSET));
 		#endif
 		#if EMI_MPU_PROTECTION_IS_READY
-		pGpsEmibaseaddr = ioremap_nocache(gGpsEmiPhyBase, GPS_EMI_MPU_SIZE);
+		pGpsEmibaseaddr = ioremap(gGpsEmiPhyBase, GPS_EMI_MPU_SIZE);
 		#endif
 		iRet = 1;
 		#if 0
@@ -298,7 +298,7 @@ INT32 mtk_wcn_consys_gps_emi_init(void)
 }
 
 /*---------------------------------------------------------------------------*/
-long gps_emi_unlocked_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
+static long gps_emi_unlocked_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 {
 	int retval;
 	unsigned int *tmp;
@@ -322,8 +322,8 @@ long gps_emi_unlocked_ioctl(struct file *file, unsigned int cmd, unsigned long a
 
 	case IOCTL_ADC_CAPTURE_ADDR_GET:
 		tmp = (unsigned int *)&gGpsEmiPhyBase;
-		GPS_DBG("gps_emi:gGpsEmiPhyBase (%x)\n", &gGpsEmiPhyBase);
-		GPS_DBG("gps_emi:tmp  (%x)\n", tmp);
+		GPS_DBG("gps_emi:gGpsEmiPhyBase (%p)\n", &gGpsEmiPhyBase);
+		GPS_DBG("gps_emi:tmp  (%p)\n", tmp);
 		if (copy_to_user((unsigned int __user *)arg, tmp, sizeof(unsigned int)))
 			retval = -1;
 		GPS_DBG("IOCTL_ADC_CAPTURE_ADDR_GET,(%d)\n", retval);
@@ -339,7 +339,7 @@ long gps_emi_unlocked_ioctl(struct file *file, unsigned int cmd, unsigned long a
 }
 
 /******************************************************************************/
-long gps_emi_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+static long gps_emi_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 {
 	return gps_emi_unlocked_ioctl(filp, cmd, arg);
 }
@@ -410,7 +410,7 @@ static const struct of_device_id apgps_of_ids[] = {
 };
 #endif
 /*****************************************************************************/
-static int __init gps_emi_mod_init(void)
+static int gps_emi_mod_init(void)
 {
 	int ret = 0;
 	int err = 0;
@@ -442,7 +442,7 @@ static int __init gps_emi_mod_init(void)
 		GPS_ERR("cdev_add fail: %d\n", err);
 		goto err_out;
 	}
-	devobj->cls = class_create(THIS_MODULE, "gpsemi");
+	devobj->cls = class_create("gpsemi");
 	if (IS_ERR(devobj->cls)) {
 		GPS_ERR("Unable to create class, err = %d\n", (int)PTR_ERR(devobj->cls));
 	goto err_out;
@@ -467,7 +467,7 @@ err_out:
 }
 
 /*****************************************************************************/
-static void __exit gps_emi_mod_exit(void)
+static void gps_emi_mod_exit(void)
 {
 	if (!devobj) {
 		GPS_ERR("null pointer: %p\n", devobj);

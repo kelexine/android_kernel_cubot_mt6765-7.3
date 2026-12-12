@@ -441,6 +441,7 @@ extern MTK_WCN_BOOL mtk_wmt_gps_l5_suspend_ctrl(MTK_WCN_BOOL suspend);
 
 extern INT32 mtk_wcn_wmt_mpu_lock_aquire(VOID);
 extern VOID mtk_wcn_wmt_mpu_lock_release(VOID);
+extern VOID mtk_wcn_wmt_set_wifi_ver(UINT32 Value);
 
 /*******************************************************************************
 *                              F U N C T I O N S

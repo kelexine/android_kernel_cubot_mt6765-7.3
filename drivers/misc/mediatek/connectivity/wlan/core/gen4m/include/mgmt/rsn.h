@@ -113,7 +113,9 @@
 #define WLAN_AKM_SUITE_FT_PSK           0x000FAC04
 #endif
 /* Add AKM SUITE for OWE since kernel haven't defined it. */
+#ifndef WLAN_AKM_SUITE_OWE
 #define WLAN_AKM_SUITE_OWE              0x000FAC12
+#endif
 #if CFG_SUPPORT_802_11W
 #define RSN_AKM_SUITE_802_1X_SHA256     0x05AC0F00
 #define RSN_AKM_SUITE_PSK_SHA256        0x06AC0F00
@@ -339,6 +341,8 @@ void rsnGenerateFTIE(IN struct ADAPTER *prAdapter,
 
 u_int8_t rsnIsFtOverTheAir(IN struct ADAPTER *prAdapter,
 			IN uint8_t ucBssIdx, IN uint8_t ucStaRecIdx);
+u_int8_t rsnCheckSecurityModeChanged(struct ADAPTER *prAdapter,
+	struct BSS_INFO *prBssInfo, struct BSS_DESC *prBssDesc);
 
 /*******************************************************************************
  *                              F U N C T I O N S

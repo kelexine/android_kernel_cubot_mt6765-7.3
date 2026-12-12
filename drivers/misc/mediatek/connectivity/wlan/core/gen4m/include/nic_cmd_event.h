@@ -1651,48 +1651,54 @@ enum ENUM_PWR_LIMIT_TYPE {
 struct CMD_CHANNEL_POWER_LIMIT {
 	uint8_t ucCentralCh;
 
-	int8_t cPwrLimitCCK;
+	struct_group(rPwrLimits,
+		int8_t cPwrLimitCCK;
 #if (CFG_SUPPORT_DYNA_TX_PWR_CTRL_OFDM_SETTING == 1)
-	int8_t cPwrLimitOFDM_L; /* OFDM_L,  6M ~ 18M */
-	int8_t cPwrLimitOFDM_H; /* OFDM_H, 24M ~ 54M */
+		int8_t cPwrLimitOFDM_L; /* OFDM_L,  6M ~ 18M */
+		int8_t cPwrLimitOFDM_H; /* OFDM_H, 24M ~ 54M */
 #endif /* CFG_SUPPORT_DYNA_TX_PWR_CTRL_OFDM_SETTING */
-	int8_t cPwrLimit20L; /* MCS0~4 */
-	int8_t cPwrLimit20H; /* MCS5~8 */
-	int8_t cPwrLimit40L; /* MCS0~4 */
-	int8_t cPwrLimit40H; /* MCS5~9 */
-	int8_t cPwrLimit80L; /* MCS0~4 */
-	int8_t cPwrLimit80H; /* MCS5~9 */
-	int8_t cPwrLimit160L; /* MCS0~4 */
-	int8_t cPwrLimit160H; /* MCS5~9 */
+		struct_group(rPwrLimits20,
+			int8_t cPwrLimit20L; /* MCS0~4 */
+			int8_t cPwrLimit20H; /* MCS5~8 */
+			int8_t cPwrLimit40L; /* MCS0~4 */
+			int8_t cPwrLimit40H; /* MCS5~9 */
+			int8_t cPwrLimit80L; /* MCS0~4 */
+			int8_t cPwrLimit80H; /* MCS5~9 */
+			int8_t cPwrLimit160L; /* MCS0~4 */
+			int8_t cPwrLimit160H; /* MCS5~9 */
+		);
+	);
 
 	uint8_t ucFlag; /*Not used in driver*/
 	uint8_t aucReserved[1];
 };
 struct CMD_CHANNEL_POWER_LIMIT_HE { /*HE SU design*/
 	uint8_t ucCentralCh;
-	int8_t cPwrLimitRU26L; /* MCS0~4 */
-	int8_t cPwrLimitRU26H; /* MCS5~9 */
-	int8_t cPwrLimitRU26U; /* MCS10~11 */
+	struct_group(rPwrLimitsHE,
+		int8_t cPwrLimitRU26L; /* MCS0~4 */
+		int8_t cPwrLimitRU26H; /* MCS5~9 */
+		int8_t cPwrLimitRU26U; /* MCS10~11 */
 
-	int8_t cPwrLimitRU52L; /* MCS0~4 */
-	int8_t cPwrLimitRU52H; /* MCS5~9 */
-	int8_t cPwrLimitRU52U; /* MCS10~11 */
+		int8_t cPwrLimitRU52L; /* MCS0~4 */
+		int8_t cPwrLimitRU52H; /* MCS5~9 */
+		int8_t cPwrLimitRU52U; /* MCS10~11 */
 
-	int8_t cPwrLimitRU106L; /* MCS0~4 */
-	int8_t cPwrLimitRU106H; /* MCS5~9 */
-	int8_t cPwrLimitRU106U; /* MCS10~11 */
-	/*RU242/SU20*/
-	int8_t cPwrLimitRU242L; /* MCS0~4 */
-	int8_t cPwrLimitRU242H; /* MCS5~9 */
-	int8_t cPwrLimitRU242U; /* MCS10~11 */
-	/*RU484/SU40*/
-	int8_t cPwrLimitRU484L; /* MCS0~4 */
-	int8_t cPwrLimitRU484H; /* MCS5~9 */
-	int8_t cPwrLimitRU484U; /* MCS10~11 */
-	/*RU996/SU80*/
-	int8_t cPwrLimitRU996L; /* MCS0~4 */
-	int8_t cPwrLimitRU996H; /* MCS5~9 */
-	int8_t cPwrLimitRU996U; /* MCS10~11 */
+		int8_t cPwrLimitRU106L; /* MCS0~4 */
+		int8_t cPwrLimitRU106H; /* MCS5~9 */
+		int8_t cPwrLimitRU106U; /* MCS10~11 */
+		/*RU242/SU20*/
+		int8_t cPwrLimitRU242L; /* MCS0~4 */
+		int8_t cPwrLimitRU242H; /* MCS5~9 */
+		int8_t cPwrLimitRU242U; /* MCS10~11 */
+		/*RU484/SU40*/
+		int8_t cPwrLimitRU484L; /* MCS0~4 */
+		int8_t cPwrLimitRU484H; /* MCS5~9 */
+		int8_t cPwrLimitRU484U; /* MCS10~11 */
+		/*RU996/SU80*/
+		int8_t cPwrLimitRU996L; /* MCS0~4 */
+		int8_t cPwrLimitRU996H; /* MCS5~9 */
+		int8_t cPwrLimitRU996U; /* MCS10~11 */
+	);
 
 	uint8_t ucFlag;
 	uint8_t ucValid;
@@ -1775,7 +1781,7 @@ struct CMD_SET_COUNTRY_CHANNEL_POWER_LIMIT_V2 {
 	uint8_t eband; /*ENUM_BAND_T*/
 	uint8_t usReserved[2];
 	uint32_t countryCode;
-	struct CMD_CHANNEL_POWER_LIMIT_V2 rChannelPowerLimit[0];
+	struct CMD_CHANNEL_POWER_LIMIT_V2 rChannelPowerLimit[];
 };
 
 #define BF_TX_PWR_LIMIT_SECTION_NUM 17

@@ -206,7 +206,7 @@ void connectivity_export_dump_thread_state(const char *name)
 
 		if (strncmp(p->comm, name, strlen(name)) != 0)
 			continue;
-		state = p->state;
+		state = READ_ONCE(p->__state);
 		cpu = task_cpu(p);
 		rq = cpu_rq(cpu);
 		curr = rq->curr;
@@ -217,8 +217,8 @@ void connectivity_export_dump_thread_state(const char *name)
 			state < sizeof(stat_nam) - 1 ? stat_nam[state] : '?');
 		pr_info("cpu=%d on_cpu=%d ", cpu, p->on_cpu);
 		show_stack(p, NULL);
-		pr_info("CPU%d curr=%d:%-15.15s preempt_count=0x%x", cpu,
-			curr->pid, curr->comm, ti->preempt_count);
+		pr_info("CPU%d curr=%d:%-15.15s preempt_count=0x%llx", cpu,
+			curr->pid, curr->comm, (unsigned long long)ti->preempt_count);
 
 		if (state == TASK_RUNNING && curr != p)
 			show_stack(curr, NULL);

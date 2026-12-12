@@ -134,6 +134,9 @@ extern int  fw_log_bt_init(void);
 extern void fw_log_bt_exit(void);
 extern void bt_state_notify(UINT32 on_off);
 extern ssize_t send_hci_frame(const PUINT8 buf, size_t count);
+extern int bt_dev_dbg_init(void);
+extern int bt_dev_dbg_deinit(void);
+extern int bt_dev_dbg_set_state(bool turn_on);
 
 #endif
 

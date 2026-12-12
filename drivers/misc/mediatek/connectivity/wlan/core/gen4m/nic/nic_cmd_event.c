@@ -2313,7 +2313,7 @@ void nicCmdEventBatchScanResult(IN struct ADAPTER
 }
 #endif
 
-void nicEventHifCtrlv2(IN struct ADAPTER *prAdapter,
+static __maybe_unused void nicEventHifCtrlv2(IN struct ADAPTER *prAdapter,
 		     IN struct WIFI_EVENT *prEvent)
 {
 #if defined(_HIF_USB)
@@ -3880,7 +3880,7 @@ uint32_t nicExtTsfRawData2IqFmt(
 	return 0;
 }
 
-void nicExtEventReCalData(IN struct ADAPTER *prAdapter, IN uint8_t *pucEventBuf)
+static void nicExtEventReCalData(IN struct ADAPTER *prAdapter, IN uint8_t *pucEventBuf)
 {
 	struct EXT_EVENT_RECAL_DATA_T *prReCalData = NULL;
 	struct RECAL_INFO_T *prReCalInfo = NULL;
@@ -4133,7 +4133,7 @@ void nicExtEventQueryMemDump(IN struct ADAPTER *prAdapter,
 }
 
 
-uint32_t nicRfTestEventHandler(IN struct ADAPTER *prAdapter,
+static uint32_t nicRfTestEventHandler(IN struct ADAPTER *prAdapter,
 			       IN struct WIFI_EVENT *prEvent)
 {
 	uint32_t u4QueryInfoLen = 0;
@@ -4635,7 +4635,7 @@ void nicEventMibInfo(IN struct ADAPTER *prAdapter,
 *         false	if the beacon timeout event needs to be ignored
 */
 /*----------------------------------------------------------------------------*/
-bool nicBeaconTimeoutFilterPolicy(IN struct ADAPTER *prAdapter,
+static bool nicBeaconTimeoutFilterPolicy(IN struct ADAPTER *prAdapter,
 	uint8_t ucBcnTimeoutReason, uint8_t *ucDisconnectReason,
 	uint8_t ucBssIdx)
 {
@@ -5531,7 +5531,7 @@ void nicEventUpdateLowLatencyInfoStatus(IN struct ADAPTER *prAdapter,
 {
 	struct EVENT_LOW_LATENCY_INFO *prEvtLowLatencyInfo;
 	struct rtc_time tm;
-	struct timeval tv = { 0 };
+	struct timespec64 tv = { 0 };
 #if CFG_SUPPORT_DATA_STALL
 	uint8_t event[12];
 	uint32_t iEventTime;
@@ -5544,7 +5544,7 @@ void nicEventUpdateLowLatencyInfoStatus(IN struct ADAPTER *prAdapter,
 		(struct EVENT_LOW_LATENCY_INFO *)(prEvent->aucBuffer);
 
 	do_gettimeofday(&tv);
-	rtc_time_to_tm(tv.tv_sec, &tm);
+	rtc_time64_to_tm(tv.tv_sec, &tm);
 
 	DBGLOG_LIMITED(NIC, INFO,
 	       "Low Latency DPP Info: drv cert=[%d], evt cert=[%d], evt dup=[%d] drv det=[%d] %02d-%02d %02d:%02d:%02d.%06u\n",
@@ -5553,7 +5553,7 @@ void nicEventUpdateLowLatencyInfoStatus(IN struct ADAPTER *prAdapter,
 	       prEvtLowLatencyInfo->fgTxDupEnable,
 	       prAdapter->fgEnTxDupDetect,
 	       tm.tm_mon + 1, tm.tm_mday, tm.tm_hour,
-	       tm.tm_min, tm.tm_sec, (unsigned int)tv.tv_usec);
+	       tm.tm_min, tm.tm_sec, (unsigned int)(tv.tv_nsec / NSEC_PER_USEC));
 
 	if (prAdapter->fgTxDupCertificate != prEvtLowLatencyInfo->fgTxDupCert) {
 
@@ -5564,7 +5564,7 @@ void nicEventUpdateLowLatencyInfoStatus(IN struct ADAPTER *prAdapter,
 		ret = sprintf(event, "%03d%02d%06u",
 			EVENT_TX_DUP_CERT_CHANGE,
 			tm.tm_sec,
-			(unsigned int)tv.tv_usec);
+			(unsigned int)(tv.tv_nsec / NSEC_PER_USEC));
 		if (ret < 0 || ret > sizeof(event)) {
 			DBGLOG_LIMITED(NIC, INFO, "sprintf failed:%d\n", ret);
 			return;
@@ -5591,12 +5591,12 @@ void nicEventUpdateLowLatencyInfoStatus(IN struct ADAPTER *prAdapter,
 				ret = sprintf(event, "%03d%02d%06u",
 					EVENT_TX_DUP_ON,
 					tm.tm_sec,
-					(unsigned int)tv.tv_usec);
+					(unsigned int)(tv.tv_nsec / NSEC_PER_USEC));
 			} else {
 				ret = sprintf(event, "%03d%02d%06u",
 					EVENT_TX_DUP_OFF,
 					tm.tm_sec,
-					(unsigned int)tv.tv_usec);
+					(unsigned int)(tv.tv_nsec / NSEC_PER_USEC));
 			}
 			if (ret < 0 || ret > sizeof(event)) {
 				DBGLOG_LIMITED(NIC, INFO,

@@ -72,7 +72,7 @@ static const tBT_DEV_DBG_STRUCT bt_dev_dbg_struct[] = {
 ********************************************************************************
 */
 
-void _bt_dbg_reset_dump_buf(void)
+static void _bt_dbg_reset_dump_buf(void)
 {
 	memset(g_bt_dump_buf, '\0', BT_DBG_DUMP_BUF_SIZE);
 	g_bt_dump_buf_ptr = g_bt_dump_buf;
@@ -105,7 +105,7 @@ uint32_t inline _bt_audio_cr_dbug(void)
 {
 	uint32_t addr = 0x1800700C;
 	uint32_t value = 0;
-	uint8_t *base = ioremap_nocache(addr, 0x10);
+	uint8_t *base = ioremap(addr, 0x10);
 
 	if (base == NULL) {
 		BT_LOG_PRT_WARN("remapping 0x%08x fail\n", addr);
@@ -139,7 +139,7 @@ int bt_dbg_ap_reg_read(int par1, int par2, int par3)
 	uint32_t *remap_addr = NULL;
 
 	/* TODO: */
-	remap_addr = ioremap_nocache(par2, 4);
+	remap_addr = ioremap(par2, 4);
 	if (!remap_addr) {
 		BT_LOG_PRT_ERR("ioremap [0x%08x] fail", par2);
 		return -1;
@@ -155,7 +155,7 @@ int bt_dbg_ap_reg_write(int par1, int par2, int par3)
 	uint32_t *remap_addr = NULL;
 
 	/* TODO: */
-	remap_addr = ioremap_nocache(par2, 4);
+	remap_addr = ioremap(par2, 4);
 	if (!remap_addr) {
 		BT_LOG_PRT_ERR("ioremap [0x%08x] fail", par2);
 		return -1;
@@ -166,7 +166,7 @@ int bt_dbg_ap_reg_write(int par1, int par2, int par3)
 	return 0;
 }
 
-ssize_t bt_dbg_read(struct file *filp, char __user *buf, size_t count, loff_t *f_pos)
+static ssize_t bt_dbg_read(struct file *filp, char __user *buf, size_t count, loff_t *f_pos)
 {
 	int ret = 0;
 	int dump_len;
@@ -203,7 +203,7 @@ exit:
 	return ret;
 }
 
-int _osal_strtol(const char *str, unsigned int adecimal, long *res)
+static int _osal_strtol(const char *str, unsigned int adecimal, long *res)
 {
 	if (sizeof(long) == 4)
 		return kstrtou32(str, adecimal, (unsigned int *) res);
@@ -211,7 +211,7 @@ int _osal_strtol(const char *str, unsigned int adecimal, long *res)
 		return kstrtol(str, adecimal, res);
 }
 
-void bt_dbg_user_trx_cb(char *buf, int len)
+static void bt_dbg_user_trx_cb(char *buf, int len)
 {
 	unsigned char *ptr = g_bt_dbg_st.rx_buf;
 	unsigned int i = 0, evt_len = 0;
@@ -256,7 +256,7 @@ void bt_dbg_user_trx_cb(char *buf, int len)
 	complete(&g_bt_dbg_st.trx_comp);
 }
 
-void bt_dbg_user_trx_proc(char *cmd_raw)
+static void bt_dbg_user_trx_proc(char *cmd_raw)
 {
 #define LEN_64 64
 	unsigned char hci_cmd[LEN_64];
@@ -294,7 +294,7 @@ void bt_dbg_user_trx_proc(char *cmd_raw)
 	g_bt_dbg_st.trx_enable = FALSE;
 }
 
-ssize_t bt_dbg_write(struct file *filp, const char __user *buffer, size_t count, loff_t *f_pos)
+static ssize_t bt_dbg_write(struct file *filp, const char __user *buffer, size_t count, loff_t *f_pos)
 {
 	bool is_passwd = FALSE, is_turn_on = FALSE;
 	size_t len = count;
@@ -397,10 +397,9 @@ ssize_t bt_dbg_write(struct file *filp, const char __user *buffer, size_t count,
 int bt_dev_dbg_init(void)
 {
 	int i_ret = 0;
-	static const struct file_operations bt_dbg_fops = {
-		.owner = THIS_MODULE,
-		.read = bt_dbg_read,
-		.write = bt_dbg_write,
+	static const struct proc_ops bt_dbg_fops = {
+		.proc_read = bt_dbg_read,
+		.proc_write = bt_dbg_write,
 	};
 
 	// initialize debug function struct
