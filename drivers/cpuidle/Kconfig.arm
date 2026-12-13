@@ -43,6 +43,15 @@ config ARM_PSCI_CPUIDLE_DOMAIN
 	  which is needed to support the hierarchical DT based layout of the
 	  idle states.
 
+config ARM_MTK_CPUIDLE
+	bool "MediaTek MCDI CPU idle driver"
+	depends on ARCH_MEDIATEK && !ARM_PSCI_CPUIDLE
+	select CPU_IDLE_MULTIPLE_DRIVERS
+	help
+	  Select this to use the MediaTek MCDI idle framework. The driver
+	  coordinates deep idle entry with the MediaTek power firmware and
+	  falls back to WFI when MCDI is unavailable.
+
 config ARM_BIG_LITTLE_CPUIDLE
 	bool "Support for ARM big.LITTLE processors"
 	depends on ARCH_VEXPRESS_TC2_PM || ARCH_EXYNOS || COMPILE_TEST
