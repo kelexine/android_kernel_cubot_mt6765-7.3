@@ -1998,7 +1998,7 @@ struct tag_video_lfb {
 	u32 islcmfound;
 	u32 fps;
 	u32 vram;
-	char lcmname[1];	/* this is the minimum size */
+	char lcmname[];		/* flexible array member */
 };
 #if defined(CONFIG_MTK_DUAL_DISPLAY_SUPPORT) && \
 	(CONFIG_MTK_DUAL_DISPLAY_SUPPORT == 2)
@@ -2007,7 +2007,7 @@ struct tag_ext_videolfb {
 	u32 ext_islcmfound;
 	u32 ext_fps;
 	u32 ext_vram;
-	char ext_lcmname[1];	/* this is the minimum size */
+	char ext_lcmname[];	/* flexible array member */
 };
 #endif
 unsigned int islcmconnected;
@@ -2102,8 +2102,13 @@ static int __parse_tag_videolfb(struct device_node *node)
 		"atag,videolfb", (int *)&size);
 	if (videolfb_tag) {
 		memset((void *)mtkfb_lcm_name, 0, sizeof(mtkfb_lcm_name));
-		strscpy((char *)mtkfb_lcm_name, videolfb_tag->lcmname,
-			sizeof(mtkfb_lcm_name));
+		if (size > offsetof(struct tag_video_lfb, lcmname)) {
+			size_t max_len = min_t(size_t,
+					       size - offsetof(struct tag_video_lfb, lcmname),
+					       sizeof(mtkfb_lcm_name));
+			strscpy((char *)mtkfb_lcm_name, videolfb_tag->lcmname,
+				max_len);
+		}
 
 		lcd_fps = videolfb_tag->fps;
 		if (lcd_fps == 0)
