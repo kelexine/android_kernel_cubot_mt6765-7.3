@@ -57,6 +57,7 @@
 #include "ddp_info.h"
 #include "ddp_m4u.h"
 #include "display_recorder.h"
+#include "cmdq_device.h"
 
 /* #define DISP_NO_DPI */
 #ifndef DISP_NO_DPI
@@ -541,6 +542,11 @@ static int disp_probe(struct platform_device *pdev)
 #endif
 	if (disp_probe_cnt != 0)
 		return 0;
+	/* CMDQ owns the DMA device used by disp_probe_1(). */
+	if (!cmdq_dev_get()) {
+		pr_info("CMDQ not start probe\n");
+		return -EPROBE_DEFER;
+	}
 	pr_info("disp driver(1) disp_probe begin\n");
 
 	/* save pdev for disp_probe_1 */

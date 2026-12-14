@@ -54,6 +54,7 @@
 #include "mtk_ovl.h"
 #include "mtk_boot.h"
 #include "disp_helper.h"
+#include "cmdq_device.h"
 #include "compat_mtkfb.h"
 #include "disp_dts_gpio.h"
 #include "disp_recovery.h"
@@ -2377,6 +2378,11 @@ static int mtkfb_probe(struct platform_device *pdev)
 		return -EPROBE_DEFER;
 	}
 #endif
+	/* CMDQ owns the DMA device used by primary_display_init(). */
+	if (!cmdq_dev_get()) {
+		DISPMSG("CMDQ not start probe\n");
+		return -EPROBE_DEFER;
+	}
 	_parse_tag_videolfb();
 
 	init_state = 0;
