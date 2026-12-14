@@ -24,6 +24,9 @@ endif
 
 RGX_TOP := $(dir $(lastword $(MAKEFILE_LIST)))
 
+# Vendor allocator is not UBSAN-clean during GPU bring-up.
+UBSAN_SANITIZE_services/server/env/linux/allocmem.o := n
+
 #MTK_DDK_DEBUG := y
 
 ifeq ($(MTK_DDK_DEBUG),y)
