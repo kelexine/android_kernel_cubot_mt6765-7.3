@@ -906,6 +906,10 @@ void usb_phy_recover(struct musb *musb)
 /* BC1.2 */
 void Charger_Detect_Init(void)
 {
+	/* The charger can probe before the MUSB PHY is mapped. */
+	if (!mtk_musb || !mtk_musb->xceiv || !mtk_musb->xceiv->io_priv)
+		return;
+
 	usb_prepare_enable_clock(true);
 
 	/* wait 50 usec. */
@@ -922,6 +926,10 @@ EXPORT_SYMBOL(Charger_Detect_Init);
 
 void Charger_Detect_Release(void)
 {
+	/* The charger can probe before the MUSB PHY is mapped. */
+	if (!mtk_musb || !mtk_musb->xceiv || !mtk_musb->xceiv->io_priv)
+		return;
+
 	usb_prepare_enable_clock(true);
 
 	/* RG_USB20_BC11_SW_EN = 1'b0 */
