@@ -1822,6 +1822,11 @@ void *cmdq_core_alloc_hw_buffer(struct device *dev, size_t size,
 		PA = 0;
 		pVA = NULL;
 
+		if (unlikely(!dev)) {
+			CMDQ_ERR("%s: NULL dev\n", __func__);
+			break;
+		}
+
 		CMDQ_PROF_START(current->pid, __func__);
 		CMDQ_PROF_MMP(cmdq_mmp_get_event()->alloc_buffer,
 			MMPROFILE_FLAG_START, current->pid, size);
@@ -1886,6 +1891,11 @@ void cmdq_core_free_hw_buffer(struct device *dev, size_t size,
 	void *cpu_addr, dma_addr_t dma_handle)
 {
 	CMDQ_TIME free_cost = 0;
+
+	if (unlikely(!dev)) {
+		CMDQ_ERR("%s: NULL dev\n", __func__);
+		return;
+	}
 
 	CMDQ_VERBOSE("%s va:0x%p pa:%pa\n",
 		__func__, cpu_addr, &dma_handle);
