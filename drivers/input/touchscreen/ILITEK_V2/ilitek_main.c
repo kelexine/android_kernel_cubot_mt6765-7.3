@@ -436,8 +436,8 @@ void ilitek_tddi_wq_ctrl(int type, int ctrl)
 
 static void ilitek_tddi_wq_init(void)
 {
-	esd_wq = alloc_workqueue("esd_check", WQ_MEM_RECLAIM, 0);
-	bat_wq = alloc_workqueue("bat_check", WQ_MEM_RECLAIM, 0);
+	esd_wq = alloc_workqueue("esd_check", WQ_MEM_RECLAIM | WQ_PERCPU, 0);
+	bat_wq = alloc_workqueue("bat_check", WQ_MEM_RECLAIM | WQ_PERCPU, 0);
 
 	WARN_ON(!esd_wq);
 	WARN_ON(!bat_wq);
