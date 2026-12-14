@@ -1040,6 +1040,7 @@ static const struct mtk_pin_reg_calc mt6765_reg_cals[PINCTRL_PIN_REG_MAX] = {
 	[PINCTRL_PIN_REG_DIR] = MTK_RANGE(mt6765_pin_dir_range),
 	[PINCTRL_PIN_REG_DI] = MTK_RANGE(mt6765_pin_di_range),
 	[PINCTRL_PIN_REG_DO] = MTK_RANGE(mt6765_pin_do_range),
+	[PINCTRL_PIN_REG_SR] = MTK_RANGE(mt6765_pin_dir_range),
 	[PINCTRL_PIN_REG_SMT] = MTK_RANGE(mt6765_pin_smt_range),
 	[PINCTRL_PIN_REG_PD] = MTK_RANGE(mt6765_pin_pd_range),
 	[PINCTRL_PIN_REG_PU] = MTK_RANGE(mt6765_pin_pu_range),
