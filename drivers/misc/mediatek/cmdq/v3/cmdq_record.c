@@ -607,7 +607,7 @@ void cmdq_task_set_mtee(struct cmdqRecStruct *handle, const bool enable)
 		__func__, handle, handle->secData.mtee);
 }
 
-s32 cmdq_append_addr_metadata(struct cmdqRecStruct *handle,
+static s32 cmdq_append_addr_metadata(struct cmdqRecStruct *handle,
 	const struct cmdqSecAddrMetadataStruct *pMetadata)
 {
 	struct cmdqSecAddrMetadataStruct *pAddrs;

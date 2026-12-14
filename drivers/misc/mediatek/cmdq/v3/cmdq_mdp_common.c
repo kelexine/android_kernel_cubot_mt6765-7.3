@@ -22,6 +22,7 @@
 #endif	/* CONFIG_MTK_SMI_EXT */
 
 #include <linux/slab.h>
+#include <linux/vmalloc.h>
 #include <linux/soc/mediatek/mtk-pm-qos.h>
 #include <linux/math64.h>
 #include "cmdq_mdp_pmqos.h"

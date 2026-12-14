@@ -168,6 +168,9 @@ s32 cmdq_sec_close_session(struct cmdq_sec_tee_context *tee);
 
 s32 cmdq_sec_execute_session(struct cmdq_sec_tee_context *tee,
 	u32 cmd, s32 timeout_ms, bool share_mem_ex, bool share_mem_ex2);
+int32_t cmdq_sec_submit_to_secure_world_async_unlocked(uint32_t iwcCommand,
+	struct cmdqRecStruct *pTask, int32_t thread, void *data, bool throwAEE,
+	const bool mtee);
 #endif /* CMDQ_SECURE_PATH_SUPPORT */
 
 #if defined(CMDQ_SECURE_MTEE_SUPPORT)

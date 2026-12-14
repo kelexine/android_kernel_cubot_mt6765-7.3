@@ -2231,9 +2231,6 @@ static void testcase_module_full_dump(void)
 #include "cmdq_sec.h"
 #include "cmdq_sec_iwc_common.h"
 #include "cmdqsectl_api.h"
-s32 cmdq_sec_submit_to_secure_world_async_unlocked(u32 iwcCommand,
-	struct cmdqRecStruct *handle, s32 thread,
-	CmdqSecFillIwcCB iwcFillCB, void *data, const bool mtee);
 #endif
 
 static void testcase_secure_basic(void)
@@ -2248,7 +2245,7 @@ static void testcase_secure_basic(void)
 		CMDQ_MSG("=========== Hello cmdqSecTl ===========\n ");
 		status = cmdq_sec_submit_to_secure_world_async_unlocked(
 			CMD_CMDQ_TL_TEST_HELLO_TL, NULL,
-			CMDQ_INVALID_THREAD, NULL, NULL,
+			CMDQ_INVALID_THREAD, NULL, false,
 			gCmdqTestSecure < 0 ? true : false);
 		if (status < 0) {
 			/* entry cmdqSecTL failed */
@@ -2259,7 +2256,7 @@ static void testcase_secure_basic(void)
 		CMDQ_MSG("=========== Hello cmdqSecDr ===========\n ");
 		status = cmdq_sec_submit_to_secure_world_async_unlocked(
 			CMD_CMDQ_TL_TEST_DUMMY, NULL,
-			CMDQ_INVALID_THREAD, NULL, NULL,
+			CMDQ_INVALID_THREAD, NULL, false,
 			gCmdqTestSecure < 0 ? true : false);
 		if (status < 0) {
 			/* entry cmdqSecDr failed */
@@ -5486,7 +5483,7 @@ static void testcase_cmdq_trigger_devapc(void)
 }
 
 #ifdef CMDQ_SECURE_PATH_SUPPORT
-void testcase_read_pq_sec(void)
+static void testcase_read_pq_sec(void)
 {
 	struct cmdqRecStruct *handle = NULL;
 	const u32 total_read = 1024;

@@ -1029,7 +1029,7 @@ static void cmdq_mdp_enable_common_clock(bool enable)
 		if ((1LL << CMDQ_ENG_##ENGINE) & (eng_flags)) \
 			(eng_flags_sec) |= (1LL << CMDQ_SEC_##ENGINE); \
 	} while (0)
-u64 cmdq_mdp_get_secure_engine(u64 engine_flags)
+static u64 cmdq_mdp_get_secure_engine(u64 engine_flags)
 {
 	u64 sec_eng_flag = 0;
 	/* MDP engines */

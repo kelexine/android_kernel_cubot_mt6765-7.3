@@ -56,7 +56,7 @@
 /* lock to protect atomic secure task execution */
 static DEFINE_MUTEX(gCmdqSecExecLock);
 /* ensure atomic enable/disable secure path profile */
-static DEFINE_MUTEX(gCmdqSecProfileLock);
+static __maybe_unused DEFINE_MUTEX(gCmdqSecProfileLock);
 static DEFINE_SPINLOCK(cmdq_sec_task_list_lock);
 
 /* secure context list. note each porcess has its own sec context */
@@ -167,7 +167,7 @@ void cmdq_sec_thread_irq_handler(struct cmdq *cmdq,
 
 /* operator API */
 
-int32_t cmdq_sec_init_session_unlocked(struct cmdqSecContextStruct *handle)
+static int32_t cmdq_sec_init_session_unlocked(struct cmdqSecContextStruct *handle)
 {
 	int32_t status = 0;
 
@@ -258,7 +258,7 @@ int32_t cmdq_sec_init_session_unlocked(struct cmdqSecContextStruct *handle)
 	return status;
 }
 
-void cmdq_sec_deinit_session_unlocked(struct cmdqSecContextStruct *handle)
+static void cmdq_sec_deinit_session_unlocked(struct cmdqSecContextStruct *handle)
 {
 	CMDQ_MSG("[SEC]-->SESSION_DEINIT\n");
 	do {
@@ -280,7 +280,7 @@ void cmdq_sec_deinit_session_unlocked(struct cmdqSecContextStruct *handle)
 			cmdq_sec_mtee_free_wsm(
 				&handle->mtee, &handle->mtee_iwcMessage);
 #endif
-			/* continue next clean-up */
+			fallthrough;
 		case IWC_CONTEXT_INITED:
 #ifdef CMDQ_SECURE_TEE_SUPPORT
 			cmdq_sec_deinit_context(&handle->tee);
@@ -302,7 +302,7 @@ void cmdq_sec_deinit_session_unlocked(struct cmdqSecContextStruct *handle)
 	CMDQ_MSG("[SEC]<--SESSION_DEINIT\n");
 }
 
-int32_t cmdq_sec_fill_iwc_command_basic_unlocked(
+static int32_t cmdq_sec_fill_iwc_command_basic_unlocked(
 	int32_t iwcCommand, void *_pTask, int32_t thread, void *_pIwc,
 	void *_iwcex, void *_iwcex2)
 {
@@ -432,7 +432,7 @@ static void cmdq_sec_fill_isp_cq_meta(struct cmdqRecStruct *task,
 	}
 }
 
-s32 cmdq_sec_fill_iwc_command_msg_unlocked(
+static s32 cmdq_sec_fill_iwc_command_msg_unlocked(
 	s32 iwc_cmd, void *task_ptr, s32 thread, void *iwc_ptr,
 	void *iwcex_ptr, void *iwcex2_ptr)
 {
@@ -585,7 +585,7 @@ s32 cmdq_sec_fill_iwc_command_msg_unlocked(
 }
 
 /* TODO: when do release secure command buffer */
-int32_t cmdq_sec_fill_iwc_resource_msg_unlocked(
+static int32_t cmdq_sec_fill_iwc_resource_msg_unlocked(
 	int32_t iwcCommand, void *_pTask, int32_t thread, void *_pIwc,
 	void *_iwcex, void *_iwcex2)
 {
@@ -622,7 +622,7 @@ int32_t cmdq_sec_fill_iwc_resource_msg_unlocked(
 	return 0;
 }
 
-int32_t cmdq_sec_fill_iwc_cancel_msg_unlocked(
+static int32_t cmdq_sec_fill_iwc_cancel_msg_unlocked(
 	int32_t iwcCommand, void *_pTask, int32_t thread, void *_pIwc,
 	void *_iwcex, void *_iwcex2)
 {
@@ -648,7 +648,7 @@ int32_t cmdq_sec_fill_iwc_cancel_msg_unlocked(
 /******************************************************************************
  * context handle
  *****************************************************************************/
-s32 cmdq_sec_setup_context_session(struct cmdqSecContextStruct *handle)
+static s32 cmdq_sec_setup_context_session(struct cmdqSecContextStruct *handle)
 {
 	s32 status;
 
@@ -669,7 +669,7 @@ s32 cmdq_sec_setup_context_session(struct cmdqSecContextStruct *handle)
 	return status;
 }
 
-int32_t cmdq_sec_teardown_context_session(
+static int32_t __maybe_unused cmdq_sec_teardown_context_session(
 	struct cmdqSecContextStruct *handle)
 {
 	int32_t status = 0;
@@ -690,7 +690,7 @@ int32_t cmdq_sec_teardown_context_session(
 	return status;
 }
 
-void cmdq_sec_handle_attach_status(struct cmdqRecStruct *pTask,
+static void cmdq_sec_handle_attach_status(struct cmdqRecStruct *pTask,
 	uint32_t iwcCommand, const struct iwcCmdqMessage_t *pIwc,
 	int32_t sec_status_code, char **dispatch_mod_ptr)
 {
@@ -776,7 +776,7 @@ void cmdq_sec_handle_attach_status(struct cmdqRecStruct *pTask,
 	}
 }
 
-int32_t cmdq_sec_handle_session_reply_unlocked(
+static int32_t cmdq_sec_handle_session_reply_unlocked(
 	const struct iwcCmdqMessage_t *pIwc, const int32_t iwcCommand,
 	struct cmdqRecStruct *pTask, void *data)
 {
@@ -849,7 +849,7 @@ int32_t cmdq_sec_handle_session_reply_unlocked(
 }
 
 
-CmdqSecFillIwcCB cmdq_sec_get_iwc_msg_fill_cb_by_iwc_command(
+static CmdqSecFillIwcCB cmdq_sec_get_iwc_msg_fill_cb_by_iwc_command(
 	uint32_t iwcCommand)
 {
 	CmdqSecFillIwcCB cb = NULL;
@@ -967,7 +967,7 @@ static s32 cmdq_sec_send_context_session_message(
 	return status;
 }
 
-void cmdq_sec_track_task_record(const uint32_t iwcCommand,
+static void cmdq_sec_track_task_record(const uint32_t iwcCommand,
 	struct cmdqRecStruct *pTask, CMDQ_TIME *pEntrySec, CMDQ_TIME *pExitSec)
 {
 	if (!pTask)
@@ -1421,7 +1421,7 @@ static void cmdq_sec_release_task(struct cmdq_task *task)
 	kfree(task);
 }
 
-s32 cmdq_sec_handle_wait_result_impl(struct cmdqRecStruct *handle, s32 thread,
+static s32 cmdq_sec_handle_wait_result_impl(struct cmdqRecStruct *handle, s32 thread,
 	bool throw_aee)
 {
 	s32 i;
@@ -1554,7 +1554,7 @@ s32 cmdq_sec_handle_wait_result_impl(struct cmdqRecStruct *handle, s32 thread,
 	return status;
 }
 
-s32 cmdq_sec_handle_wait_result(struct cmdqRecStruct *handle, s32 thread)
+static s32 cmdq_sec_handle_wait_result(struct cmdqRecStruct *handle, s32 thread)
 {
 	return cmdq_sec_handle_wait_result_impl(handle, thread, true);
 }
@@ -1828,13 +1828,12 @@ static int cmdq_resume(struct device *dev)
 	return 0;
 }
 
-static int cmdq_remove(struct platform_device *pdev)
+static void cmdq_remove(struct platform_device *pdev)
 {
 	struct cmdq *cmdq = platform_get_drvdata(pdev);
 
 	mbox_controller_unregister(&cmdq->mbox);
 	clk_unprepare(cmdq->clock);
-	return 0;
 }
 
 static s32 cmdq_sec_insert_handle_from_thread_array_by_cookie(
@@ -2217,7 +2216,7 @@ static void cmdq_sec_thread_irq_handle_by_cookie(
 
 static void cmdq_sec_thread_handle_timeout(struct timer_list *t)
 {
-	struct cmdq_sec_thread *thread = from_timer(thread, t, timeout);
+	struct cmdq_sec_thread *thread = timer_container_of(thread, t, timeout);
 	struct cmdq *cmdq = container_of(thread->chan->mbox, struct cmdq, mbox);
 
 	if (!work_pending(&thread->timeout_work))
