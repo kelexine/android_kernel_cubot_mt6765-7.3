@@ -1184,7 +1184,6 @@ int turbo_is_inited;
 static int _mt_cpufreq_init(struct cpufreq_policy *policy)
 {
 	int ret = -EINVAL;
-	int pd_ret = -EINVAL;
 	unsigned long flags;
 	struct device *cpu_dev;
 
@@ -1281,12 +1280,6 @@ static int _mt_cpufreq_init(struct cpufreq_policy *policy)
 	if (dev_pm_opp_of_cpumask_add_table(policy->cpus))
 		tag_pr_notice("failed to add opp framework table\n");
 
-	pd_ret = dev_pm_opp_of_register_em(cpu_dev, policy->cpus);
-
-	tag_pr_notice("energy model register result %d\n", pd_ret);
-
-	if (pd_ret)
-		tag_pr_notice("energy model regist fail\n");
 	if (ret)
 		tag_pr_notice("failed to setup frequency table\n");
 
@@ -1310,11 +1303,6 @@ static unsigned int _mt_cpufreq_get(unsigned int cpu)
 	return cpu_dvfs_get_cur_freq(p);
 }
 
-static struct freq_attr *_mt_cpufreq_attr[] = {
-	&cpufreq_freq_attr_scaling_available_freqs,
-	NULL,
-};
-
 static struct cpufreq_driver _mt_cpufreq_driver = {
 	.flags = CPUFREQ_ASYNC_NOTIFICATION,
 	.verify = _mt_cpufreq_verify,
@@ -1322,8 +1310,8 @@ static struct cpufreq_driver _mt_cpufreq_driver = {
 	.init = _mt_cpufreq_init,
 	.exit = _mt_cpufreq_exit,
 	.get = _mt_cpufreq_get,
+	.register_em = cpufreq_register_em_with_opp,
 	.name = "mt-cpufreq",
-	.attr = _mt_cpufreq_attr,
 };
 
 /*
