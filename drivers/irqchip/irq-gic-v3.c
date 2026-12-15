@@ -921,7 +921,7 @@ static void __exception_irq_entry gic_handle_irq(struct pt_regs *regs)
 static void __init gic_dist_init(void)
 {
 	unsigned int i;
-	u64 affinity;
+	u64 affinity __maybe_unused;
 	void __iomem *base = gic_data.dist_base;
 	u32 val;
 
@@ -967,6 +967,7 @@ static void __init gic_dist_init(void)
 	writel_relaxed(val, base + GICD_CTLR);
 	gic_dist_wait_for_rwp();
 
+#ifndef CONFIG_MTK_GIC_TARGET_ALL
 	/*
 	 * Set all global interrupts to the boot CPU only. ARE must be
 	 * enabled.
@@ -977,6 +978,20 @@ static void __init gic_dist_init(void)
 
 	for (i = 0; i < GIC_ESPI_NR; i++)
 		gic_write_irouter(affinity, base + GICD_IROUTERnE + i * 8);
+#else
+	/*
+	 * MediaTek: route every SPI to any CPU instead of pinning it to
+	 * the boot CPU, so interrupt load can be balanced across all
+	 * cores.
+	 */
+	for (i = 32; i < GIC_LINE_NR; i++)
+		gic_write_irouter(GICD_IROUTER_SPI_MODE_ANY,
+				  base + GICD_IROUTER + i * 8);
+
+	for (i = 0; i < GIC_ESPI_NR; i++)
+		gic_write_irouter(GICD_IROUTER_SPI_MODE_ANY,
+				  base + GICD_IROUTERnE + i * 8);
+#endif
 }
 
 static int gic_iterate_rdists(int (*fn)(struct redist_region *, void __iomem *))
@@ -1450,7 +1465,19 @@ static int gic_set_affinity(struct irq_data *d, const struct cpumask *mask_val,
 
 	offset = convert_offset_index(d, GICD_IROUTER, &index);
 	reg = gic_dist_base(d) + offset + (index * 8);
+#ifdef CONFIG_MTK_GIC_TARGET_ALL
+	/*
+	 * MediaTek: GICv3 can target either a single CPU or any CPU.
+	 * If the requested mask spans several CPUs, route the interrupt
+	 * to any CPU instead of pinning it to a single one.
+	 */
+	if (cpumask_weight(mask_val) > 1)
+		val = GICD_IROUTER_SPI_MODE_ANY;
+	else
+		val = gic_cpu_to_affinity(cpu);
+#else
 	val = gic_cpu_to_affinity(cpu);
+#endif
 
 	trace_android_rvh_gic_v3_set_affinity(d, mask_val, &val, force, gic_dist_base(d),
 					gic_data.redist_regions[0].redist_base,
