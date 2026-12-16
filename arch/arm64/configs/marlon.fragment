@@ -103,6 +103,10 @@ CONFIG_MTK_FB_SUPPORT_ASSERTION_LAYER=y
 CONFIG_MTK_PQ_COLOR_MODE="DISP"
 CONFIG_MTK_DSI_DIAG=y
 
+# Android IPC: gki_defconfig selects the Rust binder, keep the stock device set
+# CONFIG_ANDROID_BINDER_IPC is not set
+CONFIG_ANDROID_BINDER_DEVICES="binder,hwbinder,vndbinder"
+
 # Core kernel tuning (from marlon_defconfig)
 CONFIG_LOG_BUF_SHIFT=21
 CONFIG_HZ_300=y
