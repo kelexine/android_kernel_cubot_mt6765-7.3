@@ -28,6 +28,16 @@ struct mtk_gate_regs {
 	u32 set_ofs;
 };
 
+struct pwr_status {
+	u32 pwr_ofs;
+	u32 pwr2_ofs;
+	u32 mask;
+};
+
+#define GATE_PWR_STAT(_pwr_ofs, _pwr2_ofs, _mask) { \
+	.pwr_ofs = _pwr_ofs, .pwr2_ofs = _pwr2_ofs, .mask = _mask \
+}
+
 struct mtk_gate {
 	int id;
 	const char *name;
@@ -37,6 +47,7 @@ struct mtk_gate {
 	int shift;
 	const struct clk_ops *ops;
 	unsigned long flags;
+	const struct pwr_status *pwr_stat;
 };
 
 #define GATE_MTK_FLAGS(_id, _name, _parent, _regs, _shift,	\

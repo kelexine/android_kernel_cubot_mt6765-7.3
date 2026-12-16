@@ -12,14 +12,19 @@
 
 #include <dt-bindings/clock/mt6765-clk.h>
 
+static struct pwr_status pwr_stat = GATE_PWR_STAT(0x180, 0x184, BIT(3));
+
 static const struct mtk_gate_regs mm_cg_regs = {
 	.set_ofs = 0x104,
 	.clr_ofs = 0x108,
 	.sta_ofs = 0x100,
 };
 
-#define GATE_MM(_id, _name, _parent, _shift)	\
-	GATE_MTK(_id, _name, _parent, &mm_cg_regs, _shift, &mtk_clk_gate_ops_setclr)
+#define GATE_MM(_id, _name, _parent, _shift) { \
+	.id = _id, .name = _name, .parent_name = _parent, \
+	.regs = &mm_cg_regs, .shift = _shift, \
+	.ops = &mtk_clk_gate_ops_setclr, .pwr_stat = &pwr_stat \
+}
 
 static const struct mtk_gate mm_clks[] = {
 	/* MM */

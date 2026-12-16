@@ -12,6 +12,8 @@
 
 #include <dt-bindings/clock/mt6765-clk.h>
 
+static struct pwr_status pwr_stat = GATE_PWR_STAT(0x180, 0x184, BIT(24));
+
 static const struct mtk_gate_regs audio0_cg_regs = {
 	.set_ofs = 0x0,
 	.clr_ofs = 0x0,
@@ -24,11 +26,17 @@ static const struct mtk_gate_regs audio1_cg_regs = {
 	.sta_ofs = 0x4,
 };
 
-#define GATE_AUDIO0(_id, _name, _parent, _shift)		\
-	GATE_MTK(_id, _name, _parent, &audio0_cg_regs, _shift, &mtk_clk_gate_ops_no_setclr)
+#define GATE_AUDIO0(_id, _name, _parent, _shift) { \
+	.id = _id, .name = _name, .parent_name = _parent, \
+	.regs = &audio0_cg_regs, .shift = _shift, \
+	.ops = &mtk_clk_gate_ops_no_setclr, .pwr_stat = &pwr_stat \
+}
 
-#define GATE_AUDIO1(_id, _name, _parent, _shift)		\
-	GATE_MTK(_id, _name, _parent, &audio1_cg_regs, _shift, &mtk_clk_gate_ops_no_setclr)
+#define GATE_AUDIO1(_id, _name, _parent, _shift) { \
+	.id = _id, .name = _name, .parent_name = _parent, \
+	.regs = &audio1_cg_regs, .shift = _shift, \
+	.ops = &mtk_clk_gate_ops_no_setclr, .pwr_stat = &pwr_stat \
+}
 
 static const struct mtk_gate audio_clks[] = {
 	/* AUDIO0 */

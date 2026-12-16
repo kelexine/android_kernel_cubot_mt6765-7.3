@@ -20,6 +20,7 @@ struct mtk_clk_gate {
 	struct clk_hw	hw;
 	struct regmap	*regmap;
 	struct regmap	*regmap_hwv;
+	struct regmap	*pwr_regmap;
 	const struct mtk_gate *gate;
 };
 
@@ -46,6 +47,41 @@ static int mtk_cg_bit_is_cleared(struct clk_hw *hw)
 static int mtk_cg_bit_is_set(struct clk_hw *hw)
 {
 	return mtk_get_clockgating(hw) != 0;
+}
+
+static bool is_subsys_pwr_on(struct mtk_clk_gate *cg)
+{
+	const struct pwr_status *pwr = cg->gate->pwr_stat;
+	u32 val = 0, val2 = 0;
+
+	if (!pwr)
+		return true;
+	if (!cg->pwr_regmap)
+		return false;
+	if (regmap_read(cg->pwr_regmap, pwr->pwr_ofs, &val))
+		return false;
+	if (regmap_read(cg->pwr_regmap, pwr->pwr2_ofs, &val2))
+		return false;
+
+	return (val & pwr->mask) && (val2 & pwr->mask);
+}
+
+static int mtk_cg_is_enabled(struct clk_hw *hw)
+{
+	struct mtk_clk_gate *cg = to_mtk_clk_gate(hw);
+
+	if (!is_subsys_pwr_on(cg))
+		return 0;
+	return mtk_cg_bit_is_cleared(hw);
+}
+
+static int mtk_cg_is_enabled_inv(struct clk_hw *hw)
+{
+	struct mtk_clk_gate *cg = to_mtk_clk_gate(hw);
+
+	if (!is_subsys_pwr_on(cg))
+		return 0;
+	return mtk_cg_bit_is_set(hw);
 }
 
 static void mtk_cg_set_bit(struct clk_hw *hw)
@@ -162,42 +198,42 @@ static bool mtk_cg_uses_hwv(const struct clk_ops *ops)
 }
 
 const struct clk_ops mtk_clk_gate_ops_setclr = {
-	.is_enabled	= mtk_cg_bit_is_cleared,
+	.is_enabled	= mtk_cg_is_enabled,
 	.enable		= mtk_cg_enable,
 	.disable	= mtk_cg_disable,
 };
 EXPORT_SYMBOL_GPL(mtk_clk_gate_ops_setclr);
 
 const struct clk_ops mtk_clk_gate_ops_setclr_inv = {
-	.is_enabled	= mtk_cg_bit_is_set,
+	.is_enabled	= mtk_cg_is_enabled_inv,
 	.enable		= mtk_cg_enable_inv,
 	.disable	= mtk_cg_disable_inv,
 };
 EXPORT_SYMBOL_GPL(mtk_clk_gate_ops_setclr_inv);
 
 const struct clk_ops mtk_clk_gate_hwv_ops_setclr = {
-	.is_enabled	= mtk_cg_bit_is_cleared,
+	.is_enabled	= mtk_cg_is_enabled,
 	.enable		= mtk_cg_hwv_enable,
 	.disable	= mtk_cg_hwv_disable,
 };
 EXPORT_SYMBOL_GPL(mtk_clk_gate_hwv_ops_setclr);
 
 const struct clk_ops mtk_clk_gate_hwv_ops_setclr_inv = {
-	.is_enabled	= mtk_cg_bit_is_set,
+	.is_enabled	= mtk_cg_is_enabled_inv,
 	.enable		= mtk_cg_hwv_enable,
 	.disable	= mtk_cg_hwv_disable,
 };
 EXPORT_SYMBOL_GPL(mtk_clk_gate_hwv_ops_setclr_inv);
 
 const struct clk_ops mtk_clk_gate_ops_no_setclr = {
-	.is_enabled	= mtk_cg_bit_is_cleared,
+	.is_enabled	= mtk_cg_is_enabled,
 	.enable		= mtk_cg_enable_no_setclr,
 	.disable	= mtk_cg_disable_no_setclr,
 };
 EXPORT_SYMBOL_GPL(mtk_clk_gate_ops_no_setclr);
 
 const struct clk_ops mtk_clk_gate_ops_no_setclr_inv = {
-	.is_enabled	= mtk_cg_bit_is_set,
+	.is_enabled	= mtk_cg_is_enabled_inv,
 	.enable		= mtk_cg_enable_inv_no_setclr,
 	.disable	= mtk_cg_disable_inv_no_setclr,
 };
@@ -206,7 +242,8 @@ EXPORT_SYMBOL_GPL(mtk_clk_gate_ops_no_setclr_inv);
 static struct clk_hw *mtk_clk_register_gate(struct device *dev,
 					    const struct mtk_gate *gate,
 					    struct regmap *regmap,
-					    struct regmap *regmap_hwv)
+					    struct regmap *regmap_hwv,
+					    struct regmap *pwr_regmap)
 {
 	struct mtk_clk_gate *cg;
 	int ret;
@@ -228,6 +265,7 @@ static struct clk_hw *mtk_clk_register_gate(struct device *dev,
 
 	cg->regmap = regmap;
 	cg->regmap_hwv = regmap_hwv;
+	cg->pwr_regmap = pwr_regmap;
 	cg->gate = gate;
 	cg->hw.init = &init;
 
@@ -260,9 +298,23 @@ int mtk_clk_register_gates(struct device *dev, struct device_node *node,
 	struct clk_hw *hw;
 	struct regmap *regmap;
 	struct regmap *regmap_hwv;
+	struct regmap *pwr_regmap = NULL;
+	bool need_pwr_regmap = false;
 
 	if (!clk_data)
 		return -ENOMEM;
+
+	for (i = 0; i < num; i++) {
+		if (clks[i].pwr_stat) {
+			need_pwr_regmap = true;
+			break;
+		}
+	}
+	if (need_pwr_regmap) {
+		pwr_regmap = syscon_regmap_lookup_by_compatible("mediatek,sleep");
+		if (IS_ERR(pwr_regmap))
+			pwr_regmap = NULL;
+	}
 
 	regmap = device_node_to_regmap(node);
 	if (IS_ERR(regmap)) {
@@ -285,7 +337,8 @@ int mtk_clk_register_gates(struct device *dev, struct device_node *node,
 			continue;
 		}
 
-		hw = mtk_clk_register_gate(dev, gate, regmap, regmap_hwv);
+		hw = mtk_clk_register_gate(dev, gate, regmap, regmap_hwv,
+					   pwr_regmap);
 
 		if (IS_ERR(hw)) {
 			pr_err("Failed to register clk %s: %pe\n", gate->name,

@@ -537,20 +537,25 @@ static void iomap(void)
 	struct device_node *node;
 
 /*apmixed*/
-	node = of_find_compatible_node(NULL, NULL, "mediatek,apmixed");
-	if (!node)
+	node = of_find_compatible_node(NULL, NULL,
+					       "mediatek,mt6765-apmixedsys");
+	if (!node) {
 		pr_info("[CLK_APMIXED] find node failed\n");
-	clk_apmixed_base = of_iomap(node, 0);
-	if (!clk_apmixed_base)
-		pr_info("[CLK_APMIXED] base failed\n");
+	} else {
+		clk_apmixed_base = of_iomap(node, 0);
+		if (!clk_apmixed_base)
+			pr_info("[CLK_APMIXED] base failed\n");
+	}
 
 /*mcucfg*/
 	node = of_find_compatible_node(NULL, NULL, "mediatek,mcucfg");
-	if (!node)
+	if (!node) {
 		pr_info("[CLK_MCUCFG] find node failed\n");
-	clk_mcucfg_base = of_iomap(node, 0);
-	if (!clk_mcucfg_base)
-		pr_info("[CLK_MCUCFG] base failed\n");
+	} else {
+		clk_mcucfg_base = of_iomap(node, 0);
+		if (!clk_mcucfg_base)
+			pr_info("[CLK_MCUCFG] base failed\n");
+	}
 
 }
 #endif
