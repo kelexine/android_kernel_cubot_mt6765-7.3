@@ -848,9 +848,6 @@ void submit_bio_noacct(struct bio *bio)
 	if (should_fail_bio(bio))
 		goto end_io;
 	bio_check_ro(bio);
-#ifdef CONFIG_MTK_BLOCK_TAG
-	mtk_btag_pidlog_submit_bio(bio);
-#endif
 	if (!bio_flagged(bio, BIO_REMAPPED)) {
 		if (unlikely(bio_check_eod(bio)))
 			goto end_io;
@@ -973,6 +970,11 @@ void submit_bio(struct bio *bio)
 	} else if (bio_op(bio) == REQ_OP_WRITE) {
 		count_vm_events(PGPGOUT, bio_sectors(bio));
 	}
+
+#ifdef CONFIG_MTK_BLOCK_TAG
+	if (bio_has_data(bio))
+		mtk_btag_pidlog_submit_bio(bio);
+#endif
 
 	bio_set_ioprio(bio);
 	submit_bio_noacct(bio);
