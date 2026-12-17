@@ -925,7 +925,7 @@ PVRSRV_ERROR MTKDevPostPowerState(IMG_HANDLE hSysData,
 PVRSRV_ERROR MTKSystemPrePowerState(PVRSRV_SYS_POWER_STATE eNewPowerState)
 {
 	if (eNewPowerState == PVRSRV_SYS_POWER_STATE_OFF)
-		;
+		do {} while (0);
 
 	return PVRSRV_OK;
 }
@@ -933,7 +933,7 @@ PVRSRV_ERROR MTKSystemPrePowerState(PVRSRV_SYS_POWER_STATE eNewPowerState)
 PVRSRV_ERROR MTKSystemPostPowerState(PVRSRV_SYS_POWER_STATE eNewPowerState)
 {
 	if (eNewPowerState == PVRSRV_SYS_POWER_STATE_ON)
-		;
+		do {} while (0);
 
 	return PVRSRV_OK;
 }

@@ -226,10 +226,11 @@ char *get_dprec_status_ptr(int buffer_idx);
 
 
 /* systrace utils functions */
+unsigned long disp_get_tracing_mark(void);
+
 #ifdef CONFIG_TRACING
 
 #include <linux/trace_events.h>
-unsigned long disp_get_tracing_mark(void);
 
 #define __DISP_SYSTRACE_BEGIN(pid, fmt, args...) do {\
 	preempt_disable();\

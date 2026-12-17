@@ -71,7 +71,7 @@
 
 #define DISPDBGFUNC() DISPFUNC()
 
-#define DISPPR_HWOP(string, args...)
+#define DISPPR_HWOP(string, args...) do {} while (0)
 
 #ifdef CONFIG_MTK_AEE_FEATURE
 #define disp_aee_print(string, args...) do {	\

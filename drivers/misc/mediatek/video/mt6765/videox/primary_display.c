@@ -6306,7 +6306,7 @@ static int _is_yuv_overlap
 {
 	int i = 0, j = 0, is_yuv_overlap = 0;
 	unsigned int yuv_num = 0;
-	struct disp_input_config *yuv_cfg[cfg->input_layer_num];
+	struct disp_input_config *yuv_cfg[12];
 
 	/* input layer less than 2, have not YUV overlap */
 	if (cfg->input_layer_num < 2)
@@ -6728,11 +6728,9 @@ static int _config_ovl_input(struct disp_frame_cfg_t *cfg,
 	if (disp_helper_get_option(
 			DISP_OPT_DYNAMIC_SWITCH_MMSYSCLK)) {
 		if (bypass) {
-			if (set_one_layer(1))
-				;
+			set_one_layer(1);
 		} else {
-			if (set_one_layer(0))
-				;
+			set_one_layer(0);
 		}
 	}
 

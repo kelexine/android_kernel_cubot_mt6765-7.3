@@ -20,6 +20,7 @@
 #include <linux/module.h>
 
 /* /common part */
+#define NOT_REFERENCED(x)   { (x) = (x); }
 #define DAL_BPP             (2)
 #define DAL_WIDTH           (DISP_GetScreenWidth())
 #define DAL_HEIGHT          (DISP_GetScreenHeight())

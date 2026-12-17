@@ -217,17 +217,17 @@ PVRSRV_ERROR SysDevInit(void *pvOSDevice, PVRSRV_DEVICE_CONFIG **ppsDevConfig)
 	gsRGXTimingInfo.ui32CoreClockSpeed = RGX_HW_CORE_CLOCK_SPEED;
 
 #if MTK_PM_SUPPORT
-	gsRGXTimingInfo.bEnableActivePM = true;
-	gsRGXTimingInfo.ui32ActivePMLatencyms = SYS_RGX_ACTIVE_POWER_LATENCY_MS,
+	gsRGXTimingInfo.bEnableActivePM = IMG_TRUE;
+	gsRGXTimingInfo.ui32ActivePMLatencyms = SYS_RGX_ACTIVE_POWER_LATENCY_MS;
 #else
-	gsRGXTimingInfo.bEnableActivePM = false;
+	gsRGXTimingInfo.bEnableActivePM = IMG_FALSE;
 #endif
 
 	/* define HW APM */
 #if defined(MTK_USE_HW_APM)
-	gsRGXTimingInfo.bEnableRDPowIsland = true;
+	gsRGXTimingInfo.bEnableRDPowIsland = IMG_TRUE;
 #else
-	gsRGXTimingInfo.bEnableRDPowIsland = false;
+	gsRGXTimingInfo.bEnableRDPowIsland = IMG_FALSE;
 #endif
 
 #if defined(CONFIG_MACH_MT6761)

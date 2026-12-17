@@ -1032,7 +1032,7 @@ DevmemCreateHeap(DEVMEM_CONTEXT *psCtx,
 	psHeap->uiSize = uiLength;
 	psHeap->uiReservedRegionSize = uiReservedRegionLength;
 	psHeap->sBaseAddress = sBaseAddress;
-	psHeap->bPremapped = false;
+	psHeap->bPremapped = IMG_FALSE;
 	OSAtomicWrite(&psHeap->hImportCount, 0);
 
 	OSSNPrintf(aszBuf, sizeof(aszBuf),

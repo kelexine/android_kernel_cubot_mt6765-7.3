@@ -330,7 +330,7 @@ static const char *dprec_logger_spy(enum DPREC_LOGGER_ENUM l)
 	}
 }
 
-void dprec_logger_trigger(unsigned int type_logsrc, unsigned int val1,
+void dprec_logger_trigger(enum DPREC_LOGGER_ENUM type_logsrc, unsigned int val1,
 	unsigned int val2)
 {
 	unsigned long flags = 0;
@@ -398,7 +398,7 @@ unsigned long long dprec_logger_get_current_hold_period(
 	return period;
 }
 
-void dprec_logger_start(unsigned int type_logsrc, unsigned int val1,
+void dprec_logger_start(enum DPREC_LOGGER_ENUM type_logsrc, unsigned int val1,
 	unsigned int val2)
 {
 	unsigned long flags = 0;
@@ -434,7 +434,7 @@ void dprec_logger_start(unsigned int type_logsrc, unsigned int val1,
 	spin_unlock_irqrestore(&gdprec_logger_spinlock, flags);
 }
 
-void dprec_logger_done(unsigned int type_logsrc, unsigned int val1,
+void dprec_logger_done(enum DPREC_LOGGER_ENUM type_logsrc, unsigned int val1,
 	unsigned int val2)
 {
 	unsigned long flags = 0;
@@ -746,8 +746,8 @@ void dprec_submit(struct dprec_logger_event *event, unsigned int val1,
 			mmprofile_log_ex(event->mmp, MMPROFILE_FLAG_PULSE,
 				val1, val2);
 
-		if (event->level & DPREC_LOGGER_LEVEL_LOGGER)
-			;
+		if (event->level & DPREC_LOGGER_LEVEL_LOGGER) {
+		}
 		if (event->level & DPREC_LOGGER_LEVEL_MOBILE_LOG)
 			pr_debug("DISP/%s trigger,0x%08x,0x%08x\n",
 				event->name, val1, val2);
@@ -759,7 +759,7 @@ void dprec_submit(struct dprec_logger_event *event, unsigned int val1,
 	}
 }
 
-void dprec_logger_submit(unsigned int type_logsrc,
+void dprec_logger_submit(enum DPREC_LOGGER_ENUM type_logsrc,
 	unsigned long long period, unsigned int fence_idx)
 {
 	unsigned long flags = 0;
@@ -1435,7 +1435,7 @@ void dprec_event_op(enum DPREC_EVENT event)
 {
 }
 
-void dprec_logger_trigger(unsigned int type_logsrc, unsigned int val1,
+void dprec_logger_trigger(enum DPREC_LOGGER_ENUM type_logsrc, unsigned int val1,
 	unsigned int val2)
 {
 }
@@ -1446,12 +1446,12 @@ unsigned long long dprec_logger_get_current_hold_period(
 	return 0;
 }
 
-void dprec_logger_start(unsigned int type_logsrc, unsigned int val1,
+void dprec_logger_start(enum DPREC_LOGGER_ENUM type_logsrc, unsigned int val1,
 	unsigned int val2)
 {
 }
 
-void dprec_logger_done(unsigned int type_logsrc, unsigned int val1,
+void dprec_logger_done(enum DPREC_LOGGER_ENUM type_logsrc, unsigned int val1,
 	unsigned int val2)
 {
 }
@@ -1491,7 +1491,7 @@ void dprec_submit(struct dprec_logger_event *event, unsigned int val1,
 {
 }
 
-void dprec_logger_submit(unsigned int type_logsrc,
+void dprec_logger_submit(enum DPREC_LOGGER_ENUM type_logsrc,
 	unsigned long long period, unsigned int fence_idx)
 {
 }

@@ -27,12 +27,8 @@
 #ifdef CONFIG_MTK_LEGACY
 #include <mach/mt_pm_ldo.h>	/* hwPowerOn */
 #include <mt-plat/upmu_common.h>
-#include <mach/upmu_sw.h>
-#include <mach/upmu_hw.h>
 #else
 #include <mt-plat/upmu_common.h>
-#include <mach/upmu_sw.h>
-#include <mach/upmu_hw.h>
 #endif
 #endif
 #ifdef CONFIG_MTK_LEGACY
@@ -40,7 +36,6 @@
 #include <cust_gpio_usage.h>
 #include <cust_i2c.h>
 #else
-#include <mt-plat/mt_gpio.h>
 #endif
 
 #include "lcm_define.h"
@@ -78,7 +73,7 @@ static unsigned int GPIO_LCD_BL_EN;
 static int __init _lcm_gpio_init(void);
 static void __exit _lcm_gpio_exit(void);
 static int _lcm_gpio_probe(struct platform_device *pdev);
-static int _lcm_gpio_remove(struct platform_device *pdev);
+static void _lcm_gpio_remove(struct platform_device *pdev);
 
 #ifdef CONFIG_OF
 static const struct of_device_id _lcm_gpio_of_ids[] = {
@@ -162,14 +157,8 @@ static int _lcm_gpio_probe(struct platform_device *pdev)
 }
 
 
-static int _lcm_gpio_remove(struct platform_device *pdev)
+static void _lcm_gpio_remove(struct platform_device *pdev)
 {
-#ifdef CONFIG_PINCTRL
-	gpio_free(GPIO_LCD_BL_EN);
-	gpio_free(GPIO_LCD_PWR_EN);
-#endif
-
-	return 0;
 }
 
 

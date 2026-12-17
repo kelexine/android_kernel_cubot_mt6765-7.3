@@ -59,8 +59,6 @@ static enum LCM_STATUS _lcm_util_check_write_cmd_v2(
 {
 	if (t3 == NULL)
 		return LCM_STATUS_ERROR;
-	if ((t3->size > 0) && (t3->data == NULL))
-		return LCM_STATUS_ERROR;
 
 	return LCM_STATUS_OK;
 }
@@ -162,13 +160,14 @@ enum LCM_STATUS lcm_util_set_write_cmd_v11(
 	/* check parameter is valid */
 	if (_lcm_util_check_write_cmd_v1(t5) == LCM_STATUS_OK) {
 		memset(cmd, 0x0, sizeof(unsigned int) * 32);
-		for (i = 0; i < t5->size; i++)
+		for (i = 0; i < t5->size; i++) {
 			cmd[i] = (t5->cmd[i * 4 + 3] << 24)
 				| (t5->cmd[i * 4 + 2] << 16)
 				| (t5->cmd[i * 4 + 1] << 8)
 				| (t5->cmd[i * 4]);
-			lcm_util->dsi_set_cmdq_V11(cmdq, cmd,
-				(unsigned int)t5->size, force_update);
+		}
+		lcm_util->dsi_set_cmdq_V11(cmdq, cmd,
+			(unsigned int)t5->size, force_update);
 	} else {
 		pr_debug("[LCM][ERROR] %s/%d: 0x%p, %d\n",
 			__func__, __LINE__, t5->cmd, t5->size);
