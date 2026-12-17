@@ -3910,7 +3910,7 @@ static u8 icnl9911c_driver_builtin_firmware[] = {
 	0x56, 0x1b, 0x01, 0xff, 0x0a, 0x2a, 0x01, 0xb2, 0x01, 0x26, 0x00, 0x00
 };
 
-const static struct cts_firmware cts_driver_builtin_firmwares[] = {
+static const struct cts_firmware cts_driver_builtin_firmwares[] = {
 	{
 	 .name = "OEM-Project-ICNL9911C",	/* MUST set non-NULL */
 	 .hwid = CTS_DEV_HWID_ICNL9911C,

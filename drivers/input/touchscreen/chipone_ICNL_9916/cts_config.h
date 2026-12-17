@@ -161,7 +161,8 @@
 /* Use slot protocol (protocol B), comment it if use protocol A. */
 #define CONFIG_CTS_SLOTPROTOCOL
 
-//#define CTS_CONFIG_MKDIR_FOR_CTS_TEST
+/* Create directories recursively before dumping test data to a file (mkdir -p) */
+#define CTS_CONFIG_MKDIR_FOR_CTS_TEST
 
 #ifdef CONFIG_CTS_LEGACY_TOOL
 #define CFG_CTS_TOOL_PROC_FILENAME      "cts_tool"

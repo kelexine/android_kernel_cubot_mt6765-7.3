@@ -1229,49 +1229,49 @@ static int icnl9916_set_access_ddi_reg(struct cts_device *cts_dev, bool enable)
 	return 0;
 }
 
-const static struct cts_sfctrl icnl9911_sfctrl = {
+static const struct cts_sfctrl icnl9911_sfctrl = {
 	.reg_base = 0x34000,
 	.xchg_sram_base = 80 * 1024,
 	.xchg_sram_size = 16 * 1024,	/* For non firmware programming */
 	.ops = &cts_sfctrlv2_ops
 };
 
-const static struct cts_sfctrl icnl9911s_sfctrl = {
+static const struct cts_sfctrl icnl9911s_sfctrl = {
 	.reg_base = 0x34000,
 	.xchg_sram_base = 64 * 1024,
 	.xchg_sram_size = 16 * 1024,	/* For non firmware programming */
 	.ops = &cts_sfctrlv2_ops
 };
 
-const static struct cts_sfctrl icnl9911c_sfctrl = {
+static const struct cts_sfctrl icnl9911c_sfctrl = {
 	.reg_base = 0x34000,
 	.xchg_sram_base = 64 * 1024,
 	.xchg_sram_size = 16 * 1024,	/* For non firmware programming */
 	.ops = &cts_sfctrlv2_ops
 };
 
-const static struct cts_sfctrl icnl9916_sfctrl = {
+static const struct cts_sfctrl icnl9916_sfctrl = {
 	.reg_base = 0x34000,
 	.xchg_sram_base = 96 * 1024,
 	.xchg_sram_size = 32 * 1024,	/* For non firmware programming */
 	.ops = &cts_sfctrlv2_ops
 };
 
-const static struct cts_sfctrl icnl9916c_sfctrl = {
+static const struct cts_sfctrl icnl9916c_sfctrl = {
 	.reg_base = 0x34000,
 	.xchg_sram_base = 96 * 1024,
 	.xchg_sram_size = 32 * 1024,	/* For non firmware programming */
 	.ops = &cts_sfctrlv2_ops
 };
 
-const static struct cts_sfctrl icnl9922_sfctrl = {
+static const struct cts_sfctrl icnl9922_sfctrl = {
 	.reg_base = 0x34000,
 	.xchg_sram_base = 96 * 1024,
 	.xchg_sram_size = 32 * 1024,	/* For non firmware programming */
 	.ops = &cts_sfctrlv2_ops
 };
 
-const static struct cts_device_hwdata cts_device_hwdatas[] = {
+static const struct cts_device_hwdata cts_device_hwdatas[] = {
 	{
 	 .name = "ICNL9911",
 	 .hwid = CTS_DEV_HWID_ICNL9911,
@@ -2122,7 +2122,7 @@ int cts_irq_handler(struct cts_device *cts_dev)
             struct cts_device_gesture_info *gesture_info;
 
             gesture_info = &cts_dev->rtdata.gesture_info;
-            memcpy(gesture_info, touch_info, sizeof(struct cts_device_gesture_info));
+            memmove(gesture_info, touch_info, sizeof(struct cts_device_gesture_info));
 
             ret = cts_plat_process_gesture_info(cts_dev->pdata, gesture_info);
 
@@ -2471,7 +2471,7 @@ static int cts_disable_drw(struct cts_device *cts_dev)
 
 int cts_enter_program_mode(struct cts_device *cts_dev)
 {
-	const static u8 magic_num[] = { 0xCC, 0x33, 0x55, 0x5A };
+	static const u8 magic_num[] = { 0xCC, 0x33, 0x55, 0x5A };
 	u8 boot_mode;
 	int ret;
 

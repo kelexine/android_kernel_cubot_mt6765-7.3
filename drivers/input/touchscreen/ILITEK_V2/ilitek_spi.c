@@ -484,7 +484,7 @@ static int core_spi_ice_mode_enable(void)
 	return ret;
 }
 
-int core_spi_slave_mode_write(u8 *data, int size)
+static int core_spi_slave_mode_write(u8 *data, int size)
 {
 	int ret = 0, index = 0;
 	int safe_size = size, wsize = 0;
@@ -840,7 +840,7 @@ int ilitek_spi_slave_wrapper(u8 *txbuf, u32 wlen, u8 *rxbuf, u32 rlen, bool slav
 
 		if (operate == W_ONLY)
 			break;
-
+		fallthrough;
 	case R_ONLY:
 /* 4. Read */
 		ret = idev->read(rxbuf, rlen);
@@ -904,8 +904,8 @@ int core_spi_setup(int num)
 
 	ipio_info("name = %s, bus_num = %d,cs = %d, mode = %d, speed = %d\n",
 			idev->spi->modalias,
-			idev->spi->master->bus_num,
-			idev->spi->chip_select,
+			idev->spi->controller->bus_num,
+			idev->spi->chip_select[0],
 			idev->spi->mode,
 			idev->spi->max_speed_hz);
 	return 0;
@@ -926,8 +926,8 @@ static int ilitek_spi_probe(struct spi_device *spi)
 		return -ENODEV;
 	}
 
-	if (spi->master->flags & SPI_MASTER_HALF_DUPLEX) {
-		ipio_err("Full duplex not supported by master\n");
+	if (spi->controller->flags & SPI_CONTROLLER_HALF_DUPLEX) {
+		ipio_err("Full duplex not supported by the controller\n");
 		return -EIO;
 	}
 
@@ -1044,10 +1044,9 @@ static int ilitek_spi_probe(struct spi_device *spi)
 	return info->hwif->plat_probe();
 }
 
-static int ilitek_spi_remove(struct spi_device *spi)
+static void ilitek_spi_remove(struct spi_device *spi)
 {
 	ipio_info();
-	return 0;
 }
 
 static void ilitek_spi_shutdown(struct spi_device *spi)

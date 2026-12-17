@@ -7,9 +7,8 @@
 #include "cts_test.h"
 
 #ifdef CTS_CONFIG_MKDIR_FOR_CTS_TEST
-/* for ksys_mkdir/sys_mkdir */
-#include <linux/syscalls.h>
 #include <linux/namei.h>
+#include <linux/mnt_idmapping.h>
 #endif /* CTS_CONFIG_MKDIR_FOR_CTS_TEST */
 
 const char *cts_test_item_str(int test_item)
@@ -310,30 +309,19 @@ int cts_write_file(struct file *filp, const void *data, size_t size)
 }
 
 #ifdef CTS_CONFIG_MKDIR_FOR_CTS_TEST
-/* copied from fs/namei.c */
-long do_mkdirat(int dfd, const char __user *pathname, umode_t mode)
+static int cts_mkdir(const char *pathname, umode_t mode)
 {
 	struct dentry *dentry;
 	struct path path;
-	int error;
-	unsigned int lookup_flags = LOOKUP_DIRECTORY;
 
-retry:
-	dentry = user_path_create(dfd, pathname, &path, lookup_flags);
+	dentry = start_creating_path(AT_FDCWD, pathname, &path, LOOKUP_DIRECTORY);
 	if (IS_ERR(dentry))
-		  return PTR_ERR(dentry);
+		return PTR_ERR(dentry);
 
-	if (!IS_POSIXACL(path.dentry->d_inode))
-		mode &= ~current_umask();
-	error = security_path_mkdir(&path, dentry, mode);
-	if (!error)
-		error = vfs_mkdir(path.dentry->d_inode, dentry, mode);
-	done_path_create(&path, dentry);
-	if (retry_estale(error, lookup_flags)) {
-		lookup_flags |= LOOKUP_REVAL;
-		goto retry;
-	}
-	return error;
+	dentry = vfs_mkdir(&nop_mnt_idmap, d_inode(path.dentry), dentry, mode, NULL);
+	end_creating_path(&path, dentry);
+
+	return PTR_ERR_OR_ZERO(dentry);
 }
 
 /* Make directory for filepath
@@ -342,15 +330,10 @@ retry:
  */
 int cts_mkdir_for_file(const char *filepath, umode_t mode)
 {
-#ifdef CFG_CTS_FOR_GKI
-	cts_info("%s(): some functions are forbiddon with GKI Version!", __func__);
-	return -EPERM;
-#else
-	char *dirname = NULL;
+	char *dirname;
 	int dirname_len;
 	char *s;
 	int ret;
-	mm_segment_t fs;
 
 	if (filepath == NULL) {
 		cts_err("Create dir for file with filepath = NULL");
@@ -376,58 +359,36 @@ int cts_mkdir_for_file(const char *filepath, umode_t mode)
 
 	cts_info("Create dir '%s' for file '%s'", dirname, filepath);
 
-	fs = get_fs();
-	set_fs(KERNEL_DS);
-
+	ret = 0;
 	s = dirname + 1;	/* Skip leading '/' */
-	while (1) {
-		char c = '\0';
+	for (;;) {
+		char *slash = strchr(s, '/');
 
-		/* Bypass leading non-'/'s and then subsequent '/'s */
-		while (*s) {
-			if (*s == '/') {
-				do {
-					++s;
-				} while (*s == '/');
-				c = *s;	/* Save current char */
-				*s = '\0';	/* and replace it with nul */
+		if (slash)
+			slash[0] = '\0';
+
+		if (s[0] != '\0') {
+			ret = cts_mkdir(dirname, mode);
+			if (ret && ret != -EEXIST) {
+				cts_info("Create dir '%s' failed %d(%s)", dirname, ret,
+					cts_strerror(ret));
+				if (slash)
+					slash[0] = '/';
 				break;
 			}
-			++s;
+			ret = 0;
 		}
 
-		cts_dbg(" - Create dir '%s'", dirname);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 17, 0)
-		ret = ksys_mkdir(dirname, 0777);
-#else
-		ret = sys_mkdir(dirname, 0777);
-#endif
-		if (ret < 0 && ret != -EEXIST) {
-			cts_info("Create dir '%s' failed %d(%s)", dirname, ret,
-				cts_strerror(ret));
-			/* Remove any inserted nul from the path */
-			*s = c;
+		if (!slash)
 			break;
-		}
-		/* Reset ret to 0 if return -EEXIST */
-		ret = 0;
 
-		if (c) {
-			/* Remove any inserted nul from the path */
-			*s = c;
-		} else {
-			break;
-		}
+		slash[0] = '/';
+		s = slash + 1;
 	}
 
-	set_fs(fs);
-
-	if (dirname) {
-		kfree(dirname);
-	}
+	kfree(dirname);
 
 	return ret;
-#endif
 }
 #endif /* CTS_CONFIG_MKDIR_FOR_CTS_TEST */
 

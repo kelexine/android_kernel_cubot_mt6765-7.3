@@ -111,7 +111,7 @@ struct cts_charger_detect_data {
 	{.prop = POWER_SUPPLY_PROP_ ##property, \
 	.name = POWER_SUPPLY_PROP_PREFIX #property}
 
-const static struct {
+static const struct {
 	enum power_supply_property prop;
 	const char *name;
 } power_supply_prop_token[] = {
