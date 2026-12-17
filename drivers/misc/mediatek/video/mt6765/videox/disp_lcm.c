@@ -181,7 +181,7 @@ static void _dump_lcm_info(struct disp_lcm_handle *plcm)
 static unsigned char dts[sizeof(struct LCM_DATA)*MAX_SIZE];
 static struct LCM_DTS lcm_dts;
 
-int disp_of_getprop_u32(const struct device_node *np,
+static int disp_of_getprop_u32(const struct device_node *np,
 	const char *propname, u32 *out_value)
 {
 	unsigned int i;
@@ -205,7 +205,7 @@ int disp_of_getprop_u32(const struct device_node *np,
 	return len;
 }
 
-int disp_of_getprop_u8(const struct device_node *np,
+static int disp_of_getprop_u8(const struct device_node *np,
 	const char *propname, u8 *out_value)
 {
 	unsigned int i;
@@ -230,7 +230,7 @@ int disp_of_getprop_u8(const struct device_node *np,
 	return len;
 }
 
-void parse_lcm_params_dt_node(struct device_node *np,
+static void parse_lcm_params_dt_node(struct device_node *np,
 		struct LCM_PARAMS *lcm_params)
 {
 	if (!lcm_params) {
@@ -551,7 +551,7 @@ void parse_lcm_params_dt_node(struct device_node *np,
 		(u32 *) (&lcm_params->od_table));
 }
 
-void parse_lcm_ops_dt_node(struct device_node *np,
+static void parse_lcm_ops_dt_node(struct device_node *np,
 	struct LCM_DTS *lcm_dts, unsigned char *dts)
 {
 	unsigned int i;
@@ -953,7 +953,7 @@ void parse_lcm_ops_dt_node(struct device_node *np,
 	}
 }
 
-int check_lcm_node_from_DT(void)
+static int check_lcm_node_from_DT(void)
 {
 	char lcm_node[128] = { 0 };
 	struct device_node *np = NULL;
@@ -981,7 +981,7 @@ int check_lcm_node_from_DT(void)
 	return 0;
 }
 
-void load_lcm_resources_from_DT(struct LCM_DRIVER *lcm_drv)
+static void load_lcm_resources_from_DT(struct LCM_DRIVER *lcm_drv)
 {
 	char lcm_node[128] = { 0 };
 	struct device_node *np = NULL;

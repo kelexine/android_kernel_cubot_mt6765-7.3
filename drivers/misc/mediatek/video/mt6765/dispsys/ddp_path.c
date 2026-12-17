@@ -797,8 +797,9 @@ int ddp_path_top_clock_on(void)
 
 	DISPINFO("ddp path top clock on\n");
 
-	if (disp_helper_get_option(DISP_OPT_DYNAMIC_SWITCH_MMSYSCLK))
-		;/*ddp_clk_prepare_enable(MM_VENCPLL);*/
+	if (disp_helper_get_option(DISP_OPT_DYNAMIC_SWITCH_MMSYSCLK)) {
+		/*ddp_clk_prepare_enable(MM_VENCPLL);*/
+	}
 	ddp_clk_prepare_enable(CLK_MM_MTCMOS);
 	/*ddp_clk_prepare_enable(TOP_26M);*/
 #ifdef CONFIG_MTK_SMI_EXT
@@ -852,8 +853,9 @@ int ddp_path_top_clock_off(void)
 	/*ddp_clk_disable_unprepare(TOP_26M);*/
 	ddp_clk_disable_unprepare(CLK_MM_MTCMOS);
 
-	if (disp_helper_get_option(DISP_OPT_DYNAMIC_SWITCH_MMSYSCLK))
-		;/*ddp_clk_disable_unprepare(MM_VENCPLL);*/
+	if (disp_helper_get_option(DISP_OPT_DYNAMIC_SWITCH_MMSYSCLK)) {
+		/*ddp_clk_disable_unprepare(MM_VENCPLL);*/
+	}
 
 	return 0;
 }

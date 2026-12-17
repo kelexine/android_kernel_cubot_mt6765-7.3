@@ -27,12 +27,14 @@ void lcm_common_set_util_funcs(const struct LCM_UTIL_FUNCS *util);
 #if defined(MTK_LCM_DEVICE_TREE_SUPPORT_PASCAL_E)
 void lcm_common_get_params(struct LCM_PARAMS *params);
 #else
-void lcm_common_get_params(LCM_PARAMS *params);
+void lcm_common_get_params(struct LCM_PARAMS *params);
 #endif
 //#endif
 void lcm_common_init(void);
 void lcm_common_suspend(void);
 void lcm_common_resume(void);
+void lcm_common_updatebycmdq(unsigned int x, unsigned int y,
+	unsigned int width, unsigned int height, void *cmdq);
 void lcm_common_update(unsigned int x, unsigned int y, unsigned int width,
 	unsigned int height);
 void lcm_common_setbacklight(unsigned int level);

@@ -37,8 +37,6 @@
 #ifdef CONFIG_MTK_LEGACY
 #include <mach/mt_pm_ldo.h>	/* hwPowerOn */
 #include <mt-plat/upmu_common.h>
-#include <mach/upmu_sw.h>
-#include <mach/upmu_hw.h>
 #endif
 #endif
 #ifdef CONFIG_MTK_LEGACY
@@ -107,11 +105,7 @@ static struct of_device_id _lcm_i2c_of_match[] = {
 #endif
 
 //#ifdef OPLUS_BUG_STABILITY
-#if !defined(MTK_LCM_DEVICE_TREE_SUPPORT_PASCAL_E)
-static struct i2c_client *_lcm_i2c_client;
-#else
 struct i2c_client *_lcm_i2c_client;
-#endif
 //#endif
 
 
@@ -119,9 +113,8 @@ struct i2c_client *_lcm_i2c_client;
 /*****************************************************************************
  * Function Prototype
  *****************************************************************************/
-static int _lcm_i2c_probe(struct i2c_client *client,
-	const struct i2c_device_id *id);
-static int _lcm_i2c_remove(struct i2c_client *client);
+static int _lcm_i2c_probe(struct i2c_client *client);
+static void _lcm_i2c_remove(struct i2c_client *client);
 
 
 /*****************************************************************************
@@ -168,8 +161,7 @@ static struct i2c_driver _lcm_i2c_driver = {
 /*****************************************************************************
  * Function
  *****************************************************************************/
-static int _lcm_i2c_probe(struct i2c_client *client,
-	const struct i2c_device_id *id)
+static int _lcm_i2c_probe(struct i2c_client *client)
 {
 	pr_debug("[LCM][I2C] %s\n", __func__);
 	pr_debug("[LCM][I2C] NT: info==>name=%s addr=0x%x\n",
@@ -184,12 +176,11 @@ static int _lcm_i2c_probe(struct i2c_client *client,
 }
 
 
-static int _lcm_i2c_remove(struct i2c_client *client)
+static void _lcm_i2c_remove(struct i2c_client *client)
 {
 	pr_debug("[LCM][I2C] %s\n", __func__);
 	_lcm_i2c_client = NULL;
 	i2c_unregister_device(client);
-	return 0;
 }
 
 

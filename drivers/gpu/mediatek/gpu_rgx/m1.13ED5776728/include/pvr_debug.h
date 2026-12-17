@@ -254,11 +254,11 @@ PVRSRVDebugAssertFail(const IMG_CHAR *pszFile,
 	#define __PVR_DPF_0x020UL(...) PVRSRVDebugPrintf(DBGPRIV_CALLTRACE, __VA_ARGS__)
 	#define __PVR_DPF_0x040UL(...) PVRSRVDebugPrintf(DBGPRIV_ALLOC, __VA_ARGS__)
 #else
-	#define __PVR_DPF_0x004UL(...)
-	#define __PVR_DPF_0x008UL(...)
-	#define __PVR_DPF_0x010UL(...)
-	#define __PVR_DPF_0x020UL(...)
-	#define __PVR_DPF_0x040UL(...)
+	#define __PVR_DPF_0x004UL(...) do {} while (0)
+	#define __PVR_DPF_0x008UL(...) do {} while (0)
+	#define __PVR_DPF_0x010UL(...) do {} while (0)
+	#define __PVR_DPF_0x020UL(...) do {} while (0)
+	#define __PVR_DPF_0x040UL(...) do {} while (0)
 #endif
 
 	/* Translate the different log levels to separate macros
@@ -423,7 +423,7 @@ IMG_EXPORT void IMG_CALLCONV PVRSRVDebugPrintfDumpCCB(void);
 
 #else /* defined(PVRSRV_NEED_PVR_DPF) */
 
-	#define PVR_DPF(X)  /*!< Null Implementation of PowerVR Debug Printf (does nothing) */
+	#define PVR_DPF(X) do {} while (0)  /*!< Null Implementation of PowerVR Debug Printf (does nothing) */
 
 	#define PVR_LOG_ERROR(_rc, _call) (void)(_rc)
 	#define PVR_LOG_IF_ERROR(_rc, _call) (void)(_rc)
