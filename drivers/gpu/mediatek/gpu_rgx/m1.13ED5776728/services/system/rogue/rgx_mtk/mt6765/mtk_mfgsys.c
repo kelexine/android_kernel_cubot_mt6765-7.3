@@ -85,11 +85,11 @@ static IMG_INT32 g_iSkipCount;
 static IMG_UINT32 g_sys_dvfs_time_ms;
 
 static IMG_UINT32 g_bottom_freq_id;
-static IMG_UINT32 gpu_bottom_freq;
+static __maybe_unused IMG_UINT32 gpu_bottom_freq;
 static IMG_UINT32 g_cust_boost_freq_id;
-static IMG_UINT32 gpu_cust_boost_freq;
+static __maybe_unused IMG_UINT32 gpu_cust_boost_freq;
 static IMG_UINT32 g_cust_upbound_freq_id;
-static IMG_UINT32 gpu_cust_upbound_freq;
+static __maybe_unused IMG_UINT32 gpu_cust_upbound_freq;
 
 static IMG_UINT32 gpu_power;
 static IMG_UINT32 gpu_dvfs_enable;
@@ -102,7 +102,7 @@ static IMG_UINT32 gpu_pre_loading;
 static IMG_UINT32 gpu_loading;
 static IMG_UINT32 gpu_block;
 static IMG_UINT32 gpu_idle;
-static IMG_UINT32 gpu_freq;
+static __maybe_unused IMG_UINT32 gpu_freq;
 
 static IMG_BOOL g_bDeviceInit = IMG_FALSE;
 

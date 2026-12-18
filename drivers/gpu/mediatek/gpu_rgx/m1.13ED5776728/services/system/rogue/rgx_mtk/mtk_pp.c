@@ -487,7 +487,10 @@ void MTKPP_Deinit(void)
 {
 	int i;
 
-	remove_proc_entry("gpulog", NULL);
+	if (g_MTKPP_proc) {
+		proc_remove(g_MTKPP_proc);
+		g_MTKPP_proc = NULL;
+	}
 
 	for (i = (MTKPP_ID_SIZE - 1); i >= 0; --i) {
 		MTKPP_FreeData(g_MTKPPdata[i]);
