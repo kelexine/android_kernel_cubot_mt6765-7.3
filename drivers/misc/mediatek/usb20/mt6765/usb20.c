@@ -1805,8 +1805,30 @@ static int mt_usb_probe(struct platform_device *pdev)
 
 	platform_set_drvdata(pdev, glue);
 
-	ret = platform_device_add_resources(musb,
-				pdev->resource, pdev->num_resources);
+	if (platform_get_resource(pdev, IORESOURCE_IRQ, 0)) {
+		ret = platform_device_add_resources(musb,
+					pdev->resource, pdev->num_resources);
+	} else {
+		struct resource *musb_res;
+		unsigned int num_res = pdev->num_resources + 1;
+		int irq = platform_get_irq(pdev, 0);
+
+		if (irq < 0) {
+			dev_notice(&pdev->dev, "failed to get musb IRQ (%d)\n", irq);
+			ret = irq;
+			goto err2;
+		}
+		musb_res = kcalloc(num_res, sizeof(*musb_res), GFP_KERNEL);
+		if (!musb_res) {
+			ret = -ENOMEM;
+			goto err2;
+		}
+		memcpy(musb_res, pdev->resource,
+		       pdev->num_resources * sizeof(*musb_res));
+		musb_res[pdev->num_resources] = DEFINE_RES_IRQ(irq);
+		ret = platform_device_add_resources(musb, musb_res, num_res);
+		kfree(musb_res);
+	}
 	if (ret) {
 		dev_notice(&pdev->dev, "failed to add resources\n");
 		goto err2;
