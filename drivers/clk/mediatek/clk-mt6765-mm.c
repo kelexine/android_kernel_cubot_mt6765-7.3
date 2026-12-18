@@ -86,7 +86,11 @@ static struct platform_driver clk_mt6765_mm_drv = {
 		.of_match_table = of_match_clk_mt6765_mm,
 	},
 };
-module_platform_driver(clk_mt6765_mm_drv);
+static int __init clk_mt6765_mm_init(void)
+{
+	return platform_driver_register(&clk_mt6765_mm_drv);
+}
+arch_initcall_sync(clk_mt6765_mm_init);
 
 MODULE_DESCRIPTION("MediaTek MT6765 MultiMedia clocks driver");
 MODULE_LICENSE("GPL");
