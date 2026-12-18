@@ -36,8 +36,8 @@
 static int crashing_cpu;
 
 #ifndef CONFIG_KEXEC_CORE
-/* note_buf_t defined in linux/crash_core.h included by linux/kexec.h */
-static note_buf_t __percpu *crash_notes;
+/* Private mrdump note buffer; kexec.h reserves crash_notes for crash_core. */
+static note_buf_t __percpu *mrdump_crash_notes;
 #endif
 static unsigned long mrdump_output_lbaooo;
 
@@ -81,9 +81,9 @@ static void crash_save_cpu(struct pt_regs *regs, int cpu)
 
 	if ((cpu < 0) || (cpu >= nr_cpu_ids))
 		return;
-	if (!crash_notes)
+	if (!mrdump_crash_notes)
 		return;
-	buf = (u32 *)per_cpu_ptr(crash_notes, cpu);
+	buf = (u32 *)per_cpu_ptr(mrdump_crash_notes, cpu);
 	if (!buf)
 		return;
 	memset(&prstatus, 0, sizeof(prstatus));
@@ -333,8 +333,8 @@ module_init(mrdump_sysfs_init);
 int __init mrdump_full_init(void)
 {
 	/* Allocate memory for saving cpu registers. */
-	crash_notes = alloc_percpu(note_buf_t);
-	if (!crash_notes) {
+	mrdump_crash_notes = alloc_percpu(note_buf_t);
+	if (!mrdump_crash_notes) {
 		pr_notice("MT-RAMDUMP: alloc mem fail for cpu registers\n");
 		return -ENOMEM;
 	}
