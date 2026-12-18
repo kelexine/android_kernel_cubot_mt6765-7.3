@@ -1740,9 +1740,15 @@ static int scp_device_probe(struct platform_device *pdev)
 	unsigned int scp_feature_num = 0;
 	int i, f_idx, f_mcps;
 
+	pr_info("[SCP] probe device '%s'\n", dev_name(dev));
+
 	res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
-	scpreg.sram = devm_ioremap_resource(dev, res);
-	if (IS_ERR((void const *) scpreg.sram)) {
+	if (!res) {
+		pr_err("[SCP] sram resource not found\n");
+		return -1;
+	}
+	scpreg.sram = devm_ioremap(dev, res->start, resource_size(res));
+	if (!scpreg.sram) {
 		pr_err("[SCP] scpreg.sram error\n");
 		return -1;
 	}
@@ -1751,36 +1757,52 @@ static int scp_device_probe(struct platform_device *pdev)
 		, scpreg.sram, scpreg.total_tcmsize);
 
 	res = platform_get_resource(pdev, IORESOURCE_MEM, 1);
-	scpreg.cfg = devm_ioremap_resource(dev, res);
-	if (IS_ERR((void const *) scpreg.cfg)) {
+	if (!res) {
+		pr_err("[SCP] cfg resource not found\n");
+		return -1;
+	}
+	scpreg.cfg = devm_ioremap(dev, res->start, resource_size(res));
+	if (!scpreg.cfg) {
 		pr_err("[SCP] scpreg.cfg error\n");
 		return -1;
 	}
 	pr_debug("[SCP] cfg base = %p\n", scpreg.cfg);
 
 	res = platform_get_resource(pdev, IORESOURCE_MEM, 2);
-	scpreg.clkctrl = devm_ioremap_resource(dev, res);
-	if (IS_ERR((void const *) scpreg.clkctrl)) {
+	if (!res) {
+		pr_err("[SCP] clkctrl resource not found\n");
+		return -1;
+	}
+	scpreg.clkctrl = devm_ioremap(dev, res->start, resource_size(res));
+	if (!scpreg.clkctrl) {
 		pr_err("[SCP] scpreg.clkctrl error\n");
 		return -1;
 	}
 	pr_debug("[SCP] clkctrl base = %p\n", scpreg.clkctrl);
 
 	res = platform_get_resource(pdev, IORESOURCE_MEM, 3);
-	scpreg.l1cctrl = devm_ioremap_resource(dev, res);
-	if (IS_ERR((void const *) scpreg.l1cctrl)) {
-		pr_debug("[SCP] scpreg.clkctrl error\n");
+	if (!res) {
+		pr_err("[SCP] l1cctrl resource not found\n");
+		return -1;
+	}
+	scpreg.l1cctrl = devm_ioremap(dev, res->start, resource_size(res));
+	if (!scpreg.l1cctrl) {
+		pr_err("[SCP] scpreg.l1cctrl error\n");
 		return -1;
 	}
 
 	pr_debug("[SCP] l1cctrl base = %p\n", scpreg.l1cctrl);
 
-	res = platform_get_resource(pdev, IORESOURCE_IRQ, 0);
-	if (!res) {
-		pr_err("[SCP] IRQ resource not found!\n");
+	/*
+	 * Modern kernels do not materialise DT interrupts as
+	 * IORESOURCE_IRQ entries on OF platform devices, so resolve the
+	 * IRQ through the platform IRQ API instead.
+	 */
+	scpreg.irq = platform_get_irq(pdev, 0);
+	if (scpreg.irq < 0) {
+		pr_err("[SCP] IRQ not available (%d)\n", scpreg.irq);
 		return -1;
 	}
-	scpreg.irq = res->start;
 	pr_debug("[SCP] scpreg.irq = %d\n", scpreg.irq);
 
 	of_property_read_u32(pdev->dev.of_node,
@@ -1861,10 +1883,21 @@ static int scpsys_device_probe(struct platform_device *pdev)
 	struct resource *res;
 	struct device *dev = &pdev->dev;
 
+	pr_info("[SCP] scpsys probe device '%s'\n", dev_name(dev));
+
 	res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
-	scpreg.scpsys = devm_ioremap_resource(dev, res);
+	if (!res) {
+		pr_err("[SCP] scpsys resource not found\n");
+		return -1;
+	}
+	/*
+	 * The 0x10001000 region is already exclusively requested by the
+	 * mt6765 clock driver on this kernel, so map it without claiming
+	 * the iomem region (shared syscon-style access).
+	 */
+	scpreg.scpsys = devm_ioremap(dev, res->start, resource_size(res));
 	pr_debug("[SCP] scpreg.scpsys = %p\n", scpreg.scpsys);
-	if (IS_ERR((void const *) scpreg.scpsys)) {
+	if (!scpreg.scpsys) {
 		pr_err("[SCP] scpreg.scpsys error\n");
 		return -1;
 	}
@@ -1944,12 +1977,16 @@ static int __init scp_init(void)
 	spm_resource_req(SPM_RESOURCE_USER_SCP, SPM_RESOURCE_CK_26M);
 #endif  // CONFIG_FPGA_EARLY_PORTING
 
-	if (platform_driver_register(&mtk_scp_device)) {
+	ret = platform_driver_register(&mtk_scp_device);
+	pr_info("[SCP] scp driver registered (%d)\n", ret);
+	if (ret) {
 		pr_err("[SCP] scp probe fail\n");
 		goto err;
 	}
 
-	if (platform_driver_register(&mtk_scpsys_device)) {
+	ret = platform_driver_register(&mtk_scpsys_device);
+	pr_info("[SCP] scpsys driver registered (%d)\n", ret);
+	if (ret) {
 		pr_err("[SCP] scpsys probe fail\n");
 		goto err_1;
 	}
@@ -2057,7 +2094,7 @@ static int __init scp_init(void)
 err_3:
 	scp_excep_cleanup();
 err_2:
-	platform_driver_register(&mtk_scpsys_device);
+	platform_driver_unregister(&mtk_scpsys_device);
 err_1:
 	platform_driver_unregister(&mtk_scp_device);
 err:
