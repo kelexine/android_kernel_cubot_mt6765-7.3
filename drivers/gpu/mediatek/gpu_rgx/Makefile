@@ -13,12 +13,6 @@
 
 $(info [GPU_DEBUG] MTK_GPU_VERSION 2 = $(word 2,$(MTK_GPU_VERSION)))
 
-# Legacy IMG/Rogue code relies on trailing "array-of-one" struct members
-# sized at runtime. UBSAN array-bounds flags those accesses and the MTK
-# ipanic die-chain escalates them into kernel panics, so scope the
-# instrumentation out of this driver subtree only.
-subdir-ccflags-y += -fno-sanitize=array-bounds,bounds,local-bounds
-
 ifneq ($(word 3,$(MTK_GPU_VERSION)),)
 	obj-y += $(word 3,$(MTK_GPU_VERSION))/
 else ifeq ($(word 2,$(MTK_GPU_VERSION)),doma)

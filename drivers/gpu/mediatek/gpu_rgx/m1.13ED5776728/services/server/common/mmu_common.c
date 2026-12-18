@@ -255,7 +255,7 @@ typedef struct _MMU_Levelx_INFO_
 	MMU_MEMORY_DESC sMemDesc;
 
 	/*! Array of infos for the next level. Must be last member in structure */
-	struct _MMU_Levelx_INFO_ *apsNextLevel[1];
+	struct _MMU_Levelx_INFO_ *apsNextLevel[];
 } MMU_Levelx_INFO;
 
 /*!
@@ -1679,7 +1679,7 @@ static PVRSRV_ERROR _MMU_AllocLevel(MMU_CONTEXT *psMMUContext,
 				ui32AllocSize = sizeof(MMU_Levelx_INFO);
 				if (aeMMULevel[uiThisLevel + 1] != MMU_LEVEL_1)
 				{
-					ui32AllocSize += sizeof(MMU_Levelx_INFO *) * (uiNextEntries - 1);
+					ui32AllocSize += sizeof(MMU_Levelx_INFO *) * uiNextEntries;
 				}
 				psNextLevel = OSAllocZMem(ui32AllocSize);
 				if (psNextLevel == NULL)
@@ -2360,7 +2360,7 @@ MMU_ContextCreate(CONNECTION_DATA *psConnection,
 
 	/* Allocate the MMU context with the Level 1 Px info's */
 	ui32Size = sizeof(MMU_CONTEXT) +
-			((ui32BaseObjects - 1) * sizeof(MMU_Levelx_INFO *));
+			(ui32BaseObjects * sizeof(MMU_Levelx_INFO *));
 
 	psMMUContext = OSAllocZMem(ui32Size);
 	PVR_LOG_GOTO_IF_NOMEM(psMMUContext, eError, e0);
