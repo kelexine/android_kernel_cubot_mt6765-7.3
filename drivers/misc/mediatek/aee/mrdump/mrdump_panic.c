@@ -139,6 +139,7 @@ static int aee_nested_printf(const char *fmt, ...)
 }
 
 static int num_die;
+static bool mrdump_full_enabled;
 
 #ifdef OPLUS_FEATURE_PHOENIX
 extern void deal_fatal_err(void);
@@ -243,7 +244,10 @@ int mrdump_common_die(int fiq_step, int reboot_reason, const char *msg,
 		aee_nested_printf("num_die-%d, fiq_step-%d, last_step-%d, next_step-%d\n",
 				  num_die, fiq_step,
 				  last_step, next_step);
-		aee_flush_reboot();
+		if (mrdump_full_enabled ||
+		    (reboot_reason != AEE_REBOOT_MODE_KERNEL_PANIC &&
+		     reboot_reason != AEE_REBOOT_MODE_KERNEL_OOPS))
+			aee_flush_reboot();
 		break;
 	}
 
@@ -340,6 +344,7 @@ static int __init mrdump_panic_init(void)
 	mrdump_mini_init(&mparams);
 
 	if (strcmp(mparams.lk_version, MRDUMP_GO_DUMP) == 0) {
+		mrdump_full_enabled = true;
 		mrdump_full_init();
 	} else {
 		pr_notice("%s: Full ramdump disabled, version %s not matched.\n",
