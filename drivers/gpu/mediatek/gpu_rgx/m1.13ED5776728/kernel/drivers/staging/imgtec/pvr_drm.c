@@ -276,6 +276,7 @@ static const struct file_operations pvr_drm_fops = {
 #if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 12, 0))
 	.fasync			= drm_fasync,
 #endif
+	.fop_flags		= FOP_UNSIGNED_OFFSET,
 };
 
 const struct drm_driver pvr_drm_generic_driver = {
