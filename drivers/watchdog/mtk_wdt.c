@@ -50,6 +50,7 @@
 #define WDT_MODE_IRQ_EN		(1 << 3)
 #define WDT_MODE_AUTO_START	(1 << 4)
 #define WDT_MODE_DUAL_EN	(1 << 6)
+#define WDT_MODE_DDR_RSVD	(1 << 7)
 #define WDT_MODE_CNT_SEL	(1 << 8)
 #define WDT_MODE_KEY		0x22000000
 
@@ -288,11 +289,14 @@ static int mtk_wdt_set_timeout(struct watchdog_device *wdt_dev,
 static void mtk_wdt_init(struct watchdog_device *wdt_dev)
 {
 	struct mtk_wdt_dev *mtk_wdt = watchdog_get_drvdata(wdt_dev);
-	void __iomem *wdt_base;
+	void __iomem *wdt_base = mtk_wdt->wdt_base;
+	u32 reg;
 
-	wdt_base = mtk_wdt->wdt_base;
+	reg = readl(wdt_base + WDT_MODE);
+	reg |= WDT_MODE_DDR_RSVD | WDT_MODE_KEY;
+	writel(reg, wdt_base + WDT_MODE);
 
-	if (readl(wdt_base + WDT_MODE) & WDT_MODE_EN) {
+	if (reg & WDT_MODE_EN) {
 		set_bit(WDOG_HW_RUNNING, &wdt_dev->status);
 		mtk_wdt_set_timeout(wdt_dev, wdt_dev->timeout);
 	}
@@ -430,7 +434,8 @@ static int mtk_wdt_probe(struct platform_device *pdev)
 
 	mtk_wdt->wdt_dev.ops = &mtk_wdt_ops;
 	mtk_wdt->wdt_dev.timeout = WDT_MAX_TIMEOUT;
-	mtk_wdt->wdt_dev.max_hw_heartbeat_ms = WDT_MAX_TIMEOUT * 1000;
+	mtk_wdt->wdt_dev.max_hw_heartbeat_ms =
+		(WDT_MAX_TIMEOUT - mtk_wdt->wdt_dev.pretimeout) * 1000;
 	mtk_wdt->wdt_dev.min_timeout = WDT_MIN_TIMEOUT;
 	mtk_wdt->wdt_dev.parent = dev;
 
