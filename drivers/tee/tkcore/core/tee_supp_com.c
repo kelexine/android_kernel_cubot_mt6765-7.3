@@ -225,13 +225,20 @@ ssize_t tee_supp_write(struct file *filp, const char __user *buffer,
 		if (type & TEE_RPC_BUFFER_NONSECURE) {
 		} else {
 			struct tee_shm *shm;
-			struct vm_area_struct *vma = find_vma(
-					current->mm, (unsigned long) buffer);
+			struct vm_area_struct *vma;
+			unsigned long paddr = 0;
 
-			if (vma == NULL)
+			mmap_read_lock(current->mm);
+			vma = find_vma(current->mm, (unsigned long) buffer);
+			if (vma == NULL) {
+				mmap_read_unlock(current->mm);
 				continue;
+			}
 
 			shm = vma->vm_private_data;
+			if (shm != NULL)
+				paddr = shm->resv.paddr;
+			mmap_read_unlock(current->mm);
 
 			if (shm == NULL) {
 				pr_err(
@@ -248,9 +255,7 @@ ssize_t tee_supp_write(struct file *filp, const char __user *buffer,
 				goto out;
 			}
 
-			rpc->commFromUser.cmds[i].buffer =
-				(void *) (unsigned long)
-				shm->resv.paddr;
+			rpc->commFromUser.cmds[i].buffer = (void *) paddr;
 		}
 	}
 
