@@ -52,6 +52,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 #include "syscommon.h"
 #include "sysconfig.h"
 #include "physheap.h"
+#include <linux/dma-mapping.h>
 #if defined(SUPPORT_ION)
 #include "ion_support.h"
 #endif
@@ -232,6 +233,8 @@ PVRSRV_ERROR SysDevInit(void *pvOSDevice, PVRSRV_DEVICE_CONFIG **ppsDevConfig)
 
 #if defined(CONFIG_MACH_MT6761)
 	dma_set_mask(pvOSDevice, DMA_BIT_MASK(32));
+#else
+	dma_set_mask_and_coherent(pvOSDevice, DMA_BIT_MASK(40));
 #endif
 
 	/* Setup RGX specific data */
