@@ -1451,8 +1451,8 @@ static int pwrap_read16(struct pmic_wrapper *wrp, u32 adr, u32 *rdata)
 	int ret;
 	u32 val;
 
-	ret = readx_poll_timeout(pwrap_is_fsm_idle, wrp, tmp, tmp,
-				 PWRAP_POLL_DELAY_US, PWRAP_POLL_TIMEOUT_US);
+	ret = readx_poll_timeout_atomic(pwrap_is_fsm_idle, wrp, tmp, tmp,
+					PWRAP_POLL_DELAY_US, PWRAP_POLL_TIMEOUT_US);
 	if (ret) {
 		pwrap_leave_fsm_vldclr(wrp);
 		return ret;
@@ -1464,8 +1464,8 @@ static int pwrap_read16(struct pmic_wrapper *wrp, u32 adr, u32 *rdata)
 		val = (adr >> 1) << 16;
 	pwrap_writel(wrp, val, PWRAP_WACS2_CMD);
 
-	ret = readx_poll_timeout(pwrap_is_fsm_vldclr, wrp, tmp, tmp,
-				 PWRAP_POLL_DELAY_US, PWRAP_POLL_TIMEOUT_US);
+	ret = readx_poll_timeout_atomic(pwrap_is_fsm_vldclr, wrp, tmp, tmp,
+					PWRAP_POLL_DELAY_US, PWRAP_POLL_TIMEOUT_US);
 	if (ret)
 		return ret;
 
@@ -1487,8 +1487,8 @@ static int pwrap_read32(struct pmic_wrapper *wrp, u32 adr, u32 *rdata)
 
 	*rdata = 0;
 	for (msb = 0; msb < 2; msb++) {
-		ret = readx_poll_timeout(pwrap_is_fsm_idle, wrp, tmp, tmp,
-					 PWRAP_POLL_DELAY_US, PWRAP_POLL_TIMEOUT_US);
+		ret = readx_poll_timeout_atomic(pwrap_is_fsm_idle, wrp, tmp, tmp,
+						PWRAP_POLL_DELAY_US, PWRAP_POLL_TIMEOUT_US);
 
 		if (ret) {
 			pwrap_leave_fsm_vldclr(wrp);
@@ -1498,8 +1498,8 @@ static int pwrap_read32(struct pmic_wrapper *wrp, u32 adr, u32 *rdata)
 		pwrap_writel(wrp, ((msb << 30) | (adr << 16)),
 			     PWRAP_WACS2_CMD);
 
-		ret = readx_poll_timeout(pwrap_is_fsm_vldclr, wrp, tmp, tmp,
-					 PWRAP_POLL_DELAY_US, PWRAP_POLL_TIMEOUT_US);
+		ret = readx_poll_timeout_atomic(pwrap_is_fsm_vldclr, wrp, tmp, tmp,
+						PWRAP_POLL_DELAY_US, PWRAP_POLL_TIMEOUT_US);
 		if (ret)
 			return ret;
 
@@ -1522,8 +1522,8 @@ static int pwrap_write16(struct pmic_wrapper *wrp, u32 adr, u32 wdata)
 	bool tmp;
 	int ret;
 
-	ret = readx_poll_timeout(pwrap_is_fsm_idle, wrp, tmp, tmp,
-				 PWRAP_POLL_DELAY_US, PWRAP_POLL_TIMEOUT_US);
+	ret = readx_poll_timeout_atomic(pwrap_is_fsm_idle, wrp, tmp, tmp,
+					PWRAP_POLL_DELAY_US, PWRAP_POLL_TIMEOUT_US);
 	if (ret) {
 		pwrap_leave_fsm_vldclr(wrp);
 		return ret;
@@ -1546,8 +1546,8 @@ static int pwrap_write32(struct pmic_wrapper *wrp, u32 adr, u32 wdata)
 	int ret, msb, rdata;
 
 	for (msb = 0; msb < 2; msb++) {
-		ret = readx_poll_timeout(pwrap_is_fsm_idle, wrp, tmp, tmp,
-					 PWRAP_POLL_DELAY_US, PWRAP_POLL_TIMEOUT_US);
+		ret = readx_poll_timeout_atomic(pwrap_is_fsm_idle, wrp, tmp, tmp,
+						PWRAP_POLL_DELAY_US, PWRAP_POLL_TIMEOUT_US);
 		if (ret) {
 			pwrap_leave_fsm_vldclr(wrp);
 			return ret;
