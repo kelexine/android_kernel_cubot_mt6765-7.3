@@ -309,16 +309,20 @@ int ion_compat_add_heap(struct ion_device *dev, struct ion_heap *heap)
 static struct ion_heap *ion_find_heap_locked(struct ion_device *dev,
 					     unsigned int heap_id_mask)
 {
-	struct ion_heap *heap, *best = NULL;
+	struct ion_heap *heap, *best = NULL, *sec = NULL;
 
-	/* Pick highest matching heap id first, matching 4.19 ION semantics */
+	/* Prefer highest matching non-secure heap; fall back to secure only if sole match */
 	list_for_each_entry(heap, &dev->heaps, node) {
 		if (!(BIT(heap->id) & heap_id_mask))
 			continue;
+		if ((unsigned int)heap->type == ION_HEAP_TYPE_MULTIMEDIA_SEC) {
+			sec = heap;
+			continue;
+		}
 		if (!best || heap->id > best->id)
 			best = heap;
 	}
-	return best;
+	return best ? best : sec;
 }
 
 static struct dma_buf *ion_alloc_from_dma_heap(size_t len, unsigned int flags)
