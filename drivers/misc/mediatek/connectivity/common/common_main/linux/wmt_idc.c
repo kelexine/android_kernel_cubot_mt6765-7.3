@@ -42,6 +42,9 @@ INT32 wmt_idc_deinit(VOID)
 {
 	INT32 iRet;
 
+	if (!gWmtIdcInfo.ops.rx_cb)
+		return 0;
+
 	iRet = mtk_conn_md_bridge_unreg(gWmtIdcInfo.iit.src_mod_id);
 	if (iRet)
 		WMT_ERR_FUNC("mtk_conn_md_bridge_unreg fail(%d)\n", iRet);
