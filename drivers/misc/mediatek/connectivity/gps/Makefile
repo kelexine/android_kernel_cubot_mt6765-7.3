@@ -186,8 +186,9 @@ WMT_SRC_FOLDER := $(CONN_DIR)/common
 ifeq ($(CONFIG_MTK_COMBO_CHIP),)
     $(error CONFIG_MTK_COMBO_CHIP not defined)
 endif
+MTK_COMBO_CHIP := $(subst ",,$(CONFIG_MTK_COMBO_CHIP))
 
-ifneq ($(filter "CONSYS_%",$(CONFIG_MTK_COMBO_CHIP)),)
+ifneq ($(filter CONSYS_%,$(MTK_COMBO_CHIP)),)
         ccflags-y += -DSOC_CO_CLOCK_FLAG=1
         ccflags-y += -DWMT_CREATE_NODE_DYNAMIC=1
         ccflags-y += -DREMOVE_MK_NODE=0
