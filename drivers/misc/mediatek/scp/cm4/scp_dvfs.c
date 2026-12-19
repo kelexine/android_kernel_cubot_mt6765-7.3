@@ -582,6 +582,9 @@ static void mt_scp_dvfs_state_dump(void)
 {
 	unsigned int scp_state;
 
+	if (!scpreg.clkctrl)
+		return;
+
 	scp_state = readl(SCP_A_SLEEP_DEBUG_REG);
 	printk_deferred("scp status: %s\n",
 		((scp_state & IN_DEBUG_IDLE) == IN_DEBUG_IDLE) ? "idle mode"
@@ -626,6 +629,11 @@ static struct syscore mt_scp_dvfs_syscore = {
 static int mt_scp_dvfs_state_proc_show(struct seq_file *m, void *v)
 {
 	unsigned int scp_state;
+
+	if (!scpreg.clkctrl) {
+		seq_puts(m, "scp status: disabled\n");
+		return 0;
+	}
 
 	scp_state = readl(SCP_A_SLEEP_DEBUG_REG);
 	seq_printf(m, "scp status: %s\n",
