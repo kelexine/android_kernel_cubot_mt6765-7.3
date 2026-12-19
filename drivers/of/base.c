@@ -530,8 +530,17 @@ static bool __of_device_is_status(const struct device_node *device,
 	status = __of_get_property(device, "status", &statlen);
 	if (!status || statlen <= 0)
 		return false;
-	if (strnlen(status, statlen) >= statlen)
+	if (strnlen(status, statlen) >= statlen) {
+		/* MediaTek LK rewrites some status properties (e.g. scp) as 4-byte "okay" without NUL. */
+		if (statlen == 4 && !memcmp(status, "okay", 4)) {
+			while (*strings) {
+				if (!strcmp(*strings, "okay"))
+					return true;
+				strings++;
+			}
+		}
 		return false;
+	}
 
 	while (*strings) {
 		unsigned int len = strlen(*strings);
