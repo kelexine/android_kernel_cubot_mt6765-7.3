@@ -126,11 +126,12 @@
 			mt,led_name = "mt6370_pmu_led1", "mt6370_pmu_led2",
 				      "mt6370_pmu_led3", "mt6370_pmu_led4";
 			/* trigger cnt must be 4, mode can be selected as */
-			/* cc_mode -> const current mode */
-			/* pwm_mode -> pwm dimming mode */
-			/* breath_mode -> as the name */
-			mt,led_default_trigger = "cc_mode", "cc_mode",
-						 "cc_mode", "none";
+			/* mt6370_cc_mode -> const current mode */
+			/* mt6370_pwm_mode -> pwm dimming mode */
+			/* mt6370_breath_mode -> as the name */
+			mt,led_default_trigger = "mt6370_cc_mode",
+						 "mt6370_cc_mode",
+						 "mt6370_cc_mode", "none";
 		};
 		bled {
 			compatible = "mediatek,mt6370_pmu_bled";

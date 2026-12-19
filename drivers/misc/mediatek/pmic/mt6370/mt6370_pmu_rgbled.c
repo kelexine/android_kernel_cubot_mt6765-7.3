@@ -987,17 +987,17 @@ static void mt6370_pmu_led_breath_deactivate2(struct led_classdev *led_cdev)
 
 static struct led_trigger mt6370_pmu_led_trigger2[] = {
 	{
-		.name = "cc_mode",
+		.name = "mt6370_cc_mode",
 		.activate = mt6370_pmu_led_cc_activate2,
 		.deactivate = mt6370_pmu_led_cc_deactivate2,
 	},
 	{
-		.name = "pwm_mode",
+		.name = "mt6370_pwm_mode",
 		.activate = mt6370_pmu_led_pwm_activate2,
 		.deactivate = mt6370_pmu_led_pwm_deactivate2,
 	},
 	{
-		.name = "breath_mode",
+		.name = "mt6370_breath_mode",
 		.activate = mt6370_pmu_led_breath_activate2,
 		.deactivate = mt6370_pmu_led_breath_deactivate2,
 	},
@@ -1946,17 +1946,17 @@ static void mt6370_pmu_led_breath_deactivate(struct led_classdev *led_cdev)
 
 static struct led_trigger mt6370_pmu_led_trigger[] = {
 	{
-		.name = "cc_mode",
+		.name = "mt6370_cc_mode",
 		.activate = mt6370_pmu_led_cc_activate,
 		.deactivate = mt6370_pmu_led_cc_deactivate,
 	},
 	{
-		.name = "pwm_mode",
+		.name = "mt6370_pwm_mode",
 		.activate = mt6370_pmu_led_pwm_activate,
 		.deactivate = mt6370_pmu_led_pwm_deactivate,
 	},
 	{
-		.name = "breath_mode",
+		.name = "mt6370_breath_mode",
 		.activate = mt6370_pmu_led_breath_activate,
 		.deactivate = mt6370_pmu_led_breath_deactivate,
 	},
@@ -2251,9 +2251,9 @@ out_led_register:
 		i = ARRAY_SIZE(mt6370_pmu_led_trigger2);
 out_led_trigger:
 	while (!new && --i >= 0)
-		led_trigger_register(&mt6370_pmu_led_trigger[i]);
+		led_trigger_unregister(&mt6370_pmu_led_trigger[i]);
 	while (new && --i >= 0)
-		led_trigger_register(&mt6370_pmu_led_trigger2[i]);
+		led_trigger_unregister(&mt6370_pmu_led_trigger2[i]);
 out_init_reg:
 out_init_data:
 out_pdata:
