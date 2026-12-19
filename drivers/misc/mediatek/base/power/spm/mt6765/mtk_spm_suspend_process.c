@@ -84,7 +84,8 @@ void spm_suspend_pre_process(struct pwr_ctrl *pwrctrl)
 #endif
 
 #if !defined(CONFIG_FPGA_EARLY_PORTING)
-	if (slp_dump_golden_setting || --mt_power_gs_dump_suspend_count >= 0)
+	if (!irqs_disabled() &&
+	    (slp_dump_golden_setting || --mt_power_gs_dump_suspend_count >= 0))
 		mt_power_gs_dump_suspend(slp_dump_golden_setting_type);
 #endif
 }
