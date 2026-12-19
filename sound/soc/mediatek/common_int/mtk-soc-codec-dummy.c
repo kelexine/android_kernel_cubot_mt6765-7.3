@@ -109,7 +109,7 @@ static struct snd_soc_dai_driver dummy_6323_dai_codecs[] = {
 		.name = MT_SOC_CODEC_VOICE_MD1DAI_NAME,
 		.playback = {
 
-				.stream_name = MT_SOC_VOICE_MD1_STREAM_NAME,
+				.stream_name = "Dummy_Voice_MD1_Playback",
 				.channels_min = 1,
 				.channels_max = 2,
 				.rates = SOC_HIGH_USE_RATE,
@@ -117,7 +117,7 @@ static struct snd_soc_dai_driver dummy_6323_dai_codecs[] = {
 			},
 		.capture = {
 
-				.stream_name = MT_SOC_VOICE_MD1_STREAM_NAME,
+				.stream_name = "Dummy_Voice_MD1_Capture",
 				.channels_min = 1,
 				.channels_max = 2,
 				.rates = SOC_HIGH_USE_RATE,
@@ -128,7 +128,7 @@ static struct snd_soc_dai_driver dummy_6323_dai_codecs[] = {
 		.name = MT_SOC_CODEC_VOICE_MD2DAI_NAME,
 		.playback = {
 
-				.stream_name = MT_SOC_VOICE_MD2_STREAM_NAME,
+				.stream_name = "Dummy_Voice_MD2_Playback",
 				.channels_min = 1,
 				.channels_max = 2,
 				.rates = SOC_HIGH_USE_RATE,
@@ -136,7 +136,7 @@ static struct snd_soc_dai_driver dummy_6323_dai_codecs[] = {
 			},
 		.capture = {
 
-				.stream_name = MT_SOC_VOICE_MD2_STREAM_NAME,
+				.stream_name = "Dummy_Voice_MD2_Capture",
 				.channels_min = 1,
 				.channels_max = 2,
 				.rates = SOC_HIGH_USE_RATE,
@@ -167,7 +167,7 @@ static struct snd_soc_dai_driver dummy_6323_dai_codecs[] = {
 		.name = MT_SOC_CODEC_STUB_NAME,
 		.playback = {
 
-				.stream_name = MT_SOC_ROUTING_STREAM_NAME,
+				.stream_name = "Dummy_Stub_Routing_Playback",
 				.channels_min = 1,
 				.channels_max = 8,
 				.rates = SOC_HIGH_USE_RATE,
@@ -233,7 +233,7 @@ static struct snd_soc_dai_driver dummy_6323_dai_codecs[] = {
 		.name = MT_SOC_CODEC_DUMMY_DAI_NAME,
 		.playback = {
 
-				.stream_name = MT_SOC_ROUTING_STREAM_NAME,
+				.stream_name = "Dummy_Routing_Playback",
 				.channels_min = 1,
 				.channels_max = 8,
 				.rates = SOC_HIGH_USE_RATE,
@@ -258,7 +258,7 @@ static struct snd_soc_dai_driver dummy_6323_dai_codecs[] = {
 			},
 		.capture = {
 
-				.stream_name = MT_SOC_ROUTING_STREAM_NAME,
+				.stream_name = "Dummy_Routing_Capture",
 				.channels_min = 1,
 				.channels_max = 8,
 				.rates = SOC_HIGH_USE_RATE,
@@ -287,7 +287,7 @@ static struct snd_soc_dai_driver dummy_6323_dai_codecs[] = {
 		.name = MT_SOC_CODEC_HDMI_DUMMY_DAI_NAME,
 		.playback = {
 
-				.stream_name = MT_SOC_HDMI_STREAM_NAME,
+				.stream_name = "Dummy_HDMI_Playback",
 				.channels_min = 1,
 				.channels_max = 8,
 				.rates = SOC_HIGH_USE_RATE,
@@ -296,7 +296,7 @@ static struct snd_soc_dai_driver dummy_6323_dai_codecs[] = {
 			},
 		.capture = {
 
-				.stream_name = MT_SOC_HDMI_STREAM_NAME,
+				.stream_name = "Dummy_HDMI_Capture",
 				.channels_min = 1,
 				.channels_max = 8,
 				.rates = SOC_HIGH_USE_RATE,
@@ -319,7 +319,7 @@ static struct snd_soc_dai_driver dummy_6323_dai_codecs[] = {
 		.name = MT_SOC_CODEC_MRGRX_DUMMY_DAI_NAME,
 		.playback = {
 
-				.stream_name = MT_SOC_MRGRX_STREAM_NAME,
+				.stream_name = "Dummy_MRGRX_Playback",
 				.channels_min = 1,
 				.channels_max = 8,
 				.rates = SOC_HIGH_USE_RATE,
@@ -327,7 +327,7 @@ static struct snd_soc_dai_driver dummy_6323_dai_codecs[] = {
 			},
 		.capture = {
 
-				.stream_name = MT_SOC_MRGRX_STREAM_NAME,
+				.stream_name = "Dummy_MRGRX_Capture",
 				.channels_min = 1,
 				.channels_max = 8,
 				.rates = SOC_HIGH_USE_RATE,
@@ -414,7 +414,7 @@ static struct snd_soc_dai_driver dummy_6323_dai_codecs[] = {
 		.playback = {
 
 				.stream_name =
-					MT_SOC_BTCVSD_PLAYBACK_STREAM_NAME,
+					"Dummy_BTCVSD_DAI_Playback",
 				.channels_min = 1,
 				.channels_max = 2,
 				.rates = SOC_HIGH_USE_RATE,
@@ -423,7 +423,7 @@ static struct snd_soc_dai_driver dummy_6323_dai_codecs[] = {
 		.capture = {
 
 				.stream_name =
-					MT_SOC_BTCVSD_CAPTURE_STREAM_NAME,
+					"Dummy_BTCVSD_DAI_Capture",
 				.channels_min = 1,
 				.channels_max = 2,
 				.rates = SOC_HIGH_USE_RATE,

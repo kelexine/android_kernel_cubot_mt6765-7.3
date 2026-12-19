@@ -247,7 +247,7 @@ static struct snd_soc_dai_driver mtk_dai_stub_dai[] = {
 			},
 		.capture = {
 
-				.stream_name = MT_SOC_HDMI_STREAM_NAME,
+				.stream_name = "HDMI_Capture",
 				.rates = SNDRV_PCM_RATE_8000_192000,
 				.formats = SND_SOC_ADV_MT_FMTS,
 				.channels_min = 1,
@@ -358,7 +358,7 @@ static struct snd_soc_dai_driver mtk_dai_stub_dai[] = {
 			},
 		.capture = {
 
-				.stream_name = MT_SOC_VOICE_MD1_STREAM_NAME,
+				.stream_name = "Voice_MD1_Capture",
 				.rates = SNDRV_PCM_RATE_8000_48000,
 				.formats = SND_SOC_STD_MT_FMTS,
 				.channels_min = 1,
@@ -382,7 +382,7 @@ static struct snd_soc_dai_driver mtk_dai_stub_dai[] = {
 			},
 		.capture = {
 
-				.stream_name = MT_SOC_VOICE_MD2_STREAM_NAME,
+				.stream_name = "Voice_MD2_Capture",
 				.rates = SNDRV_PCM_RATE_8000_48000,
 				.formats = SND_SOC_STD_MT_FMTS,
 				.channels_min = 1,
@@ -406,7 +406,7 @@ static struct snd_soc_dai_driver mtk_dai_stub_dai[] = {
 			},
 		.capture = {
 
-				.stream_name = MT_SOC_ULDLLOOPBACK_STREAM_NAME,
+				.stream_name = "ULDL_Loopback_Capture",
 				.rates = SNDRV_PCM_RATE_8000_48000,
 				.formats = SND_SOC_ADV_MT_FMTS,
 				.channels_min = 1,
@@ -430,7 +430,7 @@ static struct snd_soc_dai_driver mtk_dai_stub_dai[] = {
 			},
 		.capture = {
 
-				.stream_name = MT_SOC_I2S0_STREAM_NAME,
+				.stream_name = "I2S0_Capture",
 				.rates = SNDRV_PCM_RATE_8000_192000,
 				.formats = SND_SOC_ADV_MT_FMTS,
 				.channels_min = 1,
@@ -481,7 +481,7 @@ static struct snd_soc_dai_driver mtk_dai_stub_dai[] = {
 			},
 		.capture = {
 
-				.stream_name = MT_SOC_SCPVOICE_STREAM_NAME,
+				.stream_name = "SCPVoice_Capture",
 				.rates = SNDRV_PCM_RATE_8000_48000,
 				.formats = SND_SOC_ADV_MT_FMTS,
 				.channels_min = 1,
@@ -519,7 +519,7 @@ static struct snd_soc_dai_driver mtk_dai_stub_dai[] = {
 			},
 		.capture = {
 
-				.stream_name = MT_SOC_MRGRX_STREAM_NAME,
+				.stream_name = "MRGRX_Capture_In",
 				.rates = SNDRV_PCM_RATE_8000_48000,
 				.formats = SND_SOC_ADV_MT_FMTS,
 				.channels_min = 1,
@@ -543,7 +543,7 @@ static struct snd_soc_dai_driver mtk_dai_stub_dai[] = {
 			},
 		.capture = {
 
-				.stream_name = MT_SOC_MRGRX_CAPTURE_STREAM_NAME,
+				.stream_name = "MRGRX_CAPTURE_In",
 				.rates = SNDRV_PCM_RATE_8000_48000,
 				.formats = SND_SOC_ADV_MT_FMTS,
 				.channels_min = 1,
@@ -667,7 +667,7 @@ static struct snd_soc_dai_driver mtk_dai_stub_dai[] = {
 		.capture = {
 
 				.stream_name =
-					MT_SOC_FM_I2S_PLAYBACK_STREAM_NAME,
+					"FM_I2S_Playback_Capture",
 				.rates = SNDRV_PCM_RATE_8000_48000,
 				.formats = SND_SOC_ADV_MT_FMTS,
 				.channels_min = 1,
@@ -693,7 +693,7 @@ static struct snd_soc_dai_driver mtk_dai_stub_dai[] = {
 		.capture = {
 
 				.stream_name =
-					MT_SOC_FM_I2S_CAPTURE_STREAM_NAME,
+					"FM_I2S_Capture_In",
 				.rates = SNDRV_PCM_RATE_8000_48000,
 				.formats = SND_SOC_ADV_MT_FMTS,
 				.channels_min = 1,
@@ -782,7 +782,7 @@ static struct snd_soc_dai_driver mtk_dai_stub_dai[] = {
 		.playback = {
 
 				.stream_name =
-					MT_SOC_BTCVSD_PLAYBACK_STREAM_NAME,
+					"BTCVSD_DAI_Playback",
 				.rates = SNDRV_PCM_RATE_8000_48000,
 				.formats = SND_SOC_ADV_MT_FMTS,
 				.channels_min = 1,
@@ -793,7 +793,7 @@ static struct snd_soc_dai_driver mtk_dai_stub_dai[] = {
 		.capture = {
 
 				.stream_name =
-					MT_SOC_BTCVSD_CAPTURE_STREAM_NAME,
+					"BTCVSD_DAI_Capture",
 				.rates = SNDRV_PCM_RATE_8000_48000,
 				.formats = SND_SOC_ADV_MT_FMTS,
 				.channels_min = 1,
