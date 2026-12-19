@@ -2387,6 +2387,9 @@ void wmt_step_init(void)
 
 void wmt_step_deinit(void)
 {
+	if (!g_step_env.is_setup)
+		return;
+
 	down_write(&g_step_env.init_rwsem);
 	g_step_env.is_enable = 0;
 	up_write(&g_step_env.init_rwsem);

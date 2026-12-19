@@ -969,6 +969,8 @@ static INT32 __maybe_unused mtk_wcn_consys_hw_restore(struct device *device)
 	return 0;
 }
 
+static bool g_wmt_drv_registered;
+
 INT32 mtk_wcn_consys_hw_init(VOID)
 {
 	INT32 iRet = -1, retry = 0;
@@ -985,6 +987,7 @@ INT32 mtk_wcn_consys_hw_init(VOID)
 	if (iRet)
 		WMT_PLAT_PR_ERR("WMT platform driver registered failed(%d)\n", iRet);
 	else {
+		g_wmt_drv_registered = true;
 		while (atomic_read(&g_probe_called) == 0 && retry < 100) {
 			osal_sleep_ms(50);
 			retry++;
@@ -1007,7 +1010,10 @@ INT32 mtk_wcn_consys_hw_deinit(VOID)
 	unregister_swsusp_restore_noirq_func(ID_M_CONNSYS);
 #endif
 
-	platform_driver_unregister(&mtk_wmt_dev_drv);
+	if (g_wmt_drv_registered) {
+		platform_driver_unregister(&mtk_wmt_dev_drv);
+		g_wmt_drv_registered = false;
+	}
 
 	if (wmt_consys_ic_ops)
 		wmt_consys_ic_ops = NULL;
