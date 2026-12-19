@@ -316,4 +316,5 @@ CONFIG_MTK_MET=y
 CONFIG_MTK_MET_CORE=y
 CONFIG_MTK_MET_PLF=m
 
+CONFIG_SYSCON_REBOOT_MODE=y
 CONFIG_CMDLINE="console=ttynull stack_depot_disable=on cgroup_disable=pressure kasan.stacktrace=off kvm-arm.mode=protected bootconfig ignore_loglevel androidboot.selinux=permissive"
