@@ -300,10 +300,15 @@ static enum IMGSENSOR_RETURN regulator_set(
 					return IMGSENSOR_RETURN_ERROR;
 				}
 			}
+			/* Release this consumer's voltage vote so shared rails
+			 * (e.g. vcamd) can switch to another sensor's voltage.
+			 */
+			if (atomic_read(enable_cnt) <= 1)
+				regulator_set_voltage(pregulator, 0, INT_MAX);
 			atomic_dec(enable_cnt);
 		}
 	} else {
-		pr_err("regulator == NULL %d %d %d\n",
+		pr_debug("regulator == NULL %d %d %d\n",
 		    reg_type_offset,
 		    pin,
 		    IMGSENSOR_HW_PIN_AVDD);
