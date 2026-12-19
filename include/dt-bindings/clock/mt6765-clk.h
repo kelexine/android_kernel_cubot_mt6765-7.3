@@ -4,7 +4,7 @@
 #define _DT_BINDINGS_CLK_MT6765_H
 
 /* FIX Clks */
-#define CLK_TOP_CLK26M			0
+#define CLK_TOP_CLK26M			126
 
 /* APMIXEDSYS */
 #define CLK_APMIXED_ARMPLL_L		0
@@ -158,7 +158,7 @@
 #define CLK_TOP_AES_FDE_SEL		123
 #define CLK_TOP_PWRAP_ULPOSC_SEL	124
 #define CLK_TOP_CAMTM_SEL		125
-#define CLK_TOP_NR_CLK			126
+#define CLK_TOP_NR_CLK			127
 
 /* INFRACFG */
 #define CLK_IFR_ICUSB			0
