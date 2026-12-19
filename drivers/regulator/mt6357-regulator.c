@@ -39,6 +39,12 @@ struct mt6357_regulator_info {
 	u32 modeset_shift;
 };
 
+static unsigned int mt6357_map_mode(unsigned int mode)
+{
+	return mode == MT6357_BUCK_MODE_AUTO ?
+		REGULATOR_MODE_NORMAL : REGULATOR_MODE_FAST;
+}
+
 #define MT6357_BUCK(match, vreg, min, max, step,		\
 	volt_ranges, vosel_reg, vosel_mask, _da_vsel_mask,	\
 	_modeset_reg, _modeset_shift)				\
@@ -58,6 +64,7 @@ struct mt6357_regulator_info {
 		.vsel_mask = vosel_mask,	\
 		.enable_reg = MT6357_BUCK_##vreg##_CON0,	\
 		.enable_mask = BIT(0),		\
+		.of_map_mode = mt6357_map_mode,	\
 	},	\
 	.da_vsel_reg = MT6357_BUCK_##vreg##_DBG0,		\
 	.da_vsel_mask = vosel_mask,		\

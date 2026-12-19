@@ -209,6 +209,7 @@
 			regulator-max-microvolt = <1312500>;
 			regulator-ramp-delay = <6250>;
 			regulator-enable-ramp-delay = <220>;
+			regulator-allowed-modes = <0 1>; /* AUTO, FORCE_PWM */
 			regulator-always-on;
 		};
 		mt_pmic_vpa_buck_reg: buck-vpa {
