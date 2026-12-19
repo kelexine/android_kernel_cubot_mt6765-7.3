@@ -651,7 +651,7 @@ static int __init system_heap_create(void)
 
 	return 0;
 }
-module_init(system_heap_create);
+fs_initcall(system_heap_create);
 
 MODULE_DESCRIPTION("DMA-BUF System Heap");
 MODULE_LICENSE("GPL");
