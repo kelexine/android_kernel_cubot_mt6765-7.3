@@ -188,28 +188,20 @@ static void update_vibrator(struct work_struct *work)
 		vibr_enable(vibr);
 }
 
-static void vibrator_enable(struct reg_vibr *vibr,
-	unsigned int dur, unsigned int activate)
+static void vibr_brightness_set(struct led_classdev *cdev,
+				enum led_brightness value)
 {
+	struct reg_vibr *vibr;
 	unsigned long flags;
 
-	pr_info("cancel hrtimer, cust:%u-%u, dur:%u, shutdown:%d\n",
-		vibr->vibr_conf.min_limit, vibr->vibr_conf.max_limit,
-		dur, vibr->vibr_shutdown);
-	spin_lock_irqsave(&vibr->vibr_lock, flags);
-	hrtimer_cancel(&vibr->vibr_timer);
+	if (!cdev->dev || !cdev->dev->parent)
+		return;
+	vibr = dev_get_drvdata(cdev->dev->parent);
+	if (!vibr)
+		return;
 
-	if (!activate || vibr->vibr_shutdown || !dur) {
-		vibr->vibr_state = 0;
-	} else {
-		dur = max(vibr->vibr_conf.min_limit, dur);
-		if (vibr->vibr_conf.max_limit)
-			dur = min(dur, vibr->vibr_conf.max_limit);
-		vibr->vibr_state = 1;
-		hrtimer_start(&vibr->vibr_timer,
-			      ktime_set(dur / 1000, (dur % 1000) * 1000000),
-			      HRTIMER_MODE_REL);
-	}
+	spin_lock_irqsave(&vibr->vibr_lock, flags);
+	vibr->vibr_state = (value != LED_OFF && !vibr->vibr_shutdown);
 	spin_unlock_irqrestore(&vibr->vibr_lock, flags);
 	queue_work(vibr->vibr_queue, &vibr->vibr_work);
 }
@@ -232,144 +224,13 @@ static const struct of_device_id vibr_of_ids[] = {
 	{}
 };
 
-static ssize_t activate_show(struct device *dev,
-		struct device_attribute *attr, char *buf)
-{
-	struct reg_vibr *vibr = dev_get_drvdata(dev->parent);
-
-	return sprintf(buf, "%d\n", vibr->vibr_active);
-}
-
-static ssize_t activate_store(struct device *dev,
-		struct device_attribute *attr, const char *buf, size_t size)
-{
-	unsigned int activate, duration;
-	ssize_t ret;
-	struct reg_vibr *vibr = dev_get_drvdata(dev->parent);
-
-	ret = kstrtouint(buf, 10, &activate);
-	if (ret) {
-		pr_notice("set activate fail\n");
-		return ret;
-	}
-	duration = vibr->vibr_dur;
-	pr_info("set activate duration = %u, %u\n",
-		activate, duration);
-#ifdef OPLUS_FEATURE_CHG_BASIC
-	if (vibr->vibr_dur < vibr->vibr_conf.min_limit)
-	{
-		if (activate) {
-			vibr_not_disable = true;
-		}
-		else if (vibr_not_disable) {
-			ret = size;
-			return ret;
-		}
-	}
-#endif
-	vibrator_enable(vibr, duration, activate);
-
-	ret = size;
-	return ret;
-}
-
-static ssize_t state_show(struct device *dev,
-		struct device_attribute *attr, char *buf)
-{
-	struct reg_vibr *vibr = dev_get_drvdata(dev->parent);
-
-	return sprintf(buf, "%d\n", vibr->vibr_state);
-}
-
-static ssize_t state_store(struct device *dev,
-		struct device_attribute *attr, const char *buf, size_t size)
-{
-	unsigned int state;
-	ssize_t ret;
-	struct reg_vibr *vibr = dev_get_drvdata(dev->parent);
-
-	ret = kstrtouint(buf, 10, &state);
-	if (ret) {
-		pr_notice("set state fail\n");
-		return ret;
-	}
-
-	vibr->vibr_state = state;
-	ret = size;
-	return ret;
-}
-
-static ssize_t duration_show(struct device *dev,
-		struct device_attribute *attr, char *buf)
-{
-	struct reg_vibr *vibr = dev_get_drvdata(dev->parent);
-
-	return sprintf(buf, "%u\n", vibr->vibr_dur);
-}
-
-static ssize_t duration_store(struct device *dev,
-		struct device_attribute *attr, const char *buf, size_t size)
-{
-	unsigned int activate, duration;
-	ssize_t ret;
-	struct reg_vibr *vibr;
-
-	ret = kstrtouint(buf, 10, &duration);
-	if (ret) {
-		pr_notice("set duration fail!\n");
-		return ret;
-	}
-	vibr = dev_get_drvdata(dev->parent);
-	vibr->vibr_dur = duration;
-	activate = vibr->vibr_active;
-	pr_debug("set activate duration = %u, %u\n",
-		activate, duration);
-
-	ret = size;
-	return ret;
-}
-
-static DEVICE_ATTR_RW(activate);
-static DEVICE_ATTR_RW(state);
-static DEVICE_ATTR_RW(duration);
-
-static struct attribute *activate_attrs[] = {
-	&dev_attr_activate.attr,
-	NULL,
-};
-
-static struct attribute *state_attrs[] = {
-	&dev_attr_state.attr,
-	NULL,
-};
-
-static struct attribute *duration_attrs[] = {
-	&dev_attr_duration.attr,
-	NULL,
-};
-
-static struct attribute_group activate_group = {
-	.attrs = activate_attrs,
-};
-
-static struct attribute_group state_group = {
-	.attrs = state_attrs,
-};
-
-static struct attribute_group duration_group = {
-	.attrs = duration_attrs,
-};
-
-static const struct attribute_group *vibr_group[] = {
-	&activate_group,
-	&state_group,
-	&duration_group,
-	NULL
-};
-
+/*
+ * activate/state/duration are provided by ledtrig-transient, which
+ * init.rc attaches to /sys/class/leds/vibrator/trigger.
+ */
 static struct led_classdev led_vibr = {
 	.name		= "vibrator",
-	.groups		= vibr_group,
+	.brightness_set	= vibr_brightness_set,
 };
 
 static int regulator_oc_event(struct notifier_block *nb,
@@ -432,13 +293,13 @@ static int vib_probe(struct platform_device *pdev)
 	}
 	hrtimer_setup(&(m_vibr->vibr_timer), mtk_vibrator_timer_func,
 		      CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+	platform_set_drvdata(pdev, m_vibr);
 	ret = devm_led_classdev_register(&pdev->dev, &led_vibr);
 	if (ret < 0) {
 		pr_info("led class register fail\n");
 		goto err;
 	}
 
-	platform_set_drvdata(pdev, m_vibr);
 	ret = vibr_power_set(m_vibr);
 	if (ret < 0) {
 		pr_info("set voltage for regulator fail\n");
