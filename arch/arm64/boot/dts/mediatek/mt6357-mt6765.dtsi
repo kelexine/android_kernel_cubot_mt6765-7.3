@@ -325,6 +325,7 @@
 			regulator-min-microvolt = <2800000>;
 			regulator-max-microvolt = <2800000>;
 			regulator-enable-ramp-delay = <264>;
+			regulator-always-on;
 		};
 		mt_pmic_vio28_ldo_reg: ldo-vio28 {
 			regulator-name = "vio28";
@@ -371,12 +372,14 @@
 			regulator-min-microvolt = <1700000>;
 			regulator-max-microvolt = <3100000>;
 			regulator-enable-ramp-delay = <264>;
+			regulator-always-on;
 		};
 		mt_pmic_vsim2_ldo_reg: ldo-vsim2 {
 			regulator-name = "vsim2";
 			regulator-min-microvolt = <1700000>;
 			regulator-max-microvolt = <3100000>;
 			regulator-enable-ramp-delay = <264>;
+			regulator-always-on;
 		};
 		mt_pmic_vibr_ldo_reg: ldo-vibr {
 			regulator-name = "vibr";
