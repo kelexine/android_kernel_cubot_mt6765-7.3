@@ -8,8 +8,7 @@ Linux 7.3 kernel tree for Cubot P50 (`marlon`, MediaTek MT6765 / MT6762R).
 
 ## Build
 
-The Marlon configuration is a fragment on top of `gki_defconfig`. Build from
-the workspace root with LLVM and an AArch64 cross-toolchain:
+The Marlon configuration is a fragment on top of `gki_defconfig`. Build from the workspace root with LLVM and an AArch64 cross-toolchain:
 
 ```bash
 # Initialize the MySU submodule required by the Marlon Kconfig.
@@ -26,14 +25,9 @@ make -C . O=out-7.3 -j"$(nproc)" ARCH=arm64 LLVM=1 LLVM_IAS=1 \
   CROSS_COMPILE=aarch64-linux-gnu- Image dtbs modules
 ```
 
-For example, on Debian/Ubuntu the required packages include `clang`, `lld`,
-`llvm`, `make`, `bc`, `bison`, `flex`, `libelf-dev`, `libssl-dev`, and
-`gcc-aarch64-linux-gnu`. Use the matching `CROSS_COMPILE` prefix if your
-cross-compiler has a different name.
+For example, on Debian/Ubuntu the required packages include `clang`, `lld`, `llvm`, `make`, `bc`, `bison`, `flex`, `libelf-dev`, `libssl-dev`, and `gcc-aarch64-linux-gnu`. Use the matching `CROSS_COMPILE` prefix if your cross-compiler has a different name.
 
-The output directory is `out-7.3/`. To rebuild after changing configuration
-or source files, rerun `olddefconfig` when configuration inputs changed,
-then rerun the final `make` command.
+The output directory is `out-7.3/`. To rebuild after changing configuration or source files, rerun `olddefconfig` when configuration inputs changed, then rerun the final `make` command.
 
 ## Outputs
 
