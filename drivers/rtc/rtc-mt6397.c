@@ -9,6 +9,7 @@
 #include <linux/mfd/mt6397/core.h>
 #include <linux/module.h>
 #include <linux/mutex.h>
+#include <linux/nvmem-provider.h>
 #include <linux/of.h>
 #include <linux/platform_device.h>
 #include <linux/regmap.h>
@@ -248,6 +249,85 @@ exit:
 	return ret;
 }
 
+static const struct reg_field mtk_rtc_spare_reg_fields[SPARE_RG_MAX] = {
+	[SPARE_AL_HOU] = REG_FIELD(RTC_AL_HOU, 8, 15),
+	[SPARE_AL_MTH] = REG_FIELD(RTC_AL_MTH, 8, 15),
+	[SPARE_SPAR0]  = REG_FIELD(RTC_SPAR0, 0, 7),
+	[SPARE_KPOC]   = REG_FIELD(RTC_PDN1, 14, 14),
+};
+
+static int rtc_nvram_read(void *priv, unsigned int offset, void *val,
+			  size_t bytes)
+{
+	struct mt6397_rtc *rtc = dev_get_drvdata(priv);
+	unsigned int ival;
+	int ret = 0;
+	u8 *buf = val;
+
+	mutex_lock(&rtc->lock);
+	for (; bytes; bytes--) {
+		ret = regmap_field_read(rtc->spare[offset++], &ival);
+		if (ret)
+			goto out;
+		*buf++ = (u8)ival;
+	}
+out:
+	mutex_unlock(&rtc->lock);
+	return ret;
+}
+
+static int rtc_nvram_write(void *priv, unsigned int offset, void *val,
+			   size_t bytes)
+{
+	struct mt6397_rtc *rtc = dev_get_drvdata(priv);
+	unsigned int ival;
+	int ret = 0;
+	u8 *buf = val;
+
+	mutex_lock(&rtc->lock);
+	for (; bytes; bytes--) {
+		ival = *buf++;
+		ret = regmap_field_write(rtc->spare[offset++], ival);
+		if (ret)
+			goto out;
+	}
+	ret = mtk_rtc_write_trigger(rtc);
+out:
+	mutex_unlock(&rtc->lock);
+	return ret;
+}
+
+static int mtk_rtc_set_spare(struct device *dev, struct mt6397_rtc *rtc)
+{
+	struct reg_field tmp[SPARE_RG_MAX];
+	struct nvmem_config nvmem_cfg = {
+		.name = "mtk_rtc_nvmem",
+		.word_size = SPARE_REG_WIDTH,
+		.stride = 1,
+		.size = SPARE_RG_MAX * SPARE_REG_WIDTH,
+		.reg_read = rtc_nvram_read,
+		.reg_write = rtc_nvram_write,
+		.priv = dev,
+		.add_legacy_fixed_of_cells = true,
+	};
+	int i, ret;
+
+	memcpy(tmp, mtk_rtc_spare_reg_fields, sizeof(tmp));
+	for (i = 0; i < SPARE_RG_MAX; i++) {
+		tmp[i].reg += rtc->addr_base;
+		rtc->spare[i] = devm_regmap_field_alloc(dev, rtc->regmap,
+							tmp[i]);
+		if (IS_ERR(rtc->spare[i]))
+			return PTR_ERR(rtc->spare[i]);
+	}
+
+	ret = devm_rtc_nvmem_register(rtc->rtc_dev, &nvmem_cfg);
+	if (ret)
+		dev_err(dev, "nvmem register failed: %d\n", ret);
+
+	return ret;
+}
+
 static const struct rtc_class_ops mtk_rtc_ops = {
 	.read_time  = mtk_rtc_read_time,
 	.set_time   = mtk_rtc_set_time,
@@ -303,7 +383,15 @@ static int mtk_rtc_probe(struct platform_device *pdev)
 	rtc->rtc_dev->range_min = mktime64(1968, 1, 1, 0, 0, 0);
 	rtc->rtc_dev->range_max = mktime64(2095, 12, 31, 23, 59, 59);
 
-	return devm_rtc_register_device(rtc->rtc_dev);
+	ret = devm_rtc_register_device(rtc->rtc_dev);
+	if (ret)
+		return ret;
+
+	ret = mtk_rtc_set_spare(&pdev->dev, rtc);
+	if (ret)
+		dev_warn(&pdev->dev, "spare nvmem unavailable: %d\n", ret);
+
+	return 0;
 }
 
 #ifdef CONFIG_PM_SLEEP
