@@ -8,25 +8,39 @@ Linux 7.3 kernel tree for Cubot P50 (`marlon`, MediaTek MT6765 / MT6762R).
 
 ## Build
 
-Build from the workspace root with `./build-kernel.sh`:
+The Marlon configuration is a fragment on top of `gki_defconfig`. Build from
+the workspace root with LLVM and an AArch64 cross-toolchain:
 
 ```bash
-# Full build (Image, DTBs, modules) + repack boot image
-./build-kernel.sh 7.3 build
+# Initialize the MySU submodule required by the Marlon Kconfig.
+git submodule update --init --recursive
 
-# Skip modules (faster rebuilds for built-in changes)
-NO_MODULES=1 ./build-kernel.sh 7.3 build
+make -C . O=out-7.3 ARCH=arm64 gki_defconfig
+
+scripts/kconfig/merge_config.sh -m -O out-7.3 \
+  out-7.3/.config arch/arm64/configs/marlon.fragment
+
+make -C . O=out-7.3 ARCH=arm64 olddefconfig
+
+make -C . O=out-7.3 -j"$(nproc)" ARCH=arm64 LLVM=1 LLVM_IAS=1 \
+  CROSS_COMPILE=aarch64-linux-gnu- Image dtbs modules
 ```
 
-Toolchain: system LLVM (`/usr/bin/clang`).
+For example, on Debian/Ubuntu the required packages include `clang`, `lld`,
+`llvm`, `make`, `bc`, `bison`, `flex`, `libelf-dev`, `libssl-dev`, and
+`gcc-aarch64-linux-gnu`. Use the matching `CROSS_COMPILE` prefix if your
+cross-compiler has a different name.
+
+The output directory is `out-7.3/`. To rebuild after changing configuration
+or source files, rerun `olddefconfig` when configuration inputs changed,
+then rerun the final `make` command.
 
 ## Outputs
 
 - `out-7.3/arch/arm64/boot/Image`
 - `out-7.3/arch/arm64/boot/dts/mediatek/mt6765.dtb`
 - `out-7.3/arch/arm64/boot/dts/mediatek/cubot_marlon.dtbo`
-- `boot_workspace/boot-custom.img`
-- `boot_workspace/dtbo-custom.img`
+- `out-7.3/arch/arm64/boot/dts/mediatek/cubot_marlon.dtb`
 
 ## Commits
 
