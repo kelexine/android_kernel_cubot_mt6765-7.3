@@ -1326,23 +1326,37 @@ int nafg_en_set(struct mtk_gauge *gauge,
 
 	if (val != 0) {
 		val = 1;
+		regmap_update_bits(gauge->regmap,
+			PMIC_AUXADC_NAG_EN_ADDR,
+			PMIC_AUXADC_NAG_EN_MASK
+			<< PMIC_AUXADC_NAG_EN_SHIFT,
+			0);
+		regmap_update_bits(gauge->regmap,
+			PMIC_AUXADC_NAG_IRQ_EN_ADDR,
+			PMIC_AUXADC_NAG_IRQ_EN_MASK
+			<< PMIC_AUXADC_NAG_IRQ_EN_SHIFT,
+			val << PMIC_AUXADC_NAG_IRQ_EN_SHIFT);
+		regmap_update_bits(gauge->regmap,
+			PMIC_AUXADC_NAG_EN_ADDR,
+			PMIC_AUXADC_NAG_EN_MASK
+			<< PMIC_AUXADC_NAG_EN_SHIFT,
+			val << PMIC_AUXADC_NAG_EN_SHIFT);
 		enable_gauge_irq(gauge, NAFG_IRQ);
 		bm_debug("[%s]enable:%d\n", __func__, val);
 	} else {
 		disable_gauge_irq(gauge, NAFG_IRQ);
+		regmap_update_bits(gauge->regmap,
+			PMIC_AUXADC_NAG_IRQ_EN_ADDR,
+			PMIC_AUXADC_NAG_IRQ_EN_MASK
+			<< PMIC_AUXADC_NAG_IRQ_EN_SHIFT,
+			0);
+		regmap_update_bits(gauge->regmap,
+			PMIC_AUXADC_NAG_EN_ADDR,
+			PMIC_AUXADC_NAG_EN_MASK
+			<< PMIC_AUXADC_NAG_EN_SHIFT,
+			0);
 		bm_debug("[%s]disable:%d\n", __func__, val);
 	}
-	regmap_update_bits(gauge->regmap,
-		PMIC_AUXADC_NAG_IRQ_EN_ADDR,
-		PMIC_AUXADC_NAG_IRQ_EN_MASK
-		<< PMIC_AUXADC_NAG_IRQ_EN_SHIFT,
-		val << PMIC_AUXADC_NAG_IRQ_EN_SHIFT);
-
-	regmap_update_bits(gauge->regmap,
-		PMIC_AUXADC_NAG_EN_ADDR,
-		PMIC_AUXADC_NAG_EN_MASK
-		<< PMIC_AUXADC_NAG_EN_SHIFT,
-		val << PMIC_AUXADC_NAG_EN_SHIFT);
 
 	return 0;
 }
@@ -1843,7 +1857,7 @@ static int nafg_dltv_get(struct mtk_gauge *gauge,
 
 	reg_value = nag_dltv_reg_value & 0xffff;
 
-	nag_dltv_mv_value = reg_to_mv_value(nag_dltv_reg_value);
+	nag_dltv_mv_value = reg_to_mv_value(reg_value);
 	*nag_dltv = nag_dltv_mv_value;
 
 	bm_debug("[fg_bat_nafg][%s] mV:Reg [%d:%d] [%d:%d]\n",
