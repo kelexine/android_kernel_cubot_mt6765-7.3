@@ -3510,7 +3510,8 @@ void fg_nafg_monitor(struct mtk_battery *gm)
 	int nafg_cnt = 0;
 	struct timespec64 now_time, dtime;
 
-	if (gm->disableGM30 || gm->cmd_disable_nafg || gm->ntc_disable_nafg)
+	if (gm->disableGM30 || gm->cmd_disable_nafg || gm->ntc_disable_nafg ||
+	    gm->fg_cust_data.disable_nafg || gm->is_nafg_broken)
 		return;
 
 	now_time.tv_sec = 0;
@@ -3533,14 +3534,8 @@ void fg_nafg_monitor(struct mtk_battery *gm)
 				FG_INTR_KERNEL_CMD,
 				FG_KERNEL_CMD_DISABLE_NAFG,
 				true);
-
-			bm_err("[%s]before restart fuelgauge pid:%d\n",
-				__func__, gm->fgd_pid);
-			gm->old_pid = gm->fgd_pid;
-			kill_pid(find_vpid(gm->fgd_pid), SIGKILL, 1);
-			gm->force_restart_daemon++;
-			bm_err("[%s]after restart fuelgauged,%d\n",
-				__func__, gm->force_restart_daemon);
+			bm_err("[%s]nafg stalled %ds, disabled without restarting fuelgauged\n",
+				__func__, (int)dtime.tv_sec);
 		}
 	}
 	bm_debug("[%s]time:%d nafg_cnt:%d, now:%d, last_t:%d\n",
