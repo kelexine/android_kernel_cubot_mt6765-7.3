@@ -2374,8 +2374,11 @@ static int ptim_battery_voltage_get(struct mtk_gauge *gauge,
 	int ret;
 
 	if (!IS_ERR(gauge->chan_ptim_bat_voltage)) {
-		ret = iio_read_channel_processed(
-			gauge->chan_ptim_bat_voltage, val);
+		int ibat = 0;
+
+		ret = iio_read_channel_attribute(
+			gauge->chan_ptim_bat_voltage, val, &ibat,
+			IIO_CHAN_INFO_PROCESSED);
 		if (ret < 0)
 			bm_err("[%s]read fail,ret=%d\n", __func__, ret);
 	} else {
