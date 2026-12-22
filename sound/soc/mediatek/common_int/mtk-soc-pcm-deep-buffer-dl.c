@@ -568,6 +568,15 @@ static int mtk_deep_buffer_dl_platform_probe(struct snd_soc_component *component
 	return 0;
 }
 
+static int mtk_deep_buffer_dl_copy(struct snd_soc_component *component,
+				   struct snd_pcm_substream *substream,
+				   int channel, unsigned long pos,
+				   struct iov_iter *dst, unsigned long count)
+{
+	return mtk_memblk_copy(substream, channel, pos, dst, count,
+			       pMemControl, deep_buffer_mem_blk);
+}
+
 static const struct snd_soc_component_driver mtk_deep_buffer_dl_soc_component = {
 	.name = AFE_PCM_NAME,
 	.open = mtk_deep_buffer_dl_open,
@@ -577,6 +586,7 @@ static const struct snd_soc_component_driver mtk_deep_buffer_dl_soc_component = 
 	.prepare = mtk_deep_buffer_dl_prepare,
 	.trigger = mtk_deep_buffer_dl_trigger,
 	.pointer = mtk_deep_buffer_dl_pointer,
+	.copy = mtk_deep_buffer_dl_copy,
 	.page = mtk_deep_buffer_dl_page,
 	.ack = mtk_deep_buffer_dl_ack,
 	.probe = mtk_deep_buffer_dl_platform_probe,
