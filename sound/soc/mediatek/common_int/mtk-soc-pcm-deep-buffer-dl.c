@@ -573,8 +573,15 @@ static int mtk_deep_buffer_dl_copy(struct snd_soc_component *component,
 				   int channel, unsigned long pos,
 				   struct iov_iter *dst, unsigned long count)
 {
-	return mtk_memblk_copy(substream, channel, pos, dst, count,
-			       pMemControl, deep_buffer_mem_blk);
+	struct snd_pcm_runtime *runtime = substream->runtime;
+
+	if (!runtime->dma_area || pos + count > runtime->dma_bytes)
+		return -EINVAL;
+
+	if (copy_from_iter(runtime->dma_area + pos, count, dst) != count)
+		return -EFAULT;
+
+	return 0;
 }
 
 static const struct snd_soc_component_driver mtk_deep_buffer_dl_soc_component = {
