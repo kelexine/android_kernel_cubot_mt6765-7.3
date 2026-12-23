@@ -1514,13 +1514,19 @@ kalP2PGCIndicateConnectionStatus(IN struct GLUE_INFO *prGlueInfo,
 
 			prP2pConnInfo->eConnRequest = P2P_CONNECTION_TYPE_IDLE;
 		} else {
+			struct wireless_dev *wdev =
+				prGlueP2pInfo->aprRoleHandler->ieee80211_ptr;
+
 			/* Disconnect, what if u2StatusReason == 0? */
-			cfg80211_disconnected(prGlueP2pInfo->aprRoleHandler,
-				/* struct net_device * dev, */
-				u2StatusReason,
-				pucRxIEBuf, u2RxIELen,
-				eStatus == WLAN_STATUS_MEDIA_DISCONNECT_LOCALLY,
-				GFP_KERNEL);
+			if (wdev && (wdev->iftype == NL80211_IFTYPE_STATION ||
+				     wdev->iftype == NL80211_IFTYPE_P2P_CLIENT))
+				cfg80211_disconnected(
+					prGlueP2pInfo->aprRoleHandler,
+					/* struct net_device * dev, */
+					u2StatusReason,
+					pucRxIEBuf, u2RxIELen,
+					eStatus == WLAN_STATUS_MEDIA_DISCONNECT_LOCALLY,
+					GFP_KERNEL);
 		}
 
 	} while (FALSE);
